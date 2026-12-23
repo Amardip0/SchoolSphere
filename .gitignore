@@ -1,0 +1,7 @@
+node_modules/
+.env
+server/.env
+dist/
+*.log
+.vite/
+server/uploads/

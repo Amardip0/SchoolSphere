@@ -1,6 +1,24 @@
 import mongoose from "mongoose";
 
 const { Schema, model } = mongoose;
+
+const adminSchema = new Schema(
+  {
+    name: { type: String, required: true, trim: true },
+    email: {
+      type: String,
+      required: true,
+      unique: true,
+      lowercase: true,
+      trim: true,
+    },
+    password: { type: String, required: true },
+    lastLoginAt: { type: Date, default: null },
+    isActive: { type: Boolean, default: true },
+  },
+  { timestamps: true, collection: "admins" },
+);
+
 const userSchema = new Schema(
   {
     name: { type: String, required: true, trim: true },
@@ -14,7 +32,7 @@ const userSchema = new Schema(
     password: { type: String, required: true },
     role: {
       type: String,
-      enum: ["admin", "teacher", "student", "parent"],
+      enum: ["student", "teacher", "parent"],
       default: "student",
     },
     phone: String,
@@ -28,40 +46,32 @@ const userSchema = new Schema(
     resetOtpExpires: Date,
     parentOf: [{ type: Schema.Types.ObjectId, ref: "User" }],
   },
-  { timestamps: true },
+  { timestamps: true, collection: "users" },
 );
-userSchema.index({ email: 1 }, { unique: true });
+userSchema.index({ role: 1, className: 1 });
 
-const recordSchema = (fields) => new Schema(fields, { timestamps: true });
+const recordSchema = fields => new Schema(fields, { timestamps: true });
+
+export const Admin = model("Admin", adminSchema);
 export const User = model("User", userSchema);
 
-const attendanceSchema = recordSchema({
-  student: {
-    type: Schema.Types.ObjectId,
-    ref: "User",
-    required: true,
-  },
-  date: {
-    type: String,
-    required: true,
-  },
-  status: {
-    type: String,
-    enum: ["present", "absent", "late", "leave"],
-    required: true,
-  },
-  className: String,
-  markedBy: {
-    type: Schema.Types.ObjectId,
-    ref: "User",
-  },
-  note: String,
-});
+export const Attendance = model(
+  "Attendance",
+  recordSchema({
+    student: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    date: { type: String, required: true },
+    status: {
+      type: String,
+      enum: ["present", "absent", "late", "leave"],
+      required: true,
+    },
+    className: String,
+    markedBy: { type: Schema.Types.ObjectId, ref: "User" },
+    note: String,
+  }),
+);
+Attendance.schema.index({ student: 1, date: 1 }, { unique: true });
 
-// Define the unique index on the Schema, not the Model.
-attendanceSchema.index({ student: 1, date: 1 }, { unique: true });
-
-export const Attendance = model("Attendance", attendanceSchema);
 export const Mark = model(
   "Mark",
   recordSchema({
@@ -74,6 +84,7 @@ export const Mark = model(
     enteredBy: { type: Schema.Types.ObjectId, ref: "User" },
   }),
 );
+
 export const Note = model(
   "Note",
   recordSchema({
@@ -82,14 +93,27 @@ export const Note = model(
     className: String,
     subject: String,
     fileUrl: String,
+    fileName: String,
     createdBy: { type: Schema.Types.ObjectId, ref: "User" },
   }),
 );
+
 export const Timetable = model(
   "Timetable",
   recordSchema({
     className: { type: String, required: true },
-    day: { type: String, required: true },
+    day: {
+      type: String,
+      enum: [
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+      ],
+      required: true,
+    },
     startTime: String,
     endTime: String,
     subject: String,
@@ -97,13 +121,14 @@ export const Timetable = model(
     teacher: { type: Schema.Types.ObjectId, ref: "User" },
   }),
 );
+
 export const Admission = model(
   "Admission",
   recordSchema({
-    studentName: { type: String, required: true },
+    studentName: { type: String, required: true, trim: true },
     parentName: String,
     email: String,
-    phone: String,
+    phone: { type: String, required: true, trim: true },
     applyingClass: String,
     status: {
       type: String,
@@ -113,6 +138,7 @@ export const Admission = model(
     notes: String,
   }),
 );
+
 export const Fee = model(
   "Fee",
   recordSchema({
@@ -120,20 +146,30 @@ export const Fee = model(
     title: { type: String, required: true },
     amount: { type: Number, required: true, min: 0 },
     dueDate: String,
-    status: { type: String, enum: ["due", "paid", "partial"], default: "due" },
+    status: {
+      type: String,
+      enum: ["due", "pending", "overdue", "paid", "partial"],
+      default: "due",
+    },
     receiptNo: String,
     recordedBy: { type: Schema.Types.ObjectId, ref: "User" },
   }),
 );
+
 export const Announcement = model(
   "Announcement",
   recordSchema({
-    title: String,
-    message: String,
-    audience: { type: String, default: "all" },
+    title: { type: String, required: true },
+    message: { type: String, required: true },
+    audience: {
+      type: String,
+      enum: ["all", "admin", "teacher", "student", "parent"],
+      default: "all",
+    },
     createdBy: { type: Schema.Types.ObjectId, ref: "User" },
   }),
 );
+
 export const ChatMessage = model(
   "ChatMessage",
   recordSchema({
@@ -143,23 +179,26 @@ export const ChatMessage = model(
     message: { type: String, required: true, maxlength: 2000 },
   }),
 );
+
 export const Activity = model(
   "Activity",
   recordSchema({
     actor: { type: Schema.Types.ObjectId, ref: "User" },
     actorName: String,
+    scope: { type: String, enum: ["admin", "user", "system"], default: "system" },
     action: String,
     entity: String,
     details: String,
     ip: String,
   }),
 );
+
 export const Notification = model(
   "Notification",
   recordSchema({
-    user: { type: Schema.Types.ObjectId, ref: "User" },
-    title: String,
-    message: String,
+    user: { type: Schema.Types.ObjectId, required: true },
+    title: { type: String, required: true },
+    message: { type: String, required: true },
     read: { type: Boolean, default: false },
   }),
 );
