@@ -1,6 +1,16 @@
 import axios from "axios";
 
-export const api = axios.create({ baseURL: "/api" });
+const rawApiUrl = (import.meta.env.VITE_API_URL || "").trim().replace(/\/+$/, "");
+
+export const apiBaseUrl = rawApiUrl ? `${rawApiUrl}/api` : "/api";
+export const socketUrl = rawApiUrl || window.location.origin;
+export const fileUrl = path => {
+  if (!path) return "";
+  if (/^https?:\/\//i.test(path)) return path;
+  return rawApiUrl ? `${rawApiUrl}${path}` : path;
+};
+
+export const api = axios.create({ baseURL: apiBaseUrl });
 
 export const portalPath = role =>
   ({ admin: "/admin/login", teacher: "/teacher/login", student: "/student/login", parent: "/parent/login" })[role] || "/login";
@@ -30,5 +40,3 @@ api.interceptors.response.use(
     return Promise.reject(error);
   },
 );
-
-export const socketUrl = window.location.origin;
