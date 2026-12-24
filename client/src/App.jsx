@@ -8,6 +8,7 @@ import {
   Wallet, MessageCircle, Settings, Bell, Search, Menu, X, LogOut, Plus, ArrowUpRight,
   ArrowLeft, TrendingUp, ShieldCheck, FileText, Megaphone, Activity,
   CheckCircle2, CircleHelp, Send, MailCheck, LockKeyhole, Eye, EyeOff, RefreshCw, Printer,
+  FlaskConical, Library, Trophy, Bus, HeartPulse, MapPin, Phone, Mail, Clock, Award, Building2, Sparkles,
 } from "lucide-react";
 
 const roles = ["student", "teacher", "parent"];
@@ -263,6 +264,7 @@ function App() {
 
   return (
     <Routes>
+      <Route path="/" element={user ? <Workspace user={user} scope={scope} onLogout={logout} setUser={setUser} /> : <SchoolHomePage />} />
       <Route path="/login" element={user ? <Navigate to="/dashboard" replace /> : <PortalSelector />} />
       <Route path="/admin/login" element={<Navigate to="/login" replace />} />
       <Route path={adminPortalPath} element={user ? <Navigate to="/dashboard" replace /> : <AuthPage portal="admin" onLogin={login} />} />
@@ -273,6 +275,239 @@ function App() {
       <Route path="/admission" element={<AdmissionPage />} />
       <Route path="/*" element={user ? <Workspace user={user} scope={scope} onLogout={logout} setUser={setUser} /> : <Navigate to="/login" replace />} />
     </Routes>
+  );
+}
+
+function SchoolHomePage() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    const onKeyDown = event => {
+      if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === "a") {
+        event.preventDefault();
+        navigate(adminPortalPath);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [navigate]);
+
+  const stats = [
+    ["1,200+", "Active Students"],
+    ["65+", "Qualified Faculty"],
+    ["98.4%", "Board Pass Rate"],
+    ["25+", "Years of Excellence"],
+  ];
+
+  const facilities = [
+    [Sparkles, "Smart Classrooms", "Interactive digital boards, high-speed campus Wi-Fi, and spacious climate-controlled learning spaces."],
+    [FlaskConical, "Science & Robotics Labs", "Fully equipped Physics, Chemistry, Biology, Computer Science, and STEM robotics laboratories."],
+    [Library, "Digital Library", "Over 15,000 curated books, journals, e-learning stations, and quiet reading rooms for every grade."],
+    [Trophy, "Sports Complex", "Dedicated grounds for cricket, football, basketball, badminton, athletics, and indoor games."],
+    [Bus, "GPS School Transport", "Safe, route-tracked school buses covering major city zones with trained attendants."],
+    [HeartPulse, "Health & Safety", "On-campus medical room, full CCTV surveillance, fire-safety compliance, and secure entry gates."],
+  ];
+
+  const programs = [
+    ["PRIMARY WING", "Grades 1 – 5", "Activity-based foundational learning focusing on literacy, numeracy, creativity, and core values."],
+    ["MIDDLE SCHOOL", "Grades 6 – 8", "Concept mastery across Sciences, Mathematics, Languages, Computing, and co-curricular clubs."],
+    ["SECONDARY SCHOOL", "Grades 9 – 10", "Board-exam readiness with lab practicals, weekly assessments, mentoring, and career guidance."],
+    ["SENIOR SECONDARY", "Grades 11 – 12", "Specialized Science, Commerce, and Humanities streams preparing students for top universities."],
+  ];
+
+  const faculty = [
+    ["Dr. Meera Patel", "Principal · Ph.D. Education", "22+ years leading academic excellence and holistic school culture."],
+    ["Prof. Rohan Deshmukh", "Head of Sciences", "M.Sc. Physics · Mentors Olympiad & STEM innovation programs."],
+    ["Mrs. Kavita Nair", "Senior Mathematics Lead", "M.Sc. Mathematics · Known for practical, stress-free problem solving."],
+    ["Mr. Arjun Verma", "Dean of Student Life", "Oversees sports, student councils, discipline, and parent connect."],
+  ];
+
+  return (
+    <div className="school-site">
+      <header className="site-nav">
+        <Link to="/" className="brand-lockup brand-link">
+          <BrandLogo size={38} />
+          <span>SchoolSphere<span className="brand-dot">.</span></span>
+        </Link>
+        <nav className="site-links">
+          <a href="#about">About</a>
+          <a href="#facilities">Facilities</a>
+          <a href="#academics">Academics</a>
+          <a href="#faculty">Faculty</a>
+          <a href="#contact">Contact</a>
+        </nav>
+        <div className="site-nav-actions">
+          <Link to="/admission" className="outline-btn">Admissions</Link>
+          <Link to="/login" className="primary-btn">Portal Sign In <ArrowUpRight size={15} /></Link>
+        </div>
+      </header>
+
+      <section className="site-hero">
+        <div className="site-hero-inner">
+          <div className="site-hero-copy">
+            <div className="site-badge"><Award size={14} /> SUNRISE ACADEMY · EST. 2001</div>
+            <h1>Where curiosity grows into <em>lifelong excellence.</em></h1>
+            <p>
+              A modern K–12 campus powered by SchoolSphere ERP — blending strong academics, world-class facilities,
+              and real-time connection between teachers, students, and parents.
+            </p>
+            <div className="site-hero-ctas">
+              <Link to="/admission" className="primary-btn site-btn-lg">Apply for Admission <ArrowUpRight size={16} /></Link>
+              <Link to="/login" className="outline-btn site-btn-lg">Open Campus Portals</Link>
+            </div>
+            <div className="site-stats">
+              {stats.map(([num, label]) => (
+                <div key={label}>
+                  <strong>{num}</strong>
+                  <span>{label}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="site-hero-card">
+            <img src="/images/portal-teacher.png" alt="Sunrise Academy campus" />
+            <div className="site-hero-float">
+              <div className="site-float-icon"><ShieldCheck size={18} /></div>
+              <div>
+                <b>Admissions Open 2026–27</b>
+                <small>Grades 1–12 · Limited seats available</small>
+              </div>
+              <span className="live-dot" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="about" className="site-section site-section-alt">
+        <div className="site-container">
+          <div className="site-sec-head">
+            <div className="eyebrow">ABOUT OUR SCHOOL</div>
+            <h2>Built for confident learners and caring families.</h2>
+            <p>Sunrise Academy provides a safe, inclusive, and future-ready environment where every child is known, challenged, and supported.</p>
+          </div>
+          <div className="site-about-grid">
+            <div className="site-about-card">
+              <div className="site-card-icon"><Building2 size={21} /></div>
+              <h3>Our Vision</h3>
+              <p>To nurture compassionate, critical-thinking citizens equipped with knowledge, integrity, and creativity for a changing world.</p>
+            </div>
+            <div className="site-about-card">
+              <div className="site-card-icon"><BookOpen size={21} /></div>
+              <h3>Our Mission</h3>
+              <p>Deliver balanced academics, experiential learning, athletics, and digital transparency through our connected SchoolSphere ERP.</p>
+            </div>
+            <div className="site-about-card">
+              <div className="site-card-icon"><Users size={21} /></div>
+              <h3>Parent Partnership</h3>
+              <p>Real-time attendance alerts, published report cards, study resources, and transparent fee receipts keep families informed every day.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="facilities" className="site-section">
+        <div className="site-container">
+          <div className="site-sec-head">
+            <div className="eyebrow">CAMPUS FACILITIES</div>
+            <h2>Everything students need to thrive.</h2>
+            <p>Thoughtfully designed infrastructure supporting academics, innovation, sports, and student wellbeing.</p>
+          </div>
+          <div className="site-facilities-grid">
+            {facilities.map(([Icon, title, desc]) => (
+              <div key={title} className="site-facility-card">
+                <div className="site-card-icon"><Icon size={21} /></div>
+                <h3>{title}</h3>
+                <p>{desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="academics" className="site-section site-section-alt">
+        <div className="site-container">
+          <div className="site-sec-head">
+            <div className="eyebrow">ACADEMIC PROGRAMS</div>
+            <h2>Structured growth from Grade 1 to Grade 12.</h2>
+            <p>A progressive curriculum blending strong conceptual foundations with practical skills and personal mentorship.</p>
+          </div>
+          <div className="site-programs-grid">
+            {programs.map(([tag, grade, desc]) => (
+              <div key={tag} className="site-program-card">
+                <span className="site-program-tag">{tag}</span>
+                <h3>{grade}</h3>
+                <p>{desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="faculty" className="site-section">
+        <div className="site-container">
+          <div className="site-sec-head">
+            <div className="eyebrow">LEADERSHIP & FACULTY</div>
+            <h2>Guided by dedicated educators.</h2>
+            <p>Experienced mentors committed to academic rigor, curiosity, and personal care for every student.</p>
+          </div>
+          <div className="site-faculty-grid">
+            {faculty.map(([name, role, bio]) => (
+              <div key={name} className="site-faculty-card">
+                <div className="site-faculty-avatar">{name.split(" ").slice(-1)[0][0]}</div>
+                <h3>{name}</h3>
+                <span className="site-faculty-role">{role}</span>
+                <p>{bio}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="site-cta">
+        <div className="site-container site-cta-inner">
+          <div>
+            <div className="eyebrow" style={{ color: "#c4b5fd" }}>ADMISSIONS 2026–27</div>
+            <h2>Ready to join Sunrise Academy?</h2>
+            <p>Submit a quick enquiry online and our admissions desk will reach out with campus tour dates and fee details.</p>
+          </div>
+          <div className="site-hero-ctas">
+            <Link to="/admission" className="banner-btn site-btn-lg">Start Admission Enquiry <ArrowUpRight size={16} /></Link>
+            <Link to="/student/login" className="site-ghost-btn site-btn-lg">Student Hub</Link>
+          </div>
+        </div>
+      </section>
+
+      <footer id="contact" className="site-footer">
+        <div className="site-container site-footer-grid">
+          <div>
+            <div className="brand-lockup" style={{ color: "#fff" }}>
+              <BrandLogo size={36} />
+              <span>SchoolSphere<span className="brand-dot">.</span></span>
+            </div>
+            <p className="site-footer-desc">
+              Sunrise Academy — powered by SchoolSphere ERP. A unified digital campus for students, faculty, and parents.
+            </p>
+          </div>
+          <div>
+            <h4>Quick Links</h4>
+            <a href="#about">About School</a>
+            <a href="#facilities">Facilities</a>
+            <a href="#academics">Academics</a>
+            <Link to="/admission">Admissions</Link>
+            <Link to="/login">Portal Sign In</Link>
+          </div>
+          <div>
+            <h4>Contact Us</h4>
+            <p><MapPin size={14} /> Sunrise Academy Campus, Main Road</p>
+            <p><Phone size={14} /> +91 98765 43210</p>
+            <p><Mail size={14} /> admissions@amardip.me</p>
+            <p><Clock size={14} /> Mon – Sat · 8:00 AM – 3:30 PM</p>
+          </div>
+        </div>
+        <div className="site-footer-bottom">
+          © {new Date().getFullYear()} Sunrise Academy · SchoolSphere ERP · One connected <Link to={adminPortalPath} style={{ color: "inherit", textDecoration: "none" }}>campus</Link>
+        </div>
+      </footer>
+    </div>
   );
 }
 
