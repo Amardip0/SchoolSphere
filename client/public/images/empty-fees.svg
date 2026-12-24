@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 120" fill="none">
+  <ellipse cx="90" cy="104" rx="64" ry="9" fill="#EEF0F8"/>
+  <rect x="42" y="30" width="96" height="60" rx="12" fill="#FFFFFF" stroke="#E2E6F2" stroke-width="2"/>
+  <rect x="42" y="44" width="96" height="10" fill="#F4F3FF"/>
+  <rect x="56" y="64" width="36" height="6" rx="3" fill="#E7E3FF"/>
+  <rect x="56" y="75" width="24" height="5" rx="2.5" fill="#EFF1F8"/>
+  <rect x="104" y="62" width="22" height="16" rx="5" fill="#E3F8EF"/>
+  <circle cx="115" cy="70" r="3.5" fill="#269569"/>
+  <circle cx="138" cy="28" r="13" fill="#FFF2DF"/>
+  <text x="138" y="33" text-anchor="middle" fill="#C98736" font-family="Arial, sans-serif" font-size="14" font-weight="bold">₹</text>
+</svg>
