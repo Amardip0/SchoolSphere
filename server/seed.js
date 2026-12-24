@@ -2,7 +2,7 @@ import "dotenv/config";
 import { MongoClient, ObjectId } from "mongodb";
 import bcrypt from "bcryptjs";
 
-const uri = process.env.MONGO_URI || "mongodb://127.0.0.1:27017";
+const uri = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/schoolsphere";
 const client = new MongoClient(uri);
 const dbName = "schoolsphere";
 const demoPassword = "SchoolSphere@123";
@@ -29,6 +29,7 @@ const days = [
 async function seed() {
   await client.connect();
   const db = client.db(dbName);
+  console.log(`Connected to MongoDB database: ${db.databaseName}`);
   const now = new Date();
   const passwordHash = await bcrypt.hash(demoPassword, 10);
 

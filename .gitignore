@@ -5,3 +5,5 @@ dist/
 *.log
 .vite/
 server/uploads/
+server/cleanup.js
+cleanup.js

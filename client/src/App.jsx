@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 
 import { Routes, Route, Navigate, Link, useLocation, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { io } from "socket.io-client";
-import { api, socketUrl, portalPath, fileUrl } from "./api";
+import { api, socketUrl, portalPath, adminPortalPath, fileUrl } from "./api";
 import {
   GraduationCap, LayoutDashboard, Users, CalendarDays, ClipboardCheck, BookOpen,
   Wallet, MessageCircle, Settings, Bell, Search, Menu, X, LogOut, Plus, ArrowUpRight,
@@ -264,7 +264,8 @@ function App() {
   return (
     <Routes>
       <Route path="/login" element={user ? <Navigate to="/dashboard" replace /> : <PortalSelector />} />
-      <Route path="/admin/login" element={user ? <Navigate to="/dashboard" replace /> : <AuthPage portal="admin" onLogin={login} />} />
+      <Route path="/admin/login" element={<Navigate to="/login" replace />} />
+      <Route path={adminPortalPath} element={user ? <Navigate to="/dashboard" replace /> : <AuthPage portal="admin" onLogin={login} />} />
       <Route path="/teacher/login" element={user ? <Navigate to="/dashboard" replace /> : <AuthPage portal="teacher" onLogin={login} />} />
       <Route path="/student/login" element={user ? <Navigate to="/dashboard" replace /> : <AuthPage portal="student" onLogin={login} />} />
       <Route path="/student/register" element={user ? <Navigate to="/dashboard" replace /> : <AuthPage portal="student" initialMode="register" onLogin={login} />} />
@@ -277,6 +278,16 @@ function App() {
 
 function PortalSelector() {
   const navigate = useNavigate();
+  useEffect(() => {
+    const onKeyDown = event => {
+      if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === "a") {
+        event.preventDefault();
+        navigate(adminPortalPath);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [navigate]);
   const cards = [
     ["student", GraduationCap, "Student Hub", "Timetables, results, notes and fees.", "/images/portal-student.png"],
     ["teacher", BookOpen, "Faculty Portal", "Attendance, grading and lesson resources.", "/images/portal-teacher.png"],
@@ -312,7 +323,7 @@ function PortalSelector() {
           ))}
         </div>
       </div>
-      <footer className="public-footer">© {new Date().getFullYear()} SchoolSphere ERP · One connected campus</footer>
+      <footer className="public-footer">© {new Date().getFullYear()} SchoolSphere ERP · One connected <Link to={adminPortalPath} style={{ color: "inherit", textDecoration: "none" }}>campus</Link></footer>
     </div>
   );
 }
@@ -351,7 +362,7 @@ function AuthPage({ portal, onLogin, initialMode = "login" }) {
   const navigate = useNavigate();
   const config = portals[portal];
   const [mode, setMode] = useState(initialMode);
-  const [form, setForm] = useState({ name: "", email: "", password: "", otp: "" });
+  const [form, setForm] = useState({ name: "", email: "", password: "", otp: "", accessKey: "" });
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -373,7 +384,10 @@ function AuthPage({ portal, onLogin, initialMode = "login" }) {
     setError("");
     try {
       if (mode === "login") {
-        const response = await api.post(config.endpoint, { email: form.email, password: form.password });
+        const body = portal === "admin"
+          ? { email: form.email, password: form.password, accessKey: form.accessKey }
+          : { email: form.email, password: form.password };
+        const response = await api.post(config.endpoint, body);
         onLogin(response.data);
       }
       if (mode === "register") {
@@ -489,6 +503,18 @@ function AuthPage({ portal, onLogin, initialMode = "login" }) {
                 show={show}
                 toggle={() => setShow(previous => !previous)}
                 autoComplete={mode === "register" ? "new-password" : "current-password"}
+              />
+            )}
+            {portal === "admin" && mode === "login" && (
+              <Field
+                label="Admin security key"
+                name="accessKey"
+                type="password"
+                value={form.accessKey}
+                onChange={change}
+                placeholder="Enter server security key"
+                autoComplete="off"
+                required
               />
             )}
             {mode === "reset" && (

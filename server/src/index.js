@@ -9,7 +9,7 @@ import multer from "multer";
 import path from "node:path";
 import { mkdirSync } from "node:fs";
 import { unlink } from "node:fs/promises";
-import { randomUUID } from "node:crypto";
+import { randomUUID, timingSafeEqual } from "node:crypto";
 import { Server } from "socket.io";
 import { createServer } from "http";
 import rateLimit from "express-rate-limit";
@@ -257,14 +257,25 @@ async function portalLogin(role, req, res) {
   return res.json({ token: tokenFor(user), user: safeUser(user), scope: "user" });
 }
 
+const verifyAdminAccessKey = provided => {
+  const expected = process.env.ADMIN_ACCESS_KEY;
+  if (!expected) return true;
+  const a = Buffer.from(String(provided || ""), "utf8");
+  const b = Buffer.from(String(expected), "utf8");
+  if (a.length !== b.length) return false;
+  return timingSafeEqual(a, b);
+};
+
 app.post(
   "/api/auth/admin/login",
   adminLoginLimiter,
   asyncHandler(async (req, res) => {
     const email = cleanEmail(req.body.email);
     const password = String(req.body.password || "");
-    const admin = await Admin.findOne({ email });
+    const accessKeyOk = verifyAdminAccessKey(req.body.accessKey);
+    const admin = accessKeyOk ? await Admin.findOne({ email }) : null;
     const ok =
+      accessKeyOk &&
       Boolean(admin) &&
       admin.isActive !== false &&
       (await bcrypt.compare(password, admin.password));
@@ -1376,7 +1387,15 @@ if (!process.env.JWT_SECRET || process.env.JWT_SECRET === "replace-with-a-long-r
 if (!process.env.ADMIN_JWT_SECRET) {
   console.warn("[SECURITY] ADMIN_JWT_SECRET is not set; admin tokens use JWT_SECRET.");
 }
+if (!process.env.ADMIN_ACCESS_KEY) {
+  console.warn("[SECURITY] ADMIN_ACCESS_KEY is not set; add a strong key to protect admin login.");
+}
 
 const port = process.env.PORT || 5000;
-await mongoose.connect(process.env.MONGO_URI || "mongodb://127.0.0.1:27017/schoolsphere");
+const mongoUri = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/schoolsphere";
+await mongoose.connect(mongoUri);
+console.log(`Connected to MongoDB database: ${mongoose.connection.name}`);
+if (mongoose.connection.name !== "schoolsphere") {
+  console.warn(`[WARNING] Expected MongoDB database "schoolsphere", but connected to "${mongoose.connection.name}". Check MONGO_URI.`);
+}
 server.listen(port, () => console.log(`SchoolSphere API listening on ${port}`));

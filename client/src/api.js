@@ -12,8 +12,11 @@ export const fileUrl = path => {
 
 export const api = axios.create({ baseURL: apiBaseUrl });
 
+const rawAdminPath = (import.meta.env.VITE_ADMIN_PORTAL_PATH || "/console-gate").trim();
+export const adminPortalPath = rawAdminPath.startsWith("/") ? rawAdminPath : `/${rawAdminPath}`;
+
 export const portalPath = role =>
-  ({ admin: "/admin/login", teacher: "/teacher/login", student: "/student/login", parent: "/parent/login" })[role] || "/login";
+  ({ admin: adminPortalPath, teacher: "/teacher/login", student: "/student/login", parent: "/parent/login" })[role] || "/login";
 
 api.interceptors.request.use(config => {
   const token = localStorage.getItem("ss_token");
@@ -26,6 +29,7 @@ api.interceptors.response.use(
   error => {
     const url = error.config?.url || "";
     const isAuthFlow =
+      url.includes("/auth/admin/login") ||
       url.includes("/auth/login") ||
       url.includes("/auth/register") ||
       url.includes("/auth/forgot-password") ||
