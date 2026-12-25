@@ -373,3 +373,16 @@ button.top-profile:hover{background:#f6f7fb}
 .site-trust-inner span{display:inline-flex;align-items:center;gap:6px}
 .site-trust-inner svg{color:#4f46e5}
 
+/* ---- Official Digital Signature & Stamp ---- */
+.official-sign-stamp{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:18px;page-break-inside:avoid}
+.oss-stamp{opacity:.9;transform:rotate(-8deg)}
+.oss-sign{text-align:right;min-width:190px}
+.oss-sign-ink{min-height:46px;display:flex;align-items:flex-end;justify-content:flex-end;border-bottom:1px solid #334155;padding-bottom:2px;margin-bottom:5px}
+.oss-sign strong{display:block;font-size:12px;color:#0f172a}
+.oss-sign span{display:block;font-size:10px;color:#64748b}
+
+/* ---- Bank Details Card ---- */
+.bank-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px}
+.bank-grid span{display:block;font-size:9px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px}
+.bank-grid b{font-size:12px;color:#111827}
+

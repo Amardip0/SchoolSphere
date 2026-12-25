@@ -17,6 +17,8 @@ const PtmGrievancePage = lazy(() => import("./components/PtmGrievancePage"));
 const ExamsPage = lazy(() => import("./components/ExamsPage"));
 const LibraryPage = lazy(() => import("./components/LibraryPage"));
 const QuizzesPage = lazy(() => import("./components/QuizzesPage"));
+const FinancePage = lazy(() => import("./components/FinancePage"));
+import { BankDetailsCard } from "./components/FinancePage";
 const AdminToolsPage = lazy(() => import("./components/AdminToolsPage"));
 import { TableFilterBar, PaginationFooter, WeeklyTimetableGrid, classRank, naturalCompare } from "./components/TableFilterBar";
 import {
@@ -39,6 +41,7 @@ const navByRole = {
     ["Timetable", "timetable"],
     ["Admissions", "admissions"],
     ["Fees", "fees"],
+    ["Finance & Payroll", "finance"],
     ["Letterhead", "letterhead"],
     ["ID Cards", "idcards"],
     ["Transport", "transport"],
@@ -62,6 +65,7 @@ const navByRole = {
     ["Exams & Admit", "exams"],
     ["Weekly Quizzes", "quizzes"],
     ["Library", "library"],
+    ["My Salary Slips", "finance"],
     ["PTM & Feedback", "ptm"],
     ["Live chat", "chat"],
     ["Announcements", "announcements"],
@@ -79,6 +83,7 @@ const navByRole = {
     ["Exams & Admit", "exams"],
     ["Weekly Quizzes", "quizzes"],
     ["Library", "library"],
+    ["My Salary Slips", "finance"],
     ["PTM & Feedback", "ptm"],
     ["Live chat", "chat"],
     ["Announcements", "announcements"],
@@ -95,12 +100,14 @@ const navByRole = {
     ["Exams & Admit", "exams"],
     ["Weekly Quizzes", "quizzes"],
     ["Library", "library"],
+    ["My Salary Slips", "finance"],
     ["PTM & Feedback", "ptm"],
     ["Announcements", "announcements"],
     ["Profile", "profile"],
   ],
   librarian: [
     ["Library", "library"],
+    ["My Salary Slips", "finance"],
     ["Live chat", "chat"],
     ["Announcements", "announcements"],
     ["Profile", "profile"],
@@ -118,6 +125,8 @@ const icons = {
   Timetable: CalendarDays,
   Admissions: FileText,
   Fees: Wallet,
+  "Finance & Payroll": Wallet,
+  "My Salary Slips": Wallet,
   Letterhead: Printer,
   "ID Cards": ShieldCheck,
   Transport: Bus,
@@ -1251,6 +1260,8 @@ function Workspace({ user, scope, onLogout, setUser }) {
                 <Dashboard user={user} setPage={goToLabel} goToKey={goToKey} />
               ) : current === "quizzes" ? (
                 <QuizzesPage user={user} />
+              ) : current === "finance" ? (
+                <FinancePage user={user} />
               ) : current === "letterhead" ? (
                 <LetterheadPage user={user} />
               ) : current === "idcards" ? (
@@ -2413,11 +2424,14 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
       )}
 
       {page === "fees" && (
-        <div className="fee-summary-bar no-print">
-          <div className="fee-sum-card paid"><span>Total Collected</span><strong>₹{feeTotals.collected.toLocaleString("en-IN")}</strong></div>
-          <div className="fee-sum-card due"><span>Total Pending</span><strong>₹{feeTotals.pending.toLocaleString("en-IN")}</strong></div>
-          <div className="fee-sum-card total"><span>Total Records</span><strong>{filtered.length}</strong></div>
-        </div>
+        <>
+          <BankDetailsCard compact />
+          <div className="fee-summary-bar no-print">
+            <div className="fee-sum-card paid"><span>Total Collected</span><strong>₹{feeTotals.collected.toLocaleString("en-IN")}</strong></div>
+            <div className="fee-sum-card due"><span>Total Pending</span><strong>₹{feeTotals.pending.toLocaleString("en-IN")}</strong></div>
+            <div className="fee-sum-card total"><span>Total Records</span><strong>{filtered.length}</strong></div>
+          </div>
+        </>
       )}
 
       {["attendance", "marks", "notes", "fees", "admissions"].includes(page) && (

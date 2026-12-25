@@ -528,6 +528,20 @@ export const SchoolInfo = model(
           fileUrl: String,
         },
       ],
+      bankDetails: {
+        accountHolderName: { type: String, default: "Sunrise Academy Education Trust" },
+        bankName: { type: String, default: "State Bank of India (Sample)" },
+        branchName: { type: String, default: "Main Road Branch, Ahmedabad" },
+        accountNumber: { type: String, default: "00001234567890" },
+        ifscCode: { type: String, default: "SBIN0001234" },
+        upiId: { type: String, default: "sunriseacademy@sbi" },
+        accountType: { type: String, default: "Current Account" },
+      },
+      officialBranding: {
+        showDigitalSignAndStamp: { type: Boolean, default: true },
+        signatureUrl: { type: String, default: "" },
+        stampUrl: { type: String, default: "" },
+      },
     },
     { timestamps: true, collection: "schoolinfos" },
   ),
@@ -576,9 +590,52 @@ export const QuizAttempt = model(
   ),
 );
 
+export const FinanceEntry = model(
+  "FinanceEntry",
+  new Schema(
+    {
+      type: { type: String, enum: ["Income", "Expense"], required: true },
+      category: { type: String, required: true, trim: true },
+      title: { type: String, required: true, trim: true },
+      amount: { type: Number, required: true, min: 0 },
+      date: { type: String, required: true },
+      month: { type: String, required: true },
+      year: { type: Number, required: true },
+      paymentMode: { type: String, default: "Bank Transfer" },
+      referenceNo: { type: String, default: "" },
+      notes: { type: String, default: "" },
+      createdBy: { type: Schema.Types.ObjectId },
+    },
+    { timestamps: true, collection: "financeentries" },
+  ),
+);
+
+export const SalaryRecord = model(
+  "SalaryRecord",
+  new Schema(
+    {
+      staffId: { type: Schema.Types.ObjectId, ref: "User", required: true },
+      month: { type: String, required: true },
+      year: { type: Number, required: true },
+      basicSalary: { type: Number, required: true, min: 0 },
+      allowances: { type: Number, default: 0, min: 0 },
+      deductions: { type: Number, default: 0, min: 0 },
+      netSalary: { type: Number, required: true, min: 0 },
+      status: { type: String, enum: ["Pending", "Paid"], default: "Pending" },
+      paymentMode: { type: String, default: "Bank Transfer" },
+      transactionRef: { type: String, default: "" },
+      paidAt: { type: Date, default: null },
+      notes: { type: String, default: "" },
+    },
+    { timestamps: true, collection: "salaryrecords" },
+  ),
+);
+
 BookIssue.schema.index({ studentId: 1, status: 1 });
 LibraryBook.schema.index({ isDeleted: 1, title: 1 });
 BusRoute.schema.index({ isDeleted: 1, routeNumber: 1 });
 Achievement.schema.index({ category: 1, year: -1 });
 Quiz.schema.index({ className: 1, isPublished: 1 });
 QuizAttempt.schema.index({ quizId: 1, studentId: 1 }, { unique: true });
+SalaryRecord.schema.index({ staffId: 1, month: 1, year: 1 }, { unique: true });
+FinanceEntry.schema.index({ type: 1, date: -1 });

@@ -1,4 +1,5 @@
 import React from "react";
+import OfficialSignAndStamp from "./OfficialSignAndStamp";
 
 export const SCHOOL_INFO = {
   name: "Sunrise Academy",
@@ -86,14 +87,11 @@ export default function LetterheadTemplate({
       </div>
 
       <footer className="lh-footer">
-        <div className="lh-sign-row">
-          <div className="lh-stamp-box">Official School Stamp</div>
-          <div className="lh-sign-block">
-            <div className="lh-sign-space" />
-            <strong>{signatoryName}</strong>
-            <span>{signatoryTitle}</span>
-          </div>
-        </div>
+        <OfficialSignAndStamp
+          show={true}
+          principalName={signatoryName}
+          designation={signatoryTitle}
+        />
         <div className="lh-footer-strip">
           <span>{SCHOOL_INFO.name} · {SCHOOL_INFO.website}</span>
           <span>System-generated official document</span>

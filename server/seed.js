@@ -111,7 +111,7 @@ async function seed() {
     "admins", "users", "attendances", "marks", "notes", "timetables", "examschedules",
     "admissions", "fees", "announcements", "letterrecords", "busroutes", "librarybooks",
     "bookissues", "ptms", "grievances", "chatmessages", "activities", "notifications",
-    "notificationlogs", "promotionhistories", "achievements", "schoolinfos", "quizzes", "quizattempts",
+    "notificationlogs", "promotionhistories", "achievements", "schoolinfos", "quizzes", "quizattempts", "financeentries", "salaryrecords",
   ];
 
   if (isFresh) {
@@ -658,13 +658,72 @@ async function seed() {
         { title: "Annual Academic Calendar 2026–27", category: "Academic", refNo: "SA/CAL/2026-27", validTill: "31 Mar 2027", fileUrl: "/notices" },
         { title: "Annual School Report 2025–26", category: "Report", refNo: "SA/RPT/2025-26", validTill: "Archived", fileUrl: "/notices" },
       ],
+      bankDetails: {
+        accountHolderName: "Sunrise Academy Education Trust",
+        bankName: "State Bank of India (Sample)",
+        branchName: "Main Road Branch, Ahmedabad",
+        accountNumber: "00001234567890",
+        ifscCode: "SBIN0001234",
+        upiId: "sunriseacademy@sbi",
+        accountType: "Current Account",
+      },
+      officialBranding: {
+        showDigitalSignAndStamp: true,
+        signatureUrl: "",
+        stampUrl: "",
+      },
     },
+  ];
+
+  const baseSalaryFor = s => {
+    if (s.role === "librarian") return 28000;
+    if (s.department === "Pre-Primary") return 24000;
+    if (s.department === "Primary") return 30000;
+    if (s.department === "Middle School") return 36000;
+    if (s.department === "Secondary") return 42000;
+    if (s.department === "Senior Secondary") return 50000;
+    return 32000;
+  };
+  const staffForPayroll = [...teachers, librarian];
+  const salaryrecords = [];
+  for (const [mIdx, [month, year]] of [["November 2026", 2026], ["December 2026", 2026]].entries()) {
+    staffForPayroll.forEach((st, idx) => {
+      const basicSalary = baseSalaryFor(st);
+      const allowances = Math.round(basicSalary * 0.15);
+      const deductions = Math.round(basicSalary * 0.05);
+      const paid = mIdx === 0 || idx % 2 === 0;
+      salaryrecords.push({
+        _id: new ObjectId(),
+        staffId: st._id,
+        month,
+        year,
+        basicSalary,
+        allowances,
+        deductions,
+        netSalary: basicSalary + allowances - deductions,
+        status: paid ? "Paid" : "Pending",
+        paymentMode: paid ? "Bank Transfer" : "Bank Transfer",
+        transactionRef: paid ? `SAL26${mIdx}${String(1000 + idx)}` : "",
+        paidAt: paid ? new Date(mIdx === 0 ? "2026-11-30" : "2026-12-20") : null,
+        notes: "",
+      });
+    });
+  }
+
+  const financeentries = [
+    { _id: new ObjectId(), type: "Expense", category: "Electricity", title: "Campus Electricity Bill — Nov 2026", amount: 48500, date: "2026-11-18", month: "November 2026", year: 2026, paymentMode: "Bank Transfer", referenceNo: "EB-NOV-26", notes: "", createdBy: admin._id },
+    { _id: new ObjectId(), type: "Expense", category: "Bus Fuel & Maintenance", title: "Diesel & Servicing (Routes 1–4)", amount: 62000, date: "2026-11-22", month: "November 2026", year: 2026, paymentMode: "Bank Transfer", referenceNo: "TRN-NOV-26", notes: "", createdBy: admin._id },
+    { _id: new ObjectId(), type: "Expense", category: "Stationery", title: "Exam Papers, Registers & Chalk", amount: 18400, date: "2026-12-04", month: "December 2026", year: 2026, paymentMode: "UPI", referenceNo: "STN-DEC-04", notes: "", createdBy: admin._id },
+    { _id: new ObjectId(), type: "Expense", category: "Campus Maintenance", title: "Smart Board & Projector Repairs", amount: 24000, date: "2026-12-10", month: "December 2026", year: 2026, paymentMode: "Bank Transfer", referenceNo: "MNT-DEC-10", notes: "", createdBy: admin._id },
+    { _id: new ObjectId(), type: "Income", category: "Events & Sponsorship", title: "Annual Sports Day Sponsorship", amount: 75000, date: "2026-12-02", month: "December 2026", year: 2026, paymentMode: "Bank Transfer", referenceNo: "EVT-SP-26", notes: "", createdBy: admin._id },
+    { _id: new ObjectId(), type: "Income", category: "Uniform & Books", title: "School Uniform & Diary Sales", amount: 42000, date: "2026-11-15", month: "November 2026", year: 2026, paymentMode: "UPI", referenceNo: "UNI-NOV-26", notes: "", createdBy: admin._id },
   ];
 
   const collections = {
     admins, users, busroutes, attendances, marks, notes, timetables, examschedules,
     admissions, fees, announcements, letterrecords, librarybooks, bookissues, ptms,
     grievances, chatmessages, activities, notifications, achievements, schoolinfos, quizzes, quizattempts,
+    salaryrecords, financeentries,
   };
 
   for (const [name, records] of Object.entries(collections)) {

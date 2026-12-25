@@ -43,6 +43,7 @@ import {
 } from "./middleware.js";
 import { makeOtp, otpHash, sendOtp, sendMail, sendWelcomeEmail } from "./mailer.js";
 import phase2Routes from "./phase2Routes.js";
+import financeRoutes from "./financeRoutes.js";
 import { triggerAlert } from "./services/alertService.js";
 
 const app = express();
@@ -114,6 +115,7 @@ const admissionLimiter = makeLimiter(10, "Too many enquiries. Please try again l
 app.use("/api/auth", authLimiter);
 app.get("/api/health", (_, res) => res.json({ ok: true, status: "up", service: "SchoolSphere API" }));
 app.use("/api", phase2Routes);
+app.use("/api", financeRoutes);
 
 const safeUser = u => ({
   id: u._id,

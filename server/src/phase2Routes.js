@@ -1022,6 +1022,7 @@ router.put(
       "affiliationStatus", "validity", "trustName", "medium", "streams", "campusArea",
       "classrooms", "labs", "libraryBooksCount", "smartClasses", "sportsGround",
       "admissionsOpen", "principalName", "principalMessage", "contactEmail", "contactPhone", "address",
+      "bankDetails", "officialBranding",
     ];
     const update = Object.fromEntries(
       Object.entries(req.body).filter(([k, v]) => allowed.includes(k) && v !== undefined),
