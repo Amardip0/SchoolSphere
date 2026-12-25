@@ -6,7 +6,7 @@ export const SCHOOL_INFO = {
   affiliation: "Affiliation No.: CBSE/SA/2026-0412 · Reg. No.: EDU-2001-8841",
   address: "Sunrise Academy Campus, Main Road, Education Enclave",
   phone: "+91 98765 43210",
-  email: "admissions@amardip.me",
+  email: "school@amardip.me",
   website: "https://school.amardip.me",
   logo: "/logo.svg",
 };

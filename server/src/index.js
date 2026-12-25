@@ -123,7 +123,22 @@ const safeUser = u => ({
   className: u.className,
   section: u.section,
   rollNo: u.rollNo,
+  admissionNo: u.admissionNo,
+  employeeId: u.employeeId,
+  designation: u.designation,
+  department: u.department,
+  qualification: u.qualification,
+  experienceYears: u.experienceYears,
+  joiningDate: u.joiningDate,
+  bio: u.bio,
+  dob: u.dob,
+  gender: u.gender,
+  bloodGroup: u.bloodGroup,
   phone: u.phone,
+  emergencyContact: u.emergencyContact,
+  address: u.address,
+  photoUrl: u.photoUrl,
+  cardCode: u.cardCode,
   parentOf: u.parentOf || [],
   subjects: u.subjects || [],
   assignedClasses: u.assignedClasses || [],
@@ -443,7 +458,7 @@ app.get(
   asyncHandler(async (req, res) => {
     const requestedRole = validPortalRoles.includes(req.query.role) ? req.query.role : null;
     const filter = roleOf(req) === "teacher" ? { role: "student", isDeleted: { $ne: true } } : requestedRole ? { role: requestedRole, isDeleted: { $ne: true } } : { isDeleted: { $ne: true } };
-    const limit = Math.min(Math.max(Number(req.query.limit) || 500, 1), 1000);
+    const limit = Math.min(Math.max(Number(req.query.limit) || 1000, 1), 2000);
     const skip = Math.max(Number(req.query.skip) || 0, 0);
     const users = await User.find(filter)
       .select("-password -emailOtpHash -resetOtpHash")
@@ -515,7 +530,12 @@ app.patch(
   auth,
   allow("admin"),
   asyncHandler(async (req, res) => {
-    const allowed = ["name", "role", "phone", "className", "section", "admissionNo", "emailVerified"];
+    const allowed = [
+      "name", "role", "phone", "emergencyContact", "dob", "gender",
+      "className", "section", "rollNo", "admissionNo", "bloodGroup", "address",
+      "employeeId", "designation", "department", "qualification",
+      "experienceYears", "joiningDate", "bio", "emailVerified",
+    ];
     const update = Object.fromEntries(
       Object.entries(req.body).filter(([key, value]) => allowed.includes(key) && value !== undefined),
     );

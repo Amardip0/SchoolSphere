@@ -587,7 +587,7 @@ function SchoolHomePage() {
             <h4>Contact Us</h4>
             <p><MapPin size={14} /> Sunrise Academy Campus, Main Road</p>
             <p><Phone size={14} /> +91 98765 43210</p>
-            <p><Mail size={14} /> admissions@amardip.me</p>
+            <p><Mail size={14} /> school@amardip.me</p>
             <p><Clock size={14} /> Mon – Sat · 8:00 AM – 3:30 PM</p>
           </div>
         </div>
@@ -1530,6 +1530,7 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
   const [assignTeacher, setAssignTeacher] = useState(null);
   const [assignDraft, setAssignDraft] = useState("");
   const [teachersList, setTeachersList] = useState([]);
+  const [profilePerson, setProfilePerson] = useState(null);
 
   const config = {
     people: { title: "People & access", desc: "Manage students, teachers and campus accounts.", endpoint: "/users", eyebrow: "CAMPUS DIRECTORY" },
@@ -1966,6 +1967,55 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
             </div>
           </form>
         )}
+        {profilePerson && (
+          <div className="modal-backdrop" onMouseDown={() => setProfilePerson(null)}>
+            <div className="panel" role="dialog" aria-modal="true" style={{ maxWidth: 620, width: "100%", padding: 24, maxHeight: "90vh", overflow: "auto" }} onMouseDown={e => e.stopPropagation()}>
+              <div className="panel-heading" style={{ marginBottom: 14 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+                  <div className="avatar" style={{ width: 52, height: 52, fontSize: 20 }}>{profilePerson.name?.slice(0, 1)}</div>
+                  <div>
+                    <h3 style={{ margin: 0 }}>{profilePerson.name}</h3>
+                    <span className={`role-pill ${profilePerson.role}`}>{profilePerson.designation || profilePerson.role}</span>
+                  </div>
+                </div>
+                <button type="button" className="icon-button" onClick={() => setProfilePerson(null)}><X size={17} /></button>
+              </div>
+              <div className="profile-info">
+                <div><span>Email</span><b>{profilePerson.email}</b></div>
+                <div><span>Phone</span><b>{profilePerson.phone || "—"}</b></div>
+                <div><span>Emergency Contact</span><b>{profilePerson.emergencyContact || "—"}</b></div>
+                <div><span>Date of Birth</span><b>{profilePerson.dob || "—"}</b></div>
+                <div><span>Gender</span><b>{profilePerson.gender || "—"}</b></div>
+                <div><span>Blood Group</span><b>{profilePerson.bloodGroup || "—"}</b></div>
+                <div><span>Address</span><b>{profilePerson.address || "—"}</b></div>
+                {profilePerson.role === "teacher" ? (
+                  <>
+                    <div><span>Employee ID</span><b>{profilePerson.employeeId || "—"}</b></div>
+                    <div><span>Department / Wing</span><b>{profilePerson.department || "—"}</b></div>
+                    <div><span>Qualification</span><b>{profilePerson.qualification || "—"}</b></div>
+                    <div><span>Experience</span><b>{profilePerson.experienceYears ? `${profilePerson.experienceYears} years` : "—"}</b></div>
+                    <div><span>Joining Date</span><b>{profilePerson.joiningDate || "—"}</b></div>
+                    <div><span>Subjects</span><b>{(profilePerson.subjects || []).join(", ") || "—"}</b></div>
+                    <div><span>Assigned Classes</span><b>{(profilePerson.assignedClasses || []).map(a => `Class ${a.className} (${a.subject}${a.isClassTeacher ? " ★ CT" : ""})`).join(", ") || "—"}</b></div>
+                    {profilePerson.bio && <div><span>Bio</span><b style={{ maxWidth: 340, fontWeight: 500 }}>{profilePerson.bio}</b></div>}
+                  </>
+                ) : (
+                  <>
+                    <div><span>Admission No.</span><b>{profilePerson.admissionNo || "—"}</b></div>
+                    <div><span>Roll No.</span><b>{profilePerson.rollNo || "—"}</b></div>
+                    <div><span>Class / Section</span><b>{profilePerson.className ? `Class ${profilePerson.className}-${profilePerson.section || "A"}` : "—"}</b></div>
+                    <div><span>Card Code</span><b>{profilePerson.cardCode || "—"}</b></div>
+                    {profilePerson.role === "student" && <div><span>Linked Parent</span><b>{parentNameForStudent(getId(profilePerson))}</b></div>}
+                  </>
+                )}
+              </div>
+              <div className="form-actions" style={{ marginTop: 18 }}>
+                <button type="button" className="outline-btn" onClick={() => setProfilePerson(null)}>Close</button>
+                {canManage && <button type="button" className="primary-btn" onClick={() => { startEdit(profilePerson); setProfilePerson(null); }}>Edit Profile</button>}
+              </div>
+            </div>
+          </div>
+        )}
         <div className="panel table-panel">
           <div className="table-toolbar">
             <div><b>Campus directory</b><small>{filtered.length} records sorted by Class → Name</small></div>
@@ -2013,6 +2063,7 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
                                   Assign
                                 </button>
                               )}
+                              <button type="button" className="row-action" onClick={() => setProfilePerson(person)}>Profile</button>
                               <button type="button" className="row-action" onClick={() => startEdit(person)}>Edit</button>
                               <button type="button" className="row-action danger" onClick={() => removeRecord(person)}>Delete</button>
                             </div>

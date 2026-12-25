@@ -3,7 +3,7 @@ import { useParams, Link } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
 import { Printer, ShieldCheck, ArrowLeft, RefreshCw, IdCard } from "lucide-react";
 import { api } from "../api";
-import { SCHOOL_INFO } from "./LetterheadTemplate";
+import { SCHOOL_INFO, formatPrintDate } from "./LetterheadTemplate";
 import { classRank, naturalCompare } from "./TableFilterBar";
 
 const CLASSES = ["All", "JKG", "SKG", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"];
@@ -30,13 +30,15 @@ function IdCardVisual({ person }) {
         </div>
         <h3>{person.name}</h3>
         <span className={`role-pill ${person.role || "student"}`}>
-          {isStaff ? person.designation || person.role : `Class ${person.className || "—"}${person.section ? ` - ${person.section}` : ""}`}
+          {isStaff ? person.designation || person.department || person.role : `Class ${person.className || "—"}${person.section ? ` - ${person.section}` : ""}`}
         </span>
         <div className="idc-meta">
-          <div><span>Card ID</span><b>{person.cardCode || "—"}</b></div>
-          {!isStaff && <div><span>Roll No.</span><b>{person.rollNo || "—"}</b></div>}
+          <div><span>Card / Adm ID</span><b>{person.cardCode || person.employeeId || person.admissionNo || "—"}</b></div>
+          <div><span>{isStaff ? "Emp ID" : "Roll No."}</span><b>{isStaff ? (person.employeeId || "—") : (person.rollNo || "—")}</b></div>
+          <div><span>DOB</span><b>{person.dob ? formatPrintDate(person.dob) : "—"}</b></div>
           <div><span>Blood Group</span><b>{person.bloodGroup || "—"}</b></div>
           <div><span>Phone</span><b>{person.phone || "—"}</b></div>
+          <div><span>Emergency</span><b>{person.emergencyContact || person.phone || "—"}</b></div>
         </div>
       </div>
       <div className="idc-foot">

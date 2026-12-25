@@ -8,12 +8,11 @@ const dbName = "schoolsphere";
 const demoPassword = "SchoolSphere@123";
 const isFresh = process.argv.includes("--fresh");
 
-const classes = ["6", "7", "8", "9", "10"];
-const sections = ["A", "B"];
-const subjects = ["Mathematics", "English", "Science", "Social Studies", "Computer Science", "Gujarati"];
-const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const bloodGroups = ["A+", "B+", "O+", "AB+", "O-", "A-", "B-"];
-const localities = [
+const ALL_CLASSES = ["JKG", "SKG", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"];
+const SECTIONS = ["A", "B"];
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const BLOOD_GROUPS = ["A+", "B+", "O+", "AB+", "O-", "A-", "B-"];
+const LOCALITIES = [
   "12, Satellite Road, Ahmedabad",
   "45, Navrangpura, Ahmedabad",
   "8, Prahlad Nagar, Ahmedabad",
@@ -22,35 +21,86 @@ const localities = [
   "19, Vastrapur Circle, Ahmedabad",
   "77, SG Highway Enclave, Ahmedabad",
   "34, Memnagar Cross Road, Ahmedabad",
+  "52, Thaltej Cross Road, Ahmedabad",
+  "14, Bodakdev Avenue, Ahmedabad",
 ];
 
-const teacherSpecs = [
-  ["Priya Nair", "Mathematics", "Science"],
-  ["Rajesh Kulkarni", "Science", "Mathematics"],
-  ["Sneha Joshi", "English", "Social Studies"],
-  ["Vikramaditya Rao", "Social Studies", "English"],
-  ["Neha Deshmukh", "Computer Science", "Mathematics"],
-  ["Amitabh Trivedi", "Gujarati", "English"],
-  ["Kavita Iyer", "Mathematics", "Computer Science"],
-  ["Suresh Menon", "Science", "Computer Science"],
-  ["Anjali Bhat", "English", "Gujarati"],
+// Age-appropriate approximate birth year for AY 2026-27
+const BIRTH_YEAR = {
+  JKG: 2022, SKG: 2021, "1": 2020, "2": 2019, "3": 2018, "4": 2017, "5": 2016,
+  "6": 2015, "7": 2014, "8": 2013, "9": 2012, "10": 2011, "11": 2010, "12": 2009,
+};
+
+const WING_SUBJECTS = {
+  "Pre-Primary": ["Phonics", "Number Fun", "Story Time", "Art & Craft", "Music & Play"],
+  Primary: ["English", "Mathematics", "EVS", "Hindi", "Gujarati", "Art & Craft"],
+  "Middle School": ["Mathematics", "Science", "English", "Social Studies", "Computer Science", "Gujarati"],
+  Secondary: ["Mathematics", "Science", "English", "Social Studies", "Computer Science"],
+  "Senior Secondary": ["Physics", "Chemistry", "Mathematics", "Biology", "Accountancy", "Economics", "Computer Science", "English"],
+};
+
+const TEACHER_SPECS = [
+  // Pre-Primary (JKG, SKG) — 4 teachers
+  { name: "Neha Kapoor", wing: "Pre-Primary", classes: ["JKG", "SKG"], subjects: ["Phonics", "Story Time"], designation: "HOD - Pre-Primary", qual: "M.A., B.Ed (ECCEd)", exp: 11, gender: "Female" },
+  { name: "Pooja Shah", wing: "Pre-Primary", classes: ["JKG"], subjects: ["Number Fun", "Art & Craft"], designation: "Teacher", qual: "B.A., Montessori Dip.", exp: 6, gender: "Female" },
+  { name: "Ritika Mehta", wing: "Pre-Primary", classes: ["SKG"], subjects: ["Phonics", "Music & Play"], designation: "Teacher", qual: "B.Ed (ECCEd)", exp: 5, gender: "Female" },
+  { name: "Komal Desai", wing: "Pre-Primary", classes: ["JKG", "SKG"], subjects: ["Art & Craft", "Story Time"], designation: "Teacher", qual: "B.A., ECCEd", exp: 4, gender: "Female" },
+  // Primary (1–5) — 6 teachers
+  { name: "Anjali Bhat", wing: "Primary", classes: ["1", "2", "3", "4", "5"], subjects: ["English", "Hindi"], designation: "HOD - Primary", qual: "M.A. English, B.Ed", exp: 14, gender: "Female" },
+  { name: "Ramesh Parmar", wing: "Primary", classes: ["1", "2", "3"], subjects: ["Mathematics", "EVS"], designation: "Senior Teacher", qual: "B.Sc., B.Ed", exp: 9, gender: "Male" },
+  { name: "Sunita Chauhan", wing: "Primary", classes: ["3", "4", "5"], subjects: ["Mathematics", "EVS"], designation: "Teacher", qual: "M.Sc., B.Ed", exp: 7, gender: "Female" },
+  { name: "Dipak Trivedi", wing: "Primary", classes: ["1", "2", "3", "4", "5"], subjects: ["Gujarati", "Hindi"], designation: "Teacher", qual: "M.A. Gujarati, B.Ed", exp: 8, gender: "Male" },
+  { name: "Bhavna Solanki", wing: "Primary", classes: ["1", "2", "3", "4", "5"], subjects: ["Art & Craft", "English"], designation: "Teacher", qual: "BFA, B.Ed", exp: 6, gender: "Female" },
+  { name: "Kiran Malhotra", wing: "Primary", classes: ["4", "5"], subjects: ["English", "EVS"], designation: "Teacher", qual: "B.A., B.Ed", exp: 5, gender: "Female" },
+  // Middle School (6–8) — 6 teachers
+  { name: "Priya Nair", wing: "Middle School", classes: ["6", "7", "8"], subjects: ["Mathematics"], designation: "HOD - Middle School", qual: "M.Sc. Maths, B.Ed", exp: 13, gender: "Female" },
+  { name: "Rajesh Kulkarni", wing: "Middle School", classes: ["6", "7", "8"], subjects: ["Science"], designation: "Senior Teacher", qual: "M.Sc. Physics, B.Ed", exp: 10, gender: "Male" },
+  { name: "Sneha Joshi", wing: "Middle School", classes: ["6", "7", "8"], subjects: ["English"], designation: "Teacher", qual: "M.A. English, B.Ed", exp: 8, gender: "Female" },
+  { name: "Vikramaditya Rao", wing: "Middle School", classes: ["6", "7", "8"], subjects: ["Social Studies"], designation: "Teacher", qual: "M.A. History, B.Ed", exp: 9, gender: "Male" },
+  { name: "Neha Deshmukh", wing: "Middle School", classes: ["6", "7", "8"], subjects: ["Computer Science"], designation: "Teacher", qual: "MCA, B.Ed", exp: 7, gender: "Female" },
+  { name: "Amitabh Trivedi", wing: "Middle School", classes: ["6", "7", "8"], subjects: ["Gujarati"], designation: "Teacher", qual: "M.A. Gujarati, B.Ed", exp: 12, gender: "Male" },
+  // Secondary (9–10) — 5 teachers
+  { name: "Kavita Iyer", wing: "Secondary", classes: ["9", "10"], subjects: ["Mathematics"], designation: "HOD - Secondary", qual: "M.Sc. Maths, B.Ed", exp: 15, gender: "Female" },
+  { name: "Suresh Menon", wing: "Secondary", classes: ["9", "10"], subjects: ["Science"], designation: "Senior Teacher", qual: "M.Sc. Chemistry, B.Ed", exp: 11, gender: "Male" },
+  { name: "Shruti Parekh", wing: "Secondary", classes: ["9", "10"], subjects: ["English"], designation: "Teacher", qual: "M.A. English, B.Ed", exp: 9, gender: "Female" },
+  { name: "Manoj Gupta", wing: "Secondary", classes: ["9", "10"], subjects: ["Social Studies"], designation: "Teacher", qual: "M.A. Pol. Sci., B.Ed", exp: 10, gender: "Male" },
+  { name: "Rohan Verma", wing: "Secondary", classes: ["9", "10"], subjects: ["Computer Science"], designation: "Teacher", qual: "M.Tech CS, B.Ed", exp: 6, gender: "Male" },
+  // Senior Secondary (11–12) — 5 teachers
+  { name: "Dr. Arvind Kulkarni", wing: "Senior Secondary", classes: ["11", "12"], subjects: ["Physics", "Mathematics"], designation: "HOD - Senior Secondary", qual: "Ph.D. Physics, B.Ed", exp: 18, gender: "Male" },
+  { name: "Dr. Seema Reddy", wing: "Senior Secondary", classes: ["11", "12"], subjects: ["Chemistry", "Biology"], designation: "Senior Teacher", qual: "Ph.D. Chemistry, B.Ed", exp: 15, gender: "Female" },
+  { name: "Harish Bansal", wing: "Senior Secondary", classes: ["11", "12"], subjects: ["Accountancy", "Economics"], designation: "Senior Teacher", qual: "M.Com, CA Inter, B.Ed", exp: 14, gender: "Male" },
+  { name: "Divya Krishnan", wing: "Senior Secondary", classes: ["11", "12"], subjects: ["Computer Science", "Mathematics"], designation: "Teacher", qual: "M.Sc. CS, B.Ed", exp: 8, gender: "Female" },
+  { name: "Sanjay Tiwari", wing: "Senior Secondary", classes: ["11", "12"], subjects: ["English"], designation: "Senior Teacher", qual: "M.A. English, M.Phil", exp: 16, gender: "Male" },
 ];
 
-const firstNames = [
-  "Aarav", "Diya", "Rohan", "Ananya", "Vivaan", "Ishita", "Kabir", "Meera", "Arjun", "Saanvi",
-  "Aditya", "Kavya", "Reyansh", "Myra", "Vihaan", "Aadhya", "Krishna", "Pari", "Ishaan", "Riya",
-  "Shaurya", "Tara", "Dhruv", "Nisha", "Atharv", "Pooja", "Pranav", "Shruti", "Siddharth", "Kriti",
-  "Rudra", "Tanvi", "Harsh", "Aditi", "Yash", "Snehal", "Dev", "Mansi", "Om", "Komal",
-  "Karan", "Bhavna", "Nikhil", "Roshni", "Varun", "Janhavi", "Tushar", "Esha", "Manav", "Heena",
+const FIRST_BOYS = [
+  "Aarav", "Rohan", "Vivaan", "Kabir", "Arjun", "Aditya", "Reyansh", "Vihaan", "Krishna", "Ishaan",
+  "Shaurya", "Dhruv", "Atharv", "Pranav", "Siddharth", "Rudra", "Harsh", "Yash", "Dev", "Om",
+  "Karan", "Nikhil", "Varun", "Tushar", "Manav", "Parth", "Darsh", "Aryan", "Riaan", "Kian",
 ];
-const lastNames = [
+const FIRST_GIRLS = [
+  "Diya", "Ananya", "Ishita", "Meera", "Saanvi", "Kavya", "Myra", "Aadhya", "Pari", "Riya",
+  "Tara", "Nisha", "Pooja", "Shruti", "Kriti", "Tanvi", "Aditi", "Snehal", "Mansi", "Komal",
+  "Bhavna", "Roshni", "Janhavi", "Esha", "Heena", "Siya", "Navya", "Anvi", "Prisha", "Zoya",
+];
+const LAST_NAMES = [
   "Patel", "Sharma", "Desai", "Verma", "Nair", "Mehta", "Shah", "Joshi", "Kulkarni", "Reddy",
   "Gupta", "Singh", "Iyer", "Chauhan", "Trivedi", "Solanki", "Parekh", "Bhatt", "Kapoor", "Malhotra",
+  "Rathod", "Pandya", "Vyas", "Modi", "Gohil",
 ];
-const parentMale = ["Ramesh", "Mahesh", "Suresh", "Dinesh", "Hitesh", "Rajeev", "Prakash", "Sanjay", "Manoj", "Deepak"];
-const parentFemale = ["Sunita", "Rekha", "Geeta", "Seema", "Nita", "Kiran", "Anita", "Poonam", "Shobha", "Usha"];
+const PARENT_MALE = ["Ramesh", "Mahesh", "Suresh", "Dinesh", "Hitesh", "Rajeev", "Prakash", "Sanjay", "Manoj", "Deepak", "Nitin", "Chirag"];
+const PARENT_FEMALE = ["Sunita", "Rekha", "Geeta", "Seema", "Nita", "Kiran", "Anita", "Poonam", "Shobha", "Usha", "Meena", "Asha"];
 
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, ".").replace(/^\.+|\.+$/g, "");
+const pad2 = n => String(n).padStart(2, "0");
+const wingForClass = cls => {
+  if (cls === "JKG" || cls === "SKG") return "Pre-Primary";
+  const n = Number(cls);
+  if (n <= 5) return "Primary";
+  if (n <= 8) return "Middle School";
+  if (n <= 10) return "Secondary";
+  return "Senior Secondary";
+};
 
 async function seed() {
   await client.connect();
@@ -58,27 +108,10 @@ async function seed() {
   console.log(`Connected to MongoDB database: ${db.databaseName}`);
 
   const collectionNames = [
-    "admins",
-    "users",
-    "attendances",
-    "marks",
-    "notes",
-    "timetables",
-    "examschedules",
-    "admissions",
-    "fees",
-    "announcements",
-    "letterrecords",
-    "busroutes",
-    "librarybooks",
-    "bookissues",
-    "ptms",
-    "grievances",
-    "chatmessages",
-    "activities",
-    "notifications",
-    "notificationlogs",
-    "promotionhistories",
+    "admins", "users", "attendances", "marks", "notes", "timetables", "examschedules",
+    "admissions", "fees", "announcements", "letterrecords", "busroutes", "librarybooks",
+    "bookissues", "ptms", "grievances", "chatmessages", "activities", "notifications",
+    "notificationlogs", "promotionhistories",
   ];
 
   if (isFresh) {
@@ -87,55 +120,60 @@ async function seed() {
       await db.collection(name).deleteMany({});
     }
   } else {
-    for (const name of ["admins", "users"]) {
-      const count = await db.collection(name).countDocuments();
-      if (count > 0) {
-        throw new Error(
-          `Collection "${name}" already has ${count} documents. Run with "--fresh" to replace dummy data cleanly: node seed.js --fresh`,
-        );
-      }
+    const count = await db.collection("users").countDocuments();
+    if (count > 0) {
+      throw new Error(`Database already has ${count} users. Run: node seed.js --fresh`);
     }
   }
 
   const now = new Date();
+  const today = now.toISOString().slice(0, 10);
   const passwordHash = await bcrypt.hash(demoPassword, 10);
 
   const admin = {
     _id: new ObjectId(),
     name: "Dr. Meera Patel",
-    email: "principal@sunriseacademy.edu.in",
+    email: "principal@amardip.me",
     password: passwordHash,
     lastLoginAt: null,
     isActive: true,
   };
   const admins = [admin];
 
-  const teachers = teacherSpecs.map(([name, mainSub, secSub], i) => {
-    const primaryClass = classes[i % classes.length];
-    const secondaryClass = classes[(i + 2) % classes.length];
-    return {
-      _id: new ObjectId(),
-      name,
-      email: `${slug(name)}@sunriseacademy.edu.in`,
-      password: passwordHash,
-      role: "teacher",
-      phone: `98250${String(10101 + i).padStart(5, "0")}`,
-      className: primaryClass,
-      section: sections[i % sections.length],
-      bloodGroup: bloodGroups[i % bloodGroups.length],
-      address: localities[i % localities.length],
-      cardCode: `SA-26-STF-${String(i + 1).padStart(3, "0")}`,
-      academicYear: "2026-27",
-      status: "active",
-      subjects: [mainSub, secSub],
-      assignedClasses: [
-        { className: primaryClass, subject: mainSub, isClassTeacher: true },
-        { className: secondaryClass, subject: secSub, isClassTeacher: false },
-      ],
-      emailVerified: true,
-      isDeleted: false,
-    };
-  });
+  const teachers = TEACHER_SPECS.map((t, i) => ({
+    _id: new ObjectId(),
+    name: t.name,
+    email: `${slug(t.name)}@school.amardip.me`,
+    password: passwordHash,
+    role: "teacher",
+    phone: `98250${String(10101 + i).padStart(5, "0")}`,
+    emergencyContact: `98259${String(10101 + i).padStart(5, "0")}`,
+    dob: `${1978 + (i % 15)}-${pad2((i % 12) + 1)}-${pad2((i % 25) + 1)}`,
+    gender: t.gender,
+    bloodGroup: BLOOD_GROUPS[i % BLOOD_GROUPS.length],
+    address: LOCALITIES[i % LOCALITIES.length],
+    photoUrl: "",
+    employeeId: `EMP-SA-${String(i + 1).padStart(3, "0")}`,
+    cardCode: `SA-26-STF-${String(i + 1).padStart(3, "0")}`,
+    designation: t.designation,
+    department: t.wing,
+    qualification: t.qual,
+    experienceYears: t.exp,
+    joiningDate: `${2026 - Math.min(t.exp, 14)}-06-${pad2((i % 20) + 1)}`,
+    bio: `${t.designation} in the ${t.wing} wing specializing in ${t.subjects.join(" & ")} with ${t.exp} years of teaching experience.`,
+    className: t.classes[0],
+    section: "A",
+    academicYear: "2026-27",
+    status: "active",
+    subjects: t.subjects,
+    assignedClasses: t.classes.map((cls, ci) => ({
+      className: cls,
+      subject: t.subjects[ci % t.subjects.length],
+      isClassTeacher: ci === 0,
+    })),
+    emailVerified: true,
+    isDeleted: false,
+  }));
 
   const busroutes = [
     {
@@ -151,9 +189,7 @@ async function seed() {
         { stopName: "Law Garden Gate", pickupTime: "07:45 AM", dropTime: "02:12 PM" },
         { stopName: "Sunrise Academy Campus", pickupTime: "08:00 AM", dropTime: "01:55 PM" },
       ],
-      monthlyFee: 1200,
-      status: "active",
-      isDeleted: false,
+      monthlyFee: 1200, status: "active", isDeleted: false,
     },
     {
       _id: new ObjectId(),
@@ -168,9 +204,7 @@ async function seed() {
         { stopName: "Maninagar Cross Road", pickupTime: "07:42 AM", dropTime: "02:14 PM" },
         { stopName: "Sunrise Academy Campus", pickupTime: "08:00 AM", dropTime: "01:55 PM" },
       ],
-      monthlyFee: 1350,
-      status: "active",
-      isDeleted: false,
+      monthlyFee: 1350, status: "active", isDeleted: false,
     },
     {
       _id: new ObjectId(),
@@ -185,9 +219,7 @@ async function seed() {
         { stopName: "Drive-In Cinema", pickupTime: "07:48 AM", dropTime: "02:08 PM" },
         { stopName: "Sunrise Academy Campus", pickupTime: "08:00 AM", dropTime: "01:55 PM" },
       ],
-      monthlyFee: 1150,
-      status: "active",
-      isDeleted: false,
+      monthlyFee: 1150, status: "active", isDeleted: false,
     },
     {
       _id: new ObjectId(),
@@ -202,104 +234,87 @@ async function seed() {
         { stopName: "SG Highway Junction", pickupTime: "07:40 AM", dropTime: "02:15 PM" },
         { stopName: "Sunrise Academy Campus", pickupTime: "08:00 AM", dropTime: "01:55 PM" },
       ],
-      monthlyFee: 1500,
-      status: "active",
-      isDeleted: false,
+      monthlyFee: 1500, status: "active", isDeleted: false,
     },
   ];
 
-  const rollCounters = {};
-  const students = Array.from({ length: 50 }, (_, i) => {
-    const first = firstNames[i % firstNames.length];
-    const last = lastNames[i % lastNames.length];
-    const name = `${first} ${last}`;
-    const cls = classes[i % classes.length];
-    const sec = sections[Math.floor(i / classes.length) % sections.length];
-    const key = `${cls}${sec}`;
-    rollCounters[key] = (rollCounters[key] || 0) + 1;
-    const rollSeq = String(rollCounters[key]).padStart(2, "0");
-    const route = i < 20 ? busroutes[i % busroutes.length] : null;
-    const stop = route ? route.stops[i % 3].stopName : "";
-    return {
-      _id: new ObjectId(),
-      name,
-      email: `${slug(first)}.${slug(last)}${rollSeq}@sunriseacademy.edu.in`,
-      password: passwordHash,
-      role: "student",
-      phone: `98765${String(20100 + i).padStart(5, "0")}`,
-      className: cls,
-      section: sec,
-      rollNo: `${cls}${sec}-${rollSeq}`,
-      admissionNo: `SA-2026-${String(i + 1).padStart(4, "0")}`,
-      bloodGroup: bloodGroups[i % bloodGroups.length],
-      address: localities[i % localities.length],
-      cardCode: `SA-26-${cls}${sec}-${rollSeq}`,
-      academicYear: "2026-27",
-      status: "active",
-      busRouteId: route ? route._id : null,
-      busStop: stop,
-      admitCardOverride: i === 2,
-      emailVerified: true,
-      isDeleted: false,
-    };
-  });
+  const students = [];
+  const parents = [];
+  let globalIdx = 0;
 
-  const parents = students.map((student, i) => {
-    const surname = student.name.split(" ").slice(-1)[0];
-    const pFirst = i % 2 === 0 ? parentMale[i % parentMale.length] : parentFemale[i % parentFemale.length];
-    const name = `${pFirst} ${surname}`;
-    return {
-      _id: new ObjectId(),
-      name,
-      email: `parent.${slug(student.name)}${String(i + 1).padStart(2, "0")}@sunriseacademy.edu.in`,
-      password: passwordHash,
-      role: "parent",
-      phone: `98980${String(30100 + i).padStart(5, "0")}`,
-      bloodGroup: bloodGroups[(i + 2) % bloodGroups.length],
-      address: student.address,
-      cardCode: `SA-26-PAR-${String(i + 1).padStart(3, "0")}`,
-      academicYear: "2026-27",
-      status: "active",
-      parentOf: [student._id],
-      emailVerified: true,
-      isDeleted: false,
-    };
-  });
+  for (const cls of ALL_CLASSES) {
+    for (let i = 0; i < 20; i++) {
+      globalIdx++;
+      const sec = i < 10 ? "A" : "B";
+      const rollNum = pad2((i % 10) + 1);
+      const isGirl = i % 2 === 1;
+      const first = isGirl
+        ? FIRST_GIRLS[(globalIdx + i) % FIRST_GIRLS.length]
+        : FIRST_BOYS[(globalIdx + i) % FIRST_BOYS.length];
+      const last = LAST_NAMES[(globalIdx * 3 + i) % LAST_NAMES.length];
+      const name = `${first} ${last}`;
+      const clsTag = cls.toUpperCase();
+      const rollNo = `${clsTag}${sec}-${rollNum}`;
+      const email = `${slug(first)}.${slug(last)}.${slug(clsTag)}${sec.toLowerCase()}${rollNum}@school.amardip.me`;
+      const parentPhone = `98765${String(10000 + globalIdx).padStart(5, "0")}`;
+      const emergencyPhone = `98980${String(10000 + globalIdx).padStart(5, "0")}`;
+      const address = LOCALITIES[globalIdx % LOCALITIES.length];
+      const dob = `${BIRTH_YEAR[cls]}-${pad2((globalIdx % 12) + 1)}-${pad2((globalIdx % 27) + 1)}`;
+      const route = i % 5 === 0 ? busroutes[globalIdx % busroutes.length] : null;
+      const stop = route ? route.stops[globalIdx % 3].stopName : "";
+      const studentId = new ObjectId();
+
+      students.push({
+        _id: studentId,
+        name,
+        email,
+        password: passwordHash,
+        role: "student",
+        phone: parentPhone,
+        emergencyContact: emergencyPhone,
+        dob,
+        gender: isGirl ? "Female" : "Male",
+        className: cls,
+        section: sec,
+        rollNo,
+        admissionNo: `SA-2026-${String(globalIdx).padStart(4, "0")}`,
+        bloodGroup: BLOOD_GROUPS[globalIdx % BLOOD_GROUPS.length],
+        address,
+        photoUrl: "",
+        cardCode: `SA-26-${clsTag}${sec}-${rollNum}`,
+        academicYear: "2026-27",
+        status: "active",
+        busRouteId: route ? route._id : null,
+        busStop: stop,
+        admitCardOverride: i === 2,
+        emailVerified: true,
+        isDeleted: false,
+      });
+
+      const pFirst = isGirl ? PARENT_FEMALE[globalIdx % PARENT_FEMALE.length] : PARENT_MALE[globalIdx % PARENT_MALE.length];
+      parents.push({
+        _id: new ObjectId(),
+        name: `${pFirst} ${last}`,
+        email: `parent.${slug(first)}.${slug(last)}.${slug(clsTag)}${sec.toLowerCase()}${rollNum}@school.amardip.me`,
+        password: passwordHash,
+        role: "parent",
+        phone: emergencyPhone,
+        emergencyContact: parentPhone,
+        bloodGroup: BLOOD_GROUPS[(globalIdx + 3) % BLOOD_GROUPS.length],
+        address,
+        cardCode: `SA-26-PAR-${String(globalIdx).padStart(3, "0")}`,
+        academicYear: "2026-27",
+        status: "active",
+        parentOf: [studentId],
+        emailVerified: true,
+        isDeleted: false,
+      });
+    }
+  }
 
   const users = [...teachers, ...students, ...parents];
 
-  const today = new Date().toISOString().slice(0, 10);
-  const attendances = students.map((student, i) => ({
-    _id: new ObjectId(),
-    student: student._id,
-    date: today,
-    status: i % 10 === 3 ? "absent" : i % 12 === 5 ? "late" : "present",
-    className: student.className,
-    markedBy: teachers[i % teachers.length]._id,
-    note: i % 10 === 3 ? "Parent informed via phone" : "",
-  }));
-
-  const marks = students.map((student, i) => ({
-    _id: new ObjectId(),
-    student: student._id,
-    subject: subjects[i % subjects.length],
-    exam: ["Unit Test 1", "Mid Term", "Final Exam"][i % 3],
-    score: 58 + (i % 41),
-    maxScore: 100,
-    published: true,
-    enteredBy: teachers[i % teachers.length]._id,
-  }));
-
-  const notes = Array.from({ length: 25 }, (_, i) => ({
-    _id: new ObjectId(),
-    title: `${subjects[i % subjects.length]} — Chapter ${(i % 8) + 1} Study Notes`,
-    body: `Complete revision notes, key formulas, and practice questions for Class ${classes[i % classes.length]} ${subjects[i % subjects.length]}.`,
-    className: classes[i % classes.length],
-    subject: subjects[i % subjects.length],
-    fileUrl: "",
-    createdBy: teachers[i % teachers.length]._id,
-  }));
-
+  // Wing-respecting timetable (no KG-to-12 mismatch!)
   const slots = [
     ["09:00", "09:50"],
     ["10:00", "10:50"],
@@ -308,71 +323,92 @@ async function seed() {
     ["14:00", "14:50"],
   ];
   const timetables = [];
-  for (let d = 0; d < days.length; d++) {
-    for (let s = 0; s < slots.length; s++) {
-      for (let c = 0; c < classes.length; c++) {
-        const teacherIdx = (c + s + d) % teachers.length;
-        const subjectIdx = (c + s * 2 + d) % subjects.length;
+  for (const cls of ALL_CLASSES) {
+    const wing = wingForClass(cls);
+    const wingTeachers = teachers.filter(t => t.department === wing);
+    const wingSubjects = WING_SUBJECTS[wing];
+    for (let d = 0; d < DAYS.length; d++) {
+      for (let s = 0; s < slots.length; s++) {
+        const teacher = wingTeachers[(d + s + ALL_CLASSES.indexOf(cls)) % wingTeachers.length];
+        const subject = wingSubjects[(d + s) % wingSubjects.length];
         timetables.push({
           _id: new ObjectId(),
-          className: classes[c],
-          day: days[d],
+          className: cls,
+          day: DAYS[d],
           startTime: slots[s][0],
           endTime: slots[s][1],
-          subject: subjects[subjectIdx],
-          room: `Room ${101 + c}`,
-          teacher: teachers[teacherIdx]._id,
+          subject,
+          room: `Room ${101 + ALL_CLASSES.indexOf(cls)}`,
+          teacher: teacher._id,
         });
       }
     }
   }
 
+  // Exam schedules (Mid Term 2026) for Classes 1-12
   const examschedules = [];
-  for (let c = 0; c < classes.length; c++) {
-    for (let sub = 0; sub < 5; sub++) {
+  for (const cls of ALL_CLASSES.slice(2)) {
+    const wing = wingForClass(cls);
+    const examSubs = WING_SUBJECTS[wing].slice(0, 5);
+    for (let i = 0; i < examSubs.length; i++) {
       const dateObj = new Date("2026-10-12");
-      dateObj.setDate(dateObj.getDate() + sub * 2);
+      dateObj.setDate(dateObj.getDate() + i * 2);
       examschedules.push({
         _id: new ObjectId(),
         examName: "Mid Term 2026",
-        className: classes[c],
+        className: cls,
         academicYear: "2026-27",
-        subject: subjects[sub],
+        subject: examSubs[i],
         date: dateObj.toISOString().slice(0, 10),
         startTime: "09:30",
         endTime: "12:30",
-        room: `Hall ${String.fromCharCode(65 + c)}`,
-        seatPrefix: `C${classes[c]}`,
+        room: `Hall ${cls}`,
+        seatPrefix: `C${cls}`,
         createdBy: admin._id,
       });
     }
   }
 
-  const admissions = [
-    ["Aarush Mehta", "Nitin Mehta", "nitin.mehta@example.com", "9824011001", "JKG", "new"],
-    ["Siya Patel", "Kunal Patel", "kunal.patel@example.com", "9824011002", "SKG", "contacted"],
-    ["Riaan Sharma", "Amit Sharma", "amit.sharma@example.com", "9824011003", "1", "documents"],
-    ["Navya Desai", "Chirag Desai", "chirag.desai@example.com", "9824011004", "3", "accepted"],
-    ["Kian Verma", "Sandeep Verma", "sandeep.verma@example.com", "9824011005", "5", "new"],
-    ["Aisha Khan", "Imran Khan", "imran.khan@example.com", "9824011006", "6", "contacted"],
-    ["Devansh Joshi", "Vivek Joshi", "vivek.joshi@example.com", "9824011007", "7", "accepted"],
-    ["Anvi Nair", "Raghav Nair", "raghav.nair@example.com", "9824011008", "8", "documents"],
-    ["Zoya Shaikh", "Farhan Shaikh", "farhan.shaikh@example.com", "9824011009", "9", "new"],
-    ["Moksh Shah", "Parag Shah", "parag.shah@example.com", "9824011010", "10", "rejected"],
-    ["Prisha Kulkarni", "Anand Kulkarni", "anand.kulkarni@example.com", "9824011011", "4", "new"],
-    ["Kabir Bhatt", "Siddharth Bhatt", "siddharth.bhatt@example.com", "9824011012", "2", "accepted"],
-  ].map(([studentName, parentName, email, phone, applyingClass, status]) => ({
+  // Sample Attendance (2 per class for today = 28) + sample full classes
+  const attendances = students.filter((_, i) => i % 2 === 0).map((student, i) => ({
     _id: new ObjectId(),
-    studentName,
-    parentName,
-    email,
-    phone,
-    applyingClass,
-    status,
-    notes: "Follow-up scheduled with admissions office.",
+    student: student._id,
+    date: today,
+    status: i % 12 === 3 ? "absent" : i % 10 === 5 ? "late" : "present",
+    className: student.className,
+    markedBy: teachers.find(t => t.department === wingForClass(student.className))?._id || teachers[0]._id,
+    note: i % 12 === 3 ? "Parent informed" : "",
   }));
 
-  const fees = students.map((student, i) => {
+  const marks = students.filter((_, i) => i % 4 === 0).map((student, i) => {
+    const wing = wingForClass(student.className);
+    return {
+      _id: new ObjectId(),
+      student: student._id,
+      subject: WING_SUBJECTS[wing][i % WING_SUBJECTS[wing].length],
+      exam: ["Unit Test 1", "Mid Term", "Final Exam"][i % 3],
+      score: 62 + (i % 36),
+      maxScore: 100,
+      published: true,
+      enteredBy: teachers.find(t => t.department === wing)?._id || teachers[0]._id,
+    };
+  });
+
+  const notes = ALL_CLASSES.slice(2).map((cls, i) => {
+    const wing = wingForClass(cls);
+    const subject = WING_SUBJECTS[wing][0];
+    return {
+      _id: new ObjectId(),
+      title: `Class ${cls} ${subject} — Revision Notes`,
+      body: `Chapter summary, key concepts, and solved practice problems for Class ${cls} (${wing}).`,
+      className: cls,
+      subject,
+      fileUrl: "",
+      createdBy: teachers.find(t => t.department === wing)?._id || teachers[0]._id,
+    };
+  });
+
+  const fees = students.filter((_, i) => i % 3 === 0).map((student, i) => {
     const status = ["paid", "paid", "due", "partial", "overdue"][i % 5];
     return {
       _id: new ObjectId(),
@@ -387,9 +423,26 @@ async function seed() {
     };
   });
 
+  const admissions = [
+    ["Aarush Mehta", "Nitin Mehta", "nitin.mehta@example.com", "9824011001", "JKG", "new"],
+    ["Siya Patel", "Kunal Patel", "kunal.patel@example.com", "9824011002", "SKG", "contacted"],
+    ["Riaan Sharma", "Amit Sharma", "amit.sharma@example.com", "9824011003", "1", "documents"],
+    ["Navya Desai", "Chirag Desai", "chirag.desai@example.com", "9824011004", "3", "accepted"],
+    ["Kian Verma", "Sandeep Verma", "sandeep.verma@example.com", "9824011005", "5", "new"],
+    ["Aisha Khan", "Imran Khan", "imran.khan@example.com", "9824011006", "6", "contacted"],
+    ["Devansh Joshi", "Vivek Joshi", "vivek.joshi@example.com", "9824011007", "7", "accepted"],
+    ["Anvi Nair", "Raghav Nair", "raghav.nair@example.com", "9824011008", "8", "documents"],
+    ["Zoya Shaikh", "Farhan Shaikh", "farhan.shaikh@example.com", "9824011009", "9", "new"],
+    ["Moksh Shah", "Parag Shah", "parag.shah@example.com", "9824011010", "10", "rejected"],
+    ["Prisha Kulkarni", "Anand Kulkarni", "anand.kulkarni@example.com", "9824011011", "4", "new"],
+    ["Kabir Bhatt", "Siddharth Bhatt", "siddharth.bhatt@example.com", "9824011012", "11", "accepted"],
+  ].map(([studentName, parentName, email, phone, applyingClass, status]) => ({
+    _id: new ObjectId(), studentName, parentName, email, phone, applyingClass, status, notes: "Follow-up scheduled.",
+  }));
+
   const announcements = [
     ["SA/2026-27/N-001", "Annual Sports Day 2026 — Registration Open", "Event", "All Classes", true, true],
-    ["SA/2026-27/N-002", "Mid-Term Exam Schedule Released (Classes 6–10)", "Exam", "All Classes", true, true],
+    ["SA/2026-27/N-002", "Mid-Term Exam Schedule Released (Classes 1–12)", "Exam", "All Classes", true, true],
     ["SA/2026-27/N-003", "Parent–Teacher Meeting Invitation — Term 1", "Academic", "All Classes", true, false],
     ["SA/2026-27/N-004", "Winter Vacation Notice (24 Dec – 1 Jan)", "Holiday", "All Classes", true, false],
     ["SA/2026-27/N-005", "Fee Payment Reminder — Quarter 2 Dues", "Fee Notice", "All Classes", true, false],
@@ -398,28 +451,18 @@ async function seed() {
     ["SA/2026-27/N-008", "Admissions Open for Academic Year 2027–28", "Admission", "All Classes", true, false],
   ].map(([refNo, title, category, className, isPublic, pinned]) => ({
     _id: new ObjectId(),
-    refNo,
-    title,
+    refNo, title,
     summary: `${title}. Please review details inside the official circular.`,
-    message: `Dear Students and Parents,\n\n${title}. All concerned are requested to take note and follow the schedule shared by the school office.\n\nFor assistance, contact the Sunrise Academy administrative desk at admissions@amardip.me.\n\nWarm regards,\nDr. Meera Patel\nPrincipal, Sunrise Academy`,
-    category,
-    academicYear: "2026-27",
-    className,
-    audience: "all",
-    isPublic,
-    pinned,
-    published: true,
-    publishedAt: now,
-    attachmentUrl: "",
-    attachmentName: "",
-    createdBy: admin._id,
-    isDeleted: false,
+    message: `Dear Students and Parents,\n\n${title}. All concerned are requested to follow the schedule shared by Sunrise Academy.\n\nFor assistance, contact school@amardip.me.\n\nWarm regards,\nDr. Meera Patel\nPrincipal, Sunrise Academy`,
+    category, academicYear: "2026-27", className, audience: "all",
+    isPublic, pinned, published: true, publishedAt: now,
+    attachmentUrl: "", attachmentName: "", createdBy: admin._id, isDeleted: false,
   }));
 
   const librarybooks = [
     ["NCERT Mathematics Class 10", "NCERT", "978-8174506344", "Mathematics", 12],
     ["NCERT Science Class 10", "NCERT", "978-8174506368", "Science", 10],
-    ["Concepts of Physics Vol. 1", "H.C. Verma", "978-8177091878", "Science", 6],
+    ["Concepts of Physics Vol. 1", "H.C. Verma", "978-8177091878", "Physics", 6],
     ["Wren & Martin English Grammar", "P.C. Wren", "978-9352530144", "English", 8],
     ["Computer Science with Python", "Sumita Arora", "978-8177002225", "Computer", 7],
     ["India's Ancient Past", "R.S. Sharma", "978-0195687859", "History", 5],
@@ -434,27 +477,18 @@ async function seed() {
     ["Harry Potter and the Philosopher's Stone", "J.K. Rowling", "978-1408855652", "Fiction", 6],
     ["Elementary Gujarati Grammar", "G.J. Patel", "978-9380001122", "Language", 8],
   ].map(([title, author, isbn, category, totalCopies]) => ({
-    _id: new ObjectId(),
-    title,
-    author,
-    isbn,
-    category,
-    totalCopies,
-    availableCopies: Math.max(1, totalCopies - 1),
-    isDeleted: false,
+    _id: new ObjectId(), title, author, isbn, category, totalCopies, availableCopies: Math.max(1, totalCopies - 1), isDeleted: false,
   }));
 
-  const bookissues = Array.from({ length: 10 }, (_, i) => {
+  const bookissues = Array.from({ length: 12 }, (_, i) => {
     const overdue = i === 0 || i === 1;
-    const returned = i >= 7;
-    const issueDate = new Date(Date.now() - (overdue ? 24 : 5) * 86400000).toISOString().slice(0, 10);
-    const dueDate = new Date(Date.now() + (overdue ? -10 : 9) * 86400000).toISOString().slice(0, 10);
+    const returned = i >= 9;
     return {
       _id: new ObjectId(),
       bookId: librarybooks[i]._id,
-      studentId: students[i]._id,
-      issueDate,
-      dueDate,
+      studentId: students[160 + i]._id,
+      issueDate: new Date(Date.now() - (overdue ? 24 : 5) * 86400000).toISOString().slice(0, 10),
+      dueDate: new Date(Date.now() + (overdue ? -10 : 9) * 86400000).toISOString().slice(0, 10),
       returnDate: returned ? today : null,
       status: returned ? "returned" : overdue ? "overdue" : "issued",
       lateFine: overdue ? 50 : 0,
@@ -463,63 +497,44 @@ async function seed() {
   });
 
   const ptms = [
-    { _id: new ObjectId(), title: "Term 1 PTM — Class 6 & 7", className: "6", date: "2026-10-25", startTime: "09:30", endTime: "12:30", roomOrLink: "School Auditorium", agenda: "Discuss Mid-Term performance, attendance, and lab work.", createdBy: admin._id },
-    { _id: new ObjectId(), title: "Term 1 PTM — Class 8", className: "8", date: "2026-10-26", startTime: "10:00", endTime: "13:00", roomOrLink: "Room 103", agenda: "Subject-wise mentor interaction and Olympiad prep.", createdBy: teachers[2]._id },
-    { _id: new ObjectId(), title: "Board Readiness PTM — Class 10", className: "10", date: "2026-10-28", startTime: "09:00", endTime: "13:00", roomOrLink: "Conference Hall", agenda: "Board exam roadmap, mock test schedule, and doubt clearing.", createdBy: admin._id },
-    { _id: new ObjectId(), title: "All-School Open House", className: "All Classes", date: "2026-11-05", startTime: "10:00", endTime: "12:00", roomOrLink: "Main Campus Lawn", agenda: "Annual Sports Day briefing and parent feedback session.", createdBy: admin._id },
+    { _id: new ObjectId(), title: "Pre-Primary Fun & Progress PTM", className: "JKG", date: "2026-10-24", startTime: "09:30", endTime: "12:00", roomOrLink: "KG Activity Hall", agenda: "Early learning milestones and habits.", createdBy: teachers[0]._id },
+    { _id: new ObjectId(), title: "Primary Term 1 PTM", className: "3", date: "2026-10-25", startTime: "09:30", endTime: "12:30", roomOrLink: "Primary Block", agenda: "Reading fluency, maths basics & attendance.", createdBy: teachers[4]._id },
+    { _id: new ObjectId(), title: "Middle School PTM", className: "7", date: "2026-10-26", startTime: "10:00", endTime: "13:00", roomOrLink: "Room 108", agenda: "Mid-Term review and science projects.", createdBy: teachers[10]._id },
+    { _id: new ObjectId(), title: "Board Readiness PTM — Class 10", className: "10", date: "2026-10-28", startTime: "09:00", endTime: "13:00", roomOrLink: "Conference Hall", agenda: "Board exam roadmap and mock tests.", createdBy: teachers[16]._id },
+    { _id: new ObjectId(), title: "Senior Secondary Career PTM", className: "12", date: "2026-10-30", startTime: "10:00", endTime: "13:00", roomOrLink: "Auditorium", agenda: "Competitive exam guidance & stream mentoring.", createdBy: teachers[21]._id },
   ];
 
   const grievances = [
-    { _id: new ObjectId(), submittedBy: parents[0]._id, submitterName: parents[0].name, submitterRole: "parent", category: "Transport", subject: "Bus pickup 10 minutes late at Income Tax Circle", description: "Route 1 bus arrived slightly delayed twice this week.", status: "In Progress", remarks: "Driver advised to depart 10 minutes early.", handledBy: admin._id },
-    { _id: new ObjectId(), submittedBy: parents[1]._id, submitterName: parents[1].name, submitterRole: "parent", category: "Academic", subject: "Request extra Maths revision sheet", description: "Students would benefit from extra geometry practice before Mid Term.", status: "Resolved", remarks: "Worksheet uploaded under Notes & Resources.", handledBy: teachers[0]._id },
-    { _id: new ObjectId(), submittedBy: students[2]._id, submitterName: students[2].name, submitterRole: "student", category: "Facility", subject: "Projector bulb dim in Room 103", description: "Back row students cannot clearly read slides during Science class.", status: "Open", remarks: "", handledBy: null },
-    { _id: new ObjectId(), submittedBy: parents[4]._id, submitterName: parents[4].name, submitterRole: "parent", category: "Fee", subject: "Fee receipt download confirmation", description: "Paid Q1 fee online; kindly update status to Paid.", status: "Resolved", remarks: "Receipt SA-RCP-26-0005 issued.", handledBy: admin._id },
-    { _id: new ObjectId(), submittedBy: parents[5]._id, submitterName: parents[5].name, submitterRole: "parent", category: "Other", subject: "Suggestion for chess club timing", description: "Could chess club meet on Saturdays instead of Wednesdays?", status: "Open", remarks: "", handledBy: null },
+    { _id: new ObjectId(), submittedBy: parents[0]._id, submitterName: parents[0].name, submitterRole: "parent", category: "Transport", subject: "Bus pickup slightly late at Income Tax Circle", description: "Route 1 arrived 10 mins late twice this week.", status: "In Progress", remarks: "Driver advised to depart earlier.", handledBy: admin._id },
+    { _id: new ObjectId(), submittedBy: parents[120]._id, submitterName: parents[120].name, submitterRole: "parent", category: "Academic", subject: "Extra Maths revision sheet request", description: "Please share additional geometry practice before Mid Term.", status: "Resolved", remarks: "Uploaded under Notes & Resources.", handledBy: teachers[10]._id },
+    { _id: new ObjectId(), submittedBy: students[200]._id, submitterName: students[200].name, submitterRole: "student", category: "Facility", subject: "Projector dim in Room 111", description: "Back row cannot clearly see slides.", status: "Open", remarks: "", handledBy: null },
+    { _id: new ObjectId(), submittedBy: parents[240]._id, submitterName: parents[240].name, submitterRole: "parent", category: "Fee", subject: "Fee receipt confirmation", description: "Paid Q1 fee online; kindly update status.", status: "Resolved", remarks: "Receipt issued.", handledBy: admin._id },
+    { _id: new ObjectId(), submittedBy: parents[80]._id, submitterName: parents[80].name, submitterRole: "parent", category: "Other", subject: "Suggestion for Saturday chess club", description: "Can chess club meet on Saturday mornings?", status: "Open", remarks: "", handledBy: null },
   ];
 
   const letterrecords = [
     { _id: new ObjectId(), refNo: "SA/2026-27/001", date: today, type: "Official Circular", recipient: "All Teaching & Non-Teaching Staff", subject: "Mid-Term Exam Duty Roster 2026", body: "All faculty members are requested to review their invigilation duties for Mid Term 2026 and report 20 minutes prior to the examination bell.", signatoryName: "Dr. Meera Patel", signatoryTitle: "Principal, Sunrise Academy", academicYear: "2026-27", createdBy: admin._id },
-    { _id: new ObjectId(), refNo: "SA/2026-27/002", date: today, type: "General Notice", recipient: "All Students & Parents", subject: "Annual Sports Day Celebration", body: "Sunrise Academy is pleased to announce Annual Sports Day 2026. Students wishing to participate in track and field events may register with their PE teacher.", signatoryName: "Dr. Meera Patel", signatoryTitle: "Principal, Sunrise Academy", academicYear: "2026-27", createdBy: admin._id },
+    { _id: new ObjectId(), refNo: "SA/2026-27/002", date: today, type: "General Notice", recipient: "All Students & Parents", subject: "Annual Sports Day Celebration", body: "Sunrise Academy is pleased to announce Annual Sports Day 2026. Students wishing to participate may register with their PE teacher.", signatoryName: "Dr. Meera Patel", signatoryTitle: "Principal, Sunrise Academy", academicYear: "2026-27", createdBy: admin._id },
   ];
 
   const chatmessages = [
     { _id: new ObjectId(), room: "campus-general", sender: admin._id, senderName: admin.name, message: "Welcome to Sunrise Academy AY 2026–27! Mid-Term schedules are now live." },
-    { _id: new ObjectId(), room: "campus-general", sender: teachers[0]._id, senderName: teachers[0].name, message: "Maths revision worksheets have been uploaded under Notes & Resources." },
-    { _id: new ObjectId(), room: "teachers-room", sender: teachers[1]._id, senderName: teachers[1].name, message: "Science lab practical batches for Class 10 are finalized." },
+    { _id: new ObjectId(), room: "teachers-room", sender: teachers[10]._id, senderName: teachers[10].name, message: "Middle school Maths worksheets are ready." },
   ];
 
   const activities = [
-    { _id: new ObjectId(), actor: admin._id, actorName: admin.name, scope: "admin", action: "seeded", entity: "System", details: "Initial realistic Sunrise Academy AY 2026-27 data loaded", ip: "127.0.0.1" },
+    { _id: new ObjectId(), actor: admin._id, actorName: admin.name, scope: "admin", action: "seeded", entity: "System", details: "Full 14-class (JKG–12) Sunrise Academy dataset loaded", ip: "127.0.0.1" },
   ];
 
-  const notifications = students.slice(0, 10).map(student => ({
-    _id: new ObjectId(),
-    user: student._id,
-    title: "Welcome to Sunrise Academy",
-    message: `Hello ${student.name}, your AY 2026–27 portal (Class ${student.className}-${student.section}, Roll ${student.rollNo}) is ready.`,
-    read: false,
+  const notifications = students.slice(0, 10).map(s => ({
+    _id: new ObjectId(), user: s._id, title: "Welcome to Sunrise Academy",
+    message: `Hello ${s.name}, your portal (Class ${s.className}-${s.section}, Roll ${s.rollNo}) is ready.`, read: false,
   }));
 
   const collections = {
-    admins,
-    users,
-    busroutes,
-    attendances,
-    marks,
-    notes,
-    timetables,
-    examschedules,
-    admissions,
-    fees,
-    announcements,
-    letterrecords,
-    librarybooks,
-    bookissues,
-    ptms,
-    grievances,
-    chatmessages,
-    activities,
-    notifications,
+    admins, users, busroutes, attendances, marks, notes, timetables, examschedules,
+    admissions, fees, announcements, letterrecords, librarybooks, bookissues, ptms,
+    grievances, chatmessages, activities, notifications,
   };
 
   for (const [name, records] of Object.entries(collections)) {
@@ -531,7 +546,7 @@ async function seed() {
   console.log(`\nSeed completed in database "${dbName}".`);
   console.log(`Password for all accounts: ${demoPassword}`);
   console.log(`Admin login:   ${admin.email}`);
-  console.log(`Teacher login: ${teachers[0].email}`);
+  console.log(`Teacher login: ${teachers[10].email}`);
   console.log(`Student login: ${students[0].email}`);
   console.log(`Parent login:  ${parents[0].email}`);
 }
