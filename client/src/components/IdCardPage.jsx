@@ -4,6 +4,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { Printer, ShieldCheck, ArrowLeft, RefreshCw, IdCard } from "lucide-react";
 import { api } from "../api";
 import { SCHOOL_INFO } from "./LetterheadTemplate";
+import { classRank, naturalCompare } from "./TableFilterBar";
 
 const CLASSES = ["All", "JKG", "SKG", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"];
 
@@ -121,7 +122,15 @@ export default function IdCardPage({ user }) {
         const params = { role: roleFilter };
         if (roleFilter === "student" && classFilter !== "All") params.className = classFilter;
         const res = await api.get("/id-cards", { params });
-        setCards(Array.isArray(res.data) ? res.data : []);
+        const list = Array.isArray(res.data) ? res.data : [];
+        list.sort((a, b) => {
+          const cr = classRank(a.className) - classRank(b.className);
+          if (roleFilter === "student" && cr !== 0) return cr;
+          const rr = naturalCompare(a.rollNo, b.rollNo);
+          if (roleFilter === "student" && a.rollNo && b.rollNo && rr !== 0) return rr;
+          return naturalCompare(a.name, b.name);
+        });
+        setCards(list);
       }
     } catch (err) {
       setError(err.response?.data?.message || "Could not load ID cards.");
