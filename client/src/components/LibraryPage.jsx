@@ -1,14 +1,18 @@
 import React, { useEffect, useState } from "react";
-import { BookOpen, Plus, Trash2, RotateCcw } from "lucide-react";
+import { BookOpen, Plus, Trash2, RotateCcw, RefreshCw, CheckCircle2, AlertTriangle } from "lucide-react";
 import { api } from "../api";
 
 export default function LibraryPage({ user }) {
-  const isStaff = ["admin", "teacher"].includes(user.role);
+  const isLibrarian = ["admin", "librarian"].includes(user.role);
+  const [tab, setTab] = useState(isLibrarian ? "overview" : "catalog");
+  const [summary, setSummary] = useState(null);
   const [books, setBooks] = useState([]);
   const [issues, setIssues] = useState([]);
-  const [students, setStudents] = useState([]);
+  const [borrowers, setBorrowers] = useState([]);
   const [bookForm, setBookForm] = useState({ title: "", author: "", isbn: "", category: "Academic", totalCopies: 3 });
-  const [issueForm, setIssueForm] = useState({ bookId: "", studentId: "", dueDate: "" });
+  const [issueForm, setIssueForm] = useState({ bookId: "", studentId: "", dueDate: new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10) });
+  const [returnModal, setReturnModal] = useState(null);
+  const [returnForm, setReturnForm] = useState({ condition: "Good", extraCharges: 0, notes: "" });
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
@@ -17,9 +21,10 @@ export default function LibraryPage({ user }) {
       const [bRes, iRes] = await Promise.all([api.get("/library/books"), api.get("/library/issues")]);
       setBooks(Array.isArray(bRes.data) ? bRes.data : []);
       setIssues(Array.isArray(iRes.data) ? iRes.data : []);
-      if (isStaff) {
-        const stRes = await api.get("/users?role=student");
-        setStudents(Array.isArray(stRes.data) ? stRes.data : []);
+      if (isLibrarian) {
+        const [sumRes, brRes] = await Promise.all([api.get("/library/summary"), api.get("/library/borrowers")]);
+        setSummary(sumRes.data);
+        setBorrowers(Array.isArray(brRes.data) ? brRes.data : []);
       }
     } catch (err) {
       setError(err.response?.data?.message || "Could not load library.");
@@ -32,143 +37,262 @@ export default function LibraryPage({ user }) {
 
   const addBook = async e => {
     e.preventDefault();
-    setError("");
-    setNotice("");
+    setError(""); setNotice("");
     try {
       await api.post("/library/books", bookForm);
       setNotice("Book added to catalog.");
       setBookForm({ title: "", author: "", isbn: "", category: "Academic", totalCopies: 3 });
       load();
-    } catch (err) {
-      setError(err.response?.data?.message || "Could not add book.");
-    }
+    } catch (err) { setError(err.response?.data?.message || "Could not add book."); }
   };
 
   const issueBook = async e => {
     e.preventDefault();
-    setError("");
-    setNotice("");
+    setError(""); setNotice("");
     try {
       await api.post("/library/issue", issueForm);
-      setNotice("Book issued.");
-      setIssueForm({ bookId: "", studentId: "", dueDate: "" });
+      setNotice("Book issued (14-day default due date).");
+      setIssueForm({ bookId: "", studentId: "", dueDate: new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10) });
       load();
-    } catch (err) {
-      setError(err.response?.data?.message || "Could not issue book.");
-    }
+    } catch (err) { setError(err.response?.data?.message || "Could not issue book."); }
   };
 
-  const returnBook = async id => {
+  const renewBook = async id => {
+    setError(""); setNotice("");
     try {
-      const res = await api.post(`/library/return/${id}`);
-      setNotice(`Book returned. Late fine: ₹${res.data.lateFine || 0}.`);
+      const res = await api.patch(`/library/issues/${id}/renew`, { days: 14 });
+      setNotice(`Book renewed until ${res.data.dueDate} (${res.data.renewCount}/2 renewals).`);
       load();
-    } catch (err) {
-      setError(err.response?.data?.message || "Could not return book.");
-    }
+    } catch (err) { setError(err.response?.data?.message || "Renewal failed."); }
   };
+
+  const submitReturn = async e => {
+    e.preventDefault();
+    if (!returnModal) return;
+    setError(""); setNotice("");
+    try {
+      const res = await api.patch(`/library/issues/${returnModal._id}/return`, returnForm);
+      setNotice(`Returned (${res.data.condition}). Total Due: ₹${res.data.totalDue || 0}.`);
+      setReturnModal(null);
+      load();
+    } catch (err) { setError(err.response?.data?.message || "Return failed."); }
+  };
+
+  const payFine = async id => {
+    try {
+      await api.patch(`/library/issues/${id}/pay-fine`);
+      setNotice("Fine marked as Paid.");
+      load();
+    } catch (err) { setError(err.response?.data?.message || "Could not clear fine."); }
+  };
+
+  const pendingOrOverdue = issues.filter(i => ["overdue", "due_soon"].includes(i.status) || i.fineStatus === "Unpaid");
+  const activeIssues = issues.filter(i => ["issued", "due_soon", "overdue", "renewed"].includes(i.status));
+  const historyIssues = issues.filter(i => ["returned", "damaged", "lost"].includes(i.status));
 
   return (
     <div className="content-wrap">
       <div className="page-heading">
         <div>
-          <div className="eyebrow">SCHOOL LIBRARY</div>
-          <h1>Library Books & Issue / Return</h1>
-          <p>Manage catalog inventory, issue/return dates, and automatic ₹5/day overdue fines.</p>
+          <div className="eyebrow">{isLibrarian ? "LIBRARIAN DESK" : "SCHOOL LIBRARY"}</div>
+          <h1>{isLibrarian ? "Library Management Workspace" : "Library Catalog & My Books"}</h1>
+          <p>{isLibrarian ? "Manage inventory, issue/renew/return books, damage charges, and overdue fines." : "Browse available books and track your own borrowed books, due dates & fines."}</p>
+        </div>
+        <div className="heading-actions">
+          {isLibrarian ? (
+            <>
+              <button type="button" className={tab === "overview" ? "primary-btn" : "outline-btn"} onClick={() => setTab("overview")}>Overview</button>
+              <button type="button" className={tab === "catalog" ? "primary-btn" : "outline-btn"} onClick={() => setTab("catalog")}>Catalog</button>
+              <button type="button" className={tab === "issue" ? "primary-btn" : "outline-btn"} onClick={() => setTab("issue")}>Issue / Return</button>
+              <button type="button" className={tab === "fines" ? "primary-btn" : "outline-btn"} onClick={() => setTab("fines")}>Pending & Fines</button>
+              <button type="button" className={tab === "history" ? "primary-btn" : "outline-btn"} onClick={() => setTab("history")}>History</button>
+            </>
+          ) : (
+            <>
+              <button type="button" className={tab === "catalog" ? "primary-btn" : "outline-btn"} onClick={() => setTab("catalog")}>Catalog</button>
+              <button type="button" className={tab === "mybooks" ? "primary-btn" : "outline-btn"} onClick={() => setTab("mybooks")}>My Borrowed Books</button>
+            </>
+          )}
         </div>
       </div>
 
       {notice && <div className="notice success">{notice}</div>}
       {error && <div className="notice error">{error}</div>}
 
-      {isStaff && (
-        <div className="lh-builder-grid" style={{ marginBottom: 20 }}>
-          <form className="panel form-panel" style={{ marginBottom: 0 }} onSubmit={addBook}>
-            <div className="panel-heading"><h3>Add Book to Catalog</h3></div>
-            <div className="form-grid">
-              <div className="field"><label>Title</label><input value={bookForm.title} onChange={e => setBookForm(p => ({ ...p, title: e.target.value }))} required /></div>
-              <div className="field"><label>Author</label><input value={bookForm.author} onChange={e => setBookForm(p => ({ ...p, author: e.target.value }))} required /></div>
-              <div className="field"><label>ISBN</label><input value={bookForm.isbn} onChange={e => setBookForm(p => ({ ...p, isbn: e.target.value }))} /></div>
-              <div className="field"><label>Total Copies</label><input type="number" min="1" value={bookForm.totalCopies} onChange={e => setBookForm(p => ({ ...p, totalCopies: e.target.value }))} required /></div>
-            </div>
-            <div className="form-actions"><button type="submit" className="primary-btn"><Plus size={15} /> Add Book</button></div>
-          </form>
+      {isLibrarian && tab === "overview" && summary && (
+        <>
+          <div className="stats-grid">
+            <div className="stat-card"><div className="stat-top"><span>Total Titles / Copies</span></div><strong>{summary.totalTitles}</strong><small>{summary.totalCopies} total copies</small></div>
+            <div className="stat-card"><div className="stat-top"><span>Available / Issued</span></div><strong>{summary.availableCopies}</strong><small>{summary.issuedCount} currently issued</small></div>
+            <div className="stat-card"><div className="stat-top"><span>Due Soon / Overdue</span></div><strong style={{ color: "#b45309" }}>{summary.overdueCount}</strong><small>{summary.dueSoonCount} due within 3 days</small></div>
+            <div className="stat-card"><div className="stat-top"><span>Unpaid Fines & Charges</span></div><strong style={{ color: "#b44742" }}>₹{summary.totalUnpaidFines}</strong><small>Overdue, damaged & lost</small></div>
+          </div>
+          <div className="heading-actions" style={{ marginTop: 12 }}>
+            <button type="button" className="primary-btn" onClick={() => setTab("issue")}><BookOpen size={15} /> Issue / Return Book</button>
+            <button type="button" className="outline-btn" onClick={() => setTab("catalog")}><Plus size={15} /> Add New Book</button>
+            <button type="button" className="outline-btn" onClick={() => setTab("fines")}><AlertTriangle size={15} /> Collect Fines</button>
+          </div>
+        </>
+      )}
 
-          <form className="panel form-panel" style={{ marginBottom: 0 }} onSubmit={issueBook}>
-            <div className="panel-heading"><h3>Issue Book to Student</h3></div>
-            <div className="form-grid">
-              <div className="field field-wide">
-                <label>Book</label>
-                <select value={issueForm.bookId} onChange={e => setIssueForm(p => ({ ...p, bookId: e.target.value }))} required>
-                  <option value="">Select book</option>
-                  {books.filter(b => b.availableCopies > 0).map(b => <option key={b._id} value={b._id}>{b.title} ({b.availableCopies} available)</option>)}
-                </select>
-              </div>
-              <div className="field">
-                <label>Student</label>
-                <select value={issueForm.studentId} onChange={e => setIssueForm(p => ({ ...p, studentId: e.target.value }))} required>
-                  <option value="">Select student</option>
-                  {students.map(s => <option key={s.id || s._id} value={s.id || s._id}>{s.name} · Class {s.className || "—"}</option>)}
-                </select>
-              </div>
-              <div className="field"><label>Due Date</label><input type="date" value={issueForm.dueDate} onChange={e => setIssueForm(p => ({ ...p, dueDate: e.target.value }))} required /></div>
-            </div>
-            <div className="form-actions"><button type="submit" className="primary-btn"><BookOpen size={15} /> Issue Book</button></div>
+      {returnModal && isLibrarian && (
+        <div className="modal-backdrop" onMouseDown={() => setReturnModal(null)}>
+          <form className="panel" style={{ maxWidth: 460, width: "100%", padding: 24 }} onSubmit={submitReturn} onMouseDown={e => e.stopPropagation()}>
+            <h3 style={{ margin: "0 0 12px" }}>Return Book: {returnModal.bookId?.title}</h3>
+            <div className="field"><label>Condition</label><select value={returnForm.condition} onChange={e => setReturnForm(p => ({ ...p, condition: e.target.value, extraCharges: e.target.value === "Damaged" ? 100 : e.target.value === "Lost" ? 400 : 0 }))}><option value="Good">Good</option><option value="Damaged">Damaged</option><option value="Lost">Lost</option></select></div>
+            <div className="field" style={{ marginTop: 10 }}><label>Damage / Replacement Charge (₹)</label><input type="number" min="0" value={returnForm.extraCharges} onChange={e => setReturnForm(p => ({ ...p, extraCharges: Number(e.target.value) }))} /></div>
+            <div className="field" style={{ marginTop: 10 }}><label>Notes</label><textarea rows="2" value={returnForm.notes} onChange={e => setReturnForm(p => ({ ...p, notes: e.target.value }))} /></div>
+            <div className="form-actions"><button type="button" className="outline-btn" onClick={() => setReturnModal(null)}>Cancel</button><button type="submit" className="primary-btn">Confirm Return</button></div>
           </form>
         </div>
       )}
 
-      <div className="panel table-panel" style={{ marginBottom: 20 }}>
-        <div className="table-toolbar"><div><b>{isStaff ? "Issued Books Register" : "My Issued Books"}</b><small>{issues.length} records</small></div></div>
-        {issues.length ? (
-          <div className="table-scroll">
-            <table>
-              <thead><tr><th>Book</th><th>Student</th><th>Issued</th><th>Due Date</th><th>Status</th><th>Fine</th>{isStaff && <th>Action</th>}</tr></thead>
-              <tbody>
-                {issues.map(i => (
-                  <tr key={i._id}>
-                    <td><b>{i.bookId?.title || "—"}</b></td>
-                    <td>{i.studentId?.name || "—"}</td>
-                    <td>{i.issueDate}</td>
-                    <td>{i.dueDate}</td>
-                    <td><span className={`status-pill ${i.status === "returned" ? "paid" : "pending"}`}>{i.status}</span></td>
-                    <td>₹{i.lateFine || 0}</td>
-                    {isStaff && (
-                      <td>
-                        {i.status !== "returned" ? (
-                          <button type="button" className="row-action" onClick={() => returnBook(i._id)}><RotateCcw size={12} /> Return</button>
-                        ) : "—"}
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : <div className="empty-state"><div><BookOpen size={22} /></div><b>No issued books yet</b><p>Issued library books and due dates will appear here.</p></div>}
-      </div>
+      {isLibrarian && tab === "issue" && (
+        <>
+          <form className="panel form-panel" onSubmit={issueBook}>
+            <div className="panel-heading"><h3>Issue Book (Max 3 Active / Borrower)</h3></div>
+            <div className="bulk-controls">
+              <div className="field"><label>Book</label><select value={issueForm.bookId} onChange={e => setIssueForm(p => ({ ...p, bookId: e.target.value }))} required><option value="">Select book</option>{books.filter(b => b.availableCopies > 0).map(b => <option key={b._id} value={b._id}>{b.title} ({b.availableCopies} avail.)</option>)}</select></div>
+              <div className="field"><label>Borrower</label><select value={issueForm.studentId} onChange={e => setIssueForm(p => ({ ...p, studentId: e.target.value }))} required><option value="">Select student/staff</option>{borrowers.map(u => <option key={u._id} value={u._id}>{u.name} ({u.role}{u.className ? ` · C${u.className}` : ""})</option>)}</select></div>
+              <div className="field"><label>Due Date</label><input type="date" value={issueForm.dueDate} onChange={e => setIssueForm(p => ({ ...p, dueDate: e.target.value }))} required /></div>
+            </div>
+            <div className="form-actions"><button type="submit" className="primary-btn"><BookOpen size={15} /> Issue Book</button></div>
+          </form>
 
-      <div className="panel table-panel">
-        <div className="table-toolbar"><div><b>Library Catalog</b><small>{books.length} books</small></div></div>
-        {books.length ? (
+          <div className="panel table-panel">
+            <div className="table-toolbar"><div><b>Active Issued Books</b><small>{activeIssues.length} active</small></div></div>
+            <div className="table-scroll">
+              <table>
+                <thead><tr><th>Book</th><th>Borrower</th><th>Due Date</th><th>Renewals</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody>
+                  {activeIssues.map(i => (
+                    <tr key={i._id}>
+                      <td><b>{i.bookId?.title}</b></td>
+                      <td>{i.studentId?.name} ({i.studentId?.role})</td>
+                      <td>{i.dueDate}</td>
+                      <td>{i.renewCount || 0} / 2</td>
+                      <td><span className={`status-pill ${i.status === "overdue" ? "pending" : "paid"}`}>{i.status}</span></td>
+                      <td>
+                        <div className="row-actions">
+                          <button type="button" className="row-action" onClick={() => renewBook(i._id)} disabled={(i.renewCount || 0) >= 2}><RefreshCw size={12} /> Renew</button>
+                          <button type="button" className="row-action" onClick={() => { setReturnModal(i); setReturnForm({ condition: "Good", extraCharges: 0, notes: "" }); }}><RotateCcw size={12} /> Return</button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
+
+      {isLibrarian && tab === "fines" && (
+        <div className="panel table-panel">
+          <div className="table-toolbar"><div><b>Pending, Overdue & Unpaid Fines</b><small>{pendingOrOverdue.length} records</small></div></div>
           <div className="table-scroll">
             <table>
-              <thead><tr><th>Title</th><th>Author</th><th>ISBN</th><th>Available / Total</th>{isStaff && <th>Actions</th>}</tr></thead>
+              <thead><tr><th>Book</th><th>Borrower</th><th>Status / Condition</th><th>Fine + Charges</th><th>Fine Status</th><th>Action</th></tr></thead>
               <tbody>
-                {books.map(b => (
-                  <tr key={b._id}>
-                    <td><b>{b.title}</b></td>
-                    <td>{b.author}</td>
-                    <td>{b.isbn || "—"}</td>
-                    <td>{b.availableCopies} / {b.totalCopies}</td>
-                    {isStaff && <td><button type="button" className="row-action danger" onClick={async () => { if (!window.confirm("Move book to Trash?")) return; await api.delete(`/library/books/${b._id}`); load(); }}><Trash2 size={12} /> Delete</button></td>}
+                {pendingOrOverdue.map(i => (
+                  <tr key={i._id}>
+                    <td><b>{i.bookId?.title}</b></td>
+                    <td>{i.studentId?.name}</td>
+                    <td>{i.status} ({i.condition || "Good"})</td>
+                    <td><b>₹{i.totalDue || (i.fineAmount || 0) + (i.extraCharges || 0) || i.lateFine || 0}</b></td>
+                    <td><span className={`status-pill ${i.fineStatus === "Paid" ? "paid" : "pending"}`}>{i.fineStatus}</span></td>
+                    <td>{i.fineStatus === "Unpaid" ? <button type="button" className="primary-btn" onClick={() => payFine(i._id)}><CheckCircle2 size={13} /> Mark Fine Paid</button> : "—"}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        ) : <div className="empty-state"><div><BookOpen size={22} /></div><b>Catalog is empty</b><p>Add books to start issuing them to students.</p></div>}
-      </div>
+        </div>
+      )}
+
+      {isLibrarian && tab === "history" && (
+        <div className="panel table-panel">
+          <div className="table-toolbar"><div><b>Book Return History</b><small>{historyIssues.length} closed</small></div></div>
+          <div className="table-scroll">
+            <table>
+              <thead><tr><th>Book</th><th>Borrower</th><th>Returned On</th><th>Condition</th><th>Total Due</th><th>Fine Status</th></tr></thead>
+              <tbody>
+                {historyIssues.map(i => (
+                  <tr key={i._id}>
+                    <td><b>{i.bookId?.title}</b></td>
+                    <td>{i.studentId?.name}</td>
+                    <td>{i.returnDate || "—"}</td>
+                    <td>{i.condition || "Good"}</td>
+                    <td>₹{i.totalDue || 0}</td>
+                    <td><span className={`status-pill ${i.fineStatus === "Unpaid" ? "pending" : "paid"}`}>{i.fineStatus}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {!isLibrarian && tab === "mybooks" && (
+        <div className="panel table-panel">
+          <div className="table-toolbar"><div><b>My Borrowed Books</b><small>{issues.length} records (private to you)</small></div></div>
+          {issues.length ? (
+            <div className="table-scroll">
+              <table>
+                <thead><tr><th>Book</th><th>Issued</th><th>Due Date</th><th>Renewals</th><th>Status</th><th>Fine Due</th></tr></thead>
+                <tbody>
+                  {issues.map(i => (
+                    <tr key={i._id}>
+                      <td><b>{i.bookId?.title}</b></td>
+                      <td>{i.issueDate}</td>
+                      <td>{i.dueDate}</td>
+                      <td>{i.renewCount || 0} / 2</td>
+                      <td><span className={`status-pill ${i.status === "overdue" ? "pending" : "paid"}`}>{i.status}</span></td>
+                      <td>₹{i.totalDue || i.lateFine || 0} ({i.fineStatus || "None"})</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : <div className="empty-state"><div><BookOpen size={22} /></div><b>No borrowed books</b><p>Books issued to your account will appear here.</p></div>}
+        </div>
+      )}
+
+      {tab === "catalog" && (
+        <>
+          {isLibrarian && (
+            <form className="panel form-panel" onSubmit={addBook}>
+              <div className="panel-heading"><h3>Add Book to Catalog</h3></div>
+              <div className="form-grid">
+                <div className="field"><label>Title</label><input value={bookForm.title} onChange={e => setBookForm(p => ({ ...p, title: e.target.value }))} required /></div>
+                <div className="field"><label>Author</label><input value={bookForm.author} onChange={e => setBookForm(p => ({ ...p, author: e.target.value }))} required /></div>
+                <div className="field"><label>ISBN</label><input value={bookForm.isbn} onChange={e => setBookForm(p => ({ ...p, isbn: e.target.value }))} /></div>
+                <div className="field"><label>Total Copies</label><input type="number" min="1" value={bookForm.totalCopies} onChange={e => setBookForm(p => ({ ...p, totalCopies: e.target.value }))} required /></div>
+              </div>
+              <div className="form-actions"><button type="submit" className="primary-btn"><Plus size={15} /> Add Book</button></div>
+            </form>
+          )}
+          <div className="panel table-panel">
+            <div className="table-toolbar"><div><b>Library Catalog</b><small>{books.length} titles</small></div></div>
+            <div className="table-scroll">
+              <table>
+                <thead><tr><th>Title</th><th>Author</th><th>ISBN</th><th>Available / Total</th>{isLibrarian && <th>Actions</th>}</tr></thead>
+                <tbody>
+                  {books.map(b => (
+                    <tr key={b._id}>
+                      <td><b>{b.title}</b></td>
+                      <td>{b.author}</td>
+                      <td>{b.isbn || "—"}</td>
+                      <td>{b.availableCopies} / {b.totalCopies}</td>
+                      {isLibrarian && <td><button type="button" className="row-action danger" onClick={async () => { if (!window.confirm("Move book to Trash?")) return; await api.delete(`/library/books/${b._id}`); load(); }}><Trash2 size={12} /> Delete</button></td>}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }

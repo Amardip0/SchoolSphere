@@ -161,7 +161,7 @@ export default function IdCardPage({ user }) {
         </div>
       </div>
 
-      {isAdminOrTeacher && (
+      {user.role === "admin" && (
         <div className="panel notices-filter-bar no-print">
           <div className="notices-select-group">
             <select value={roleFilter} onChange={e => setRoleFilter(e.target.value)}>

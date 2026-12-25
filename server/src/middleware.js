@@ -99,6 +99,34 @@ export function childIds(user) {
   return user.parentOf.map(id => String(id)).filter(Boolean);
 }
 
+export function getTeacherScope(user) {
+  const assigned = Array.isArray(user?.assignedClasses) ? user.assignedClasses : [];
+  const classes = [
+    ...new Set(
+      [
+        ...assigned.map(a => String(a?.className || "").trim()),
+        user?.classTeacherOf ? String(user.classTeacherOf).trim() : "",
+        user?.className ? String(user.className).trim() : "",
+      ].filter(Boolean),
+    ),
+  ];
+  const subjects = [
+    ...new Set(
+      [
+        ...(Array.isArray(user?.subjects) ? user.subjects : []),
+        ...assigned.map(a => a?.subject),
+      ]
+        .map(s => String(s || "").trim())
+        .filter(Boolean),
+    ),
+  ];
+  return {
+    classes,
+    subjects,
+    classTeacherOf: user?.classTeacherOf ? String(user.classTeacherOf).trim() : "",
+  };
+}
+
 export async function audit(req, action, entity, details = "") {
   try {
     await Activity.create({

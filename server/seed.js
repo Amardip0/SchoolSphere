@@ -111,7 +111,7 @@ async function seed() {
     "admins", "users", "attendances", "marks", "notes", "timetables", "examschedules",
     "admissions", "fees", "announcements", "letterrecords", "busroutes", "librarybooks",
     "bookissues", "ptms", "grievances", "chatmessages", "activities", "notifications",
-    "notificationlogs", "promotionhistories", "achievements", "schoolinfos",
+    "notificationlogs", "promotionhistories", "achievements", "schoolinfos", "quizzes", "quizattempts",
   ];
 
   if (isFresh) {
@@ -313,7 +313,33 @@ async function seed() {
     }
   }
 
-  const users = [...teachers, ...students, ...parents];
+  const librarian = {
+    _id: new ObjectId(),
+    name: "Sunita Deshmukh",
+    email: "librarian@amardip.me",
+    password: passwordHash,
+    role: "librarian",
+    phone: "9825099001",
+    emergencyContact: "9825999001",
+    dob: "1986-04-18",
+    gender: "Female",
+    bloodGroup: "O+",
+    address: "19, Vastrapur Circle, Ahmedabad",
+    employeeId: "EMP-SA-LIB1",
+    cardCode: "SA-26-LIB-001",
+    designation: "Chief Librarian",
+    department: "Library",
+    qualification: "M.Lib.Sc",
+    experienceYears: 9,
+    joiningDate: "2018-06-15",
+    bio: "Manages Sunrise Academy's 15,000+ book catalog, digital resources, and reading programs.",
+    academicYear: "2026-27",
+    status: "active",
+    emailVerified: true,
+    isDeleted: false,
+  };
+
+  const users = [...teachers, librarian, ...students, ...parents];
 
   // Wing-respecting timetable (no KG-to-12 mismatch!)
   const slots = [
@@ -489,21 +515,64 @@ async function seed() {
     _id: new ObjectId(), title, author, isbn, category, totalCopies, availableCopies: Math.max(1, totalCopies - 1), isDeleted: false,
   }));
 
-  const bookissues = Array.from({ length: 12 }, (_, i) => {
-    const overdue = i === 0 || i === 1;
-    const returned = i >= 9;
-    return {
+  const bookissues = [
+    { _id: new ObjectId(), bookId: librarybooks[0]._id, studentId: students[160]._id, issueDate: new Date(Date.now() - 24 * 86400000).toISOString().slice(0, 10), dueDate: new Date(Date.now() - 10 * 86400000).toISOString().slice(0, 10), returnDate: null, status: "overdue", condition: "Good", renewCount: 0, renewHistory: [], lateFine: 50, fineAmount: 50, extraCharges: 0, totalDue: 50, fineStatus: "Unpaid", notes: "10 days overdue", issuedBy: librarian._id },
+    { _id: new ObjectId(), bookId: librarybooks[1]._id, studentId: students[161]._id, issueDate: new Date(Date.now() - 12 * 86400000).toISOString().slice(0, 10), dueDate: new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10), returnDate: null, status: "due_soon", condition: "Good", renewCount: 0, renewHistory: [], lateFine: 0, fineAmount: 0, extraCharges: 0, totalDue: 0, fineStatus: "None", notes: "", issuedBy: librarian._id },
+    { _id: new ObjectId(), bookId: librarybooks[2]._id, studentId: students[162]._id, issueDate: new Date(Date.now() - 20 * 86400000).toISOString().slice(0, 10), dueDate: new Date(Date.now() + 8 * 86400000).toISOString().slice(0, 10), returnDate: null, status: "renewed", condition: "Good", renewCount: 1, renewHistory: [today], lateFine: 0, fineAmount: 0, extraCharges: 0, totalDue: 0, fineStatus: "None", notes: "Renewed once for +14 days", issuedBy: librarian._id },
+    { _id: new ObjectId(), bookId: librarybooks[3]._id, studentId: students[163]._id, issueDate: new Date(Date.now() - 15 * 86400000).toISOString().slice(0, 10), dueDate: new Date(Date.now() - 1 * 86400000).toISOString().slice(0, 10), returnDate: today, status: "damaged", condition: "Damaged", renewCount: 0, renewHistory: [], lateFine: 5, fineAmount: 5, extraCharges: 150, totalDue: 155, fineStatus: "Unpaid", notes: "Cover torn during return", issuedBy: librarian._id },
+    { _id: new ObjectId(), bookId: librarybooks[4]._id, studentId: students[164]._id, issueDate: new Date(Date.now() - 5 * 86400000).toISOString().slice(0, 10), dueDate: new Date(Date.now() + 9 * 86400000).toISOString().slice(0, 10), returnDate: null, status: "issued", condition: "Good", renewCount: 0, renewHistory: [], lateFine: 0, fineAmount: 0, extraCharges: 0, totalDue: 0, fineStatus: "None", notes: "", issuedBy: librarian._id },
+    { _id: new ObjectId(), bookId: librarybooks[5]._id, studentId: students[165]._id, issueDate: new Date(Date.now() - 18 * 86400000).toISOString().slice(0, 10), dueDate: new Date(Date.now() - 4 * 86400000).toISOString().slice(0, 10), returnDate: today, status: "returned", condition: "Good", renewCount: 0, renewHistory: [], lateFine: 0, fineAmount: 0, extraCharges: 0, totalDue: 0, fineStatus: "Paid", notes: "Returned in good condition", issuedBy: librarian._id },
+  ];
+
+  const class6Student = students.find(s => s.className === "6");
+  const quizzes = [
+    {
       _id: new ObjectId(),
-      bookId: librarybooks[i]._id,
-      studentId: students[160 + i]._id,
-      issueDate: new Date(Date.now() - (overdue ? 24 : 5) * 86400000).toISOString().slice(0, 10),
-      dueDate: new Date(Date.now() + (overdue ? -10 : 9) * 86400000).toISOString().slice(0, 10),
-      returnDate: returned ? today : null,
-      status: returned ? "returned" : overdue ? "overdue" : "issued",
-      lateFine: overdue ? 50 : 0,
-      issuedBy: admin._id,
-    };
-  });
+      title: "Week 1 — Fractions & Decimals Check",
+      className: "6",
+      subject: "Mathematics",
+      weekNumber: 1,
+      durationMinutes: 15,
+      deadline: new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10),
+      questions: [
+        { questionText: "What is 3/4 as a decimal?", options: ["0.25", "0.50", "0.75", "0.80"], correctOptionIndex: 2, marks: 2 },
+        { questionText: "Which fraction is equivalent to 1/2?", options: ["2/6", "3/6", "4/6", "5/6"], correctOptionIndex: 1, marks: 2 },
+        { questionText: "What is 0.4 + 0.35?", options: ["0.39", "0.75", "0.85", "1.05"], correctOptionIndex: 1, marks: 2 },
+      ],
+      totalMarks: 6,
+      isPublished: true,
+      createdBy: teachers[10]._id,
+    },
+    {
+      _id: new ObjectId(),
+      title: "Week 2 — Basic Geometry Quiz",
+      className: "6",
+      subject: "Mathematics",
+      weekNumber: 2,
+      durationMinutes: 10,
+      deadline: new Date(Date.now() + 12 * 86400000).toISOString().slice(0, 10),
+      questions: [
+        { questionText: "Sum of angles in a triangle is:", options: ["90°", "180°", "270°", "360°"], correctOptionIndex: 1, marks: 2 },
+        { questionText: "A polygon with 6 sides is called a:", options: ["Pentagon", "Hexagon", "Heptagon", "Octagon"], correctOptionIndex: 1, marks: 2 },
+      ],
+      totalMarks: 4,
+      isPublished: true,
+      createdBy: teachers[10]._id,
+    },
+  ];
+  const quizattempts = class6Student
+    ? [{
+        _id: new ObjectId(),
+        quizId: quizzes[0]._id,
+        studentId: class6Student._id,
+        answers: [2, 1, 1],
+        score: 6,
+        totalMarks: 6,
+        percentage: 100,
+        grade: "A+",
+        submittedAt: now,
+      }]
+    : [];
 
   const ptms = [
     { _id: new ObjectId(), title: "Pre-Primary Fun & Progress PTM", className: "JKG", date: "2026-10-24", startTime: "09:30", endTime: "12:00", roomOrLink: "KG Activity Hall", agenda: "Early learning milestones and habits.", createdBy: teachers[0]._id },
@@ -595,7 +664,7 @@ async function seed() {
   const collections = {
     admins, users, busroutes, attendances, marks, notes, timetables, examschedules,
     admissions, fees, announcements, letterrecords, librarybooks, bookissues, ptms,
-    grievances, chatmessages, activities, notifications, achievements, schoolinfos,
+    grievances, chatmessages, activities, notifications, achievements, schoolinfos, quizzes, quizattempts,
   };
 
   for (const [name, records] of Object.entries(collections)) {
@@ -606,8 +675,9 @@ async function seed() {
 
   console.log(`\nSeed completed in database "${dbName}".`);
   console.log(`Password for all accounts: ${demoPassword}`);
-  console.log(`Admin login:   ${admin.email}`);
-  console.log(`Teacher login: ${teachers[10].email}`);
+  console.log(`Admin login:     ${admin.email}`);
+  console.log(`Librarian login: ${librarian.email}`);
+  console.log(`Teacher login:   ${teachers[10].email}`);
   console.log(`Student login: ${students[0].email}`);
   console.log(`Parent login:  ${parents[0].email}`);
 }

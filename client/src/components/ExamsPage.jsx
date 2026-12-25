@@ -103,7 +103,7 @@ export default function ExamsPage({ user }) {
 
       {tab === "schedule" && (
         <>
-          {isStaff && (
+          {isAdmin && (
             <form className="panel form-panel no-print" onSubmit={addSchedule}>
               <div className="panel-heading"><h3>Add Exam Timetable Entry</h3></div>
               <div className="form-grid">
@@ -123,7 +123,7 @@ export default function ExamsPage({ user }) {
             {schedules.length ? (
               <div className="table-scroll">
                 <table>
-                  <thead><tr><th>Exam</th><th>Class</th><th>Subject</th><th>Date</th><th>Time</th><th>Room</th>{isStaff && <th>Actions</th>}</tr></thead>
+                  <thead><tr><th>Exam</th><th>Class</th><th>Subject</th><th>Date</th><th>Time</th><th>Room</th>{isAdmin && <th>Actions</th>}</tr></thead>
                   <tbody>
                     {schedules.map(s => (
                       <tr key={s._id}>
@@ -133,7 +133,7 @@ export default function ExamsPage({ user }) {
                         <td>{s.date}</td>
                         <td>{s.startTime}–{s.endTime}</td>
                         <td>{s.room}</td>
-                        {isStaff && <td><button type="button" className="row-action danger" onClick={async () => { await api.delete(`/exams/schedules/${s._id}`); load(); }}><Trash2 size={12} /> Delete</button></td>}
+                        {isAdmin && <td><button type="button" className="row-action danger" onClick={async () => { await api.delete(`/exams/schedules/${s._id}`); load(); }}><Trash2 size={12} /> Delete</button></td>}
                       </tr>
                     ))}
                   </tbody>

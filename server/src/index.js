@@ -39,6 +39,7 @@ import {
   requireUser,
   audienceFilter,
   childIds,
+  getTeacherScope,
 } from "./middleware.js";
 import { makeOtp, otpHash, sendOtp, sendMail, sendWelcomeEmail } from "./mailer.js";
 import phase2Routes from "./phase2Routes.js";
@@ -266,7 +267,7 @@ async function removeUploadedFile(fileUrl) {
   }
 }
 
-const validPortalRoles = ["student", "teacher", "parent"];
+const validPortalRoles = ["student", "teacher", "parent", "librarian"];
 
 async function portalLogin(role, req, res) {
   if (!validPortalRoles.includes(role)) return failAuth(res);
@@ -458,7 +459,12 @@ app.get(
   allow("admin", "teacher"),
   asyncHandler(async (req, res) => {
     const requestedRole = validPortalRoles.includes(req.query.role) ? req.query.role : null;
-    const filter = roleOf(req) === "teacher" ? { role: "student", isDeleted: { $ne: true } } : requestedRole ? { role: requestedRole, isDeleted: { $ne: true } } : { isDeleted: { $ne: true } };
+    const role = roleOf(req);
+    let filter = requestedRole ? { role: requestedRole, isDeleted: { $ne: true } } : { isDeleted: { $ne: true } };
+    if (role === "teacher") {
+      const scope = getTeacherScope(req.user);
+      filter = { role: "student", className: { $in: scope.classes }, isDeleted: { $ne: true } };
+    }
     const limit = Math.min(Math.max(Number(req.query.limit) || 1000, 1), 2000);
     const skip = Math.max(Number(req.query.skip) || 0, 0);
     const users = await User.find(filter)
@@ -710,11 +716,20 @@ app.get(
       filter.student = req.user._id;
     } else if (role === "parent") {
       filter.student = { $in: childIds(req.user) };
+    } else if (role === "teacher") {
+      const scope = getTeacherScope(req.user);
+      filter.className = { $in: scope.classes };
+      if (req.query.className && scope.classes.includes(String(req.query.className))) {
+        filter.className = req.query.className;
+      } else if (req.query.className) {
+        return res.status(403).json({ message: "You do not have access to this class." });
+      }
+      if (req.query.student) filter.student = req.query.student;
     } else if (req.query.student) {
       filter.student = req.query.student;
     }
     if (req.query.date) filter.date = req.query.date;
-    if (role !== "student" && role !== "parent" && req.query.className) {
+    if (role === "admin" && req.query.className) {
       filter.className = req.query.className;
     }
     const records = await Attendance.find(filter)
@@ -736,6 +751,12 @@ app.post(
     }
     const studentDoc = await User.findOne({ _id: student, role: "student" });
     if (!studentDoc) return res.status(400).json({ message: "Student not found." });
+    if (roleOf(req) === "teacher") {
+      const scope = getTeacherScope(req.user);
+      if (!scope.classes.includes(String(studentDoc.className))) {
+        return res.status(403).json({ message: "You can only mark attendance for your assigned classes." });
+      }
+    }
     const record = await Attendance.findOneAndUpdate(
       { student, date },
       {
@@ -836,6 +857,14 @@ app.get(
     } else if (role === "parent") {
       filter.student = { $in: childIds(req.user) };
       filter.published = true;
+    } else if (role === "teacher") {
+      const scope = getTeacherScope(req.user);
+      const allowedStudents = await User.find(
+        { role: "student", className: { $in: scope.classes }, isDeleted: { $ne: true } },
+        "_id",
+      ).lean();
+      filter.student = { $in: allowedStudents.map(s => s._id) };
+      if (scope.subjects.length) filter.subject = { $in: scope.subjects };
     } else if (req.query.student) {
       filter.student = req.query.student;
     }
@@ -865,6 +894,12 @@ app.post(
     }
     const studentDoc = await User.findOne({ _id: student, role: "student" });
     if (!studentDoc) return res.status(400).json({ message: "Student not found." });
+    if (roleOf(req) === "teacher") {
+      const scope = getTeacherScope(req.user);
+      if (!scope.classes.includes(String(studentDoc.className))) {
+        return res.status(403).json({ message: "You can only mark attendance for your assigned classes." });
+      }
+    }
     const mark = await Mark.create({
       student,
       subject,
@@ -963,6 +998,14 @@ app.get(
           { className: { $in: classes } },
           { className: "" },
           { className: { $exists: false } },
+        ],
+      };
+    } else if (role === "teacher") {
+      const scope = getTeacherScope(req.user);
+      filter = {
+        $or: [
+          { className: { $in: scope.classes } },
+          { createdBy: req.user._id },
         ],
       };
     }
@@ -1067,6 +1110,9 @@ app.get(
         parentOf: req.user.parentOf,
       });
       filter.className = { $in: classes };
+    } else if (role === "teacher") {
+      const scope = getTeacherScope(req.user);
+      filter.$or = [{ teacher: req.user._id }, { className: { $in: scope.classes } }];
     } else if (req.query.className) {
       filter.className = req.query.className;
     }

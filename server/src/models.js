@@ -32,7 +32,7 @@ const userSchema = new Schema(
     password: { type: String, required: true },
     role: {
       type: String,
-      enum: ["student", "teacher", "parent"],
+      enum: ["student", "teacher", "parent", "librarian"],
       default: "student",
     },
     phone: String,
@@ -414,8 +414,20 @@ export const BookIssue = model(
       issueDate: { type: String, required: true },
       dueDate: { type: String, required: true },
       returnDate: { type: String, default: null },
-      status: { type: String, enum: ["issued", "returned", "overdue"], default: "issued" },
+      status: {
+        type: String,
+        enum: ["issued", "due_soon", "overdue", "renewed", "damaged", "lost", "returned"],
+        default: "issued",
+      },
+      condition: { type: String, enum: ["Good", "Damaged", "Lost"], default: "Good" },
+      renewCount: { type: Number, default: 0, min: 0 },
+      renewHistory: [{ type: String }],
       lateFine: { type: Number, default: 0, min: 0 },
+      fineAmount: { type: Number, default: 0, min: 0 },
+      extraCharges: { type: Number, default: 0, min: 0 },
+      totalDue: { type: Number, default: 0, min: 0 },
+      fineStatus: { type: String, enum: ["None", "Unpaid", "Paid"], default: "None" },
+      notes: { type: String, default: "" },
       issuedBy: { type: Schema.Types.ObjectId },
     },
     { timestamps: true, collection: "bookissues" },
@@ -521,7 +533,52 @@ export const SchoolInfo = model(
   ),
 );
 
+export const Quiz = model(
+  "Quiz",
+  new Schema(
+    {
+      title: { type: String, required: true, trim: true },
+      className: { type: String, required: true, trim: true },
+      subject: { type: String, required: true, trim: true },
+      weekNumber: { type: Number, default: 1 },
+      durationMinutes: { type: Number, default: 15, min: 1 },
+      deadline: { type: String, default: "" },
+      questions: [
+        {
+          questionText: { type: String, required: true },
+          options: [{ type: String, required: true }],
+          correctOptionIndex: { type: Number, required: true, min: 0, max: 3 },
+          marks: { type: Number, default: 1, min: 1 },
+        },
+      ],
+      totalMarks: { type: Number, default: 0 },
+      isPublished: { type: Boolean, default: false },
+      createdBy: { type: Schema.Types.ObjectId },
+    },
+    { timestamps: true, collection: "quizzes" },
+  ),
+);
+
+export const QuizAttempt = model(
+  "QuizAttempt",
+  new Schema(
+    {
+      quizId: { type: Schema.Types.ObjectId, ref: "Quiz", required: true },
+      studentId: { type: Schema.Types.ObjectId, ref: "User", required: true },
+      answers: [{ type: Number }],
+      score: { type: Number, default: 0 },
+      totalMarks: { type: Number, default: 0 },
+      percentage: { type: Number, default: 0 },
+      grade: { type: String, default: "C" },
+      submittedAt: { type: Date, default: Date.now },
+    },
+    { timestamps: true, collection: "quizattempts" },
+  ),
+);
+
 BookIssue.schema.index({ studentId: 1, status: 1 });
 LibraryBook.schema.index({ isDeleted: 1, title: 1 });
 BusRoute.schema.index({ isDeleted: 1, routeNumber: 1 });
 Achievement.schema.index({ category: 1, year: -1 });
+Quiz.schema.index({ className: 1, isPublished: 1 });
+QuizAttempt.schema.index({ quizId: 1, studentId: 1 }, { unique: true });

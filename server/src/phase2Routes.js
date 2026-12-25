@@ -23,8 +23,10 @@ import {
   LetterRecord,
   Achievement,
   SchoolInfo,
+  Quiz,
+  QuizAttempt,
 } from "./models.js";
-import { auth, allow, audit, asyncHandler, roleOf, childIds } from "./middleware.js";
+import { auth, allow, audit, asyncHandler, roleOf, childIds, getTeacherScope } from "./middleware.js";
 import { uploadAsset, getStorageMode } from "./services/storageService.js";
 import { triggerAlert } from "./services/alertService.js";
 
@@ -131,12 +133,22 @@ router.get(
   auth,
   allow("admin", "teacher"),
   asyncHandler(async (req, res) => {
-    const filter = { isDeleted: { $ne: true } };
-    if (req.query.role && ["student", "teacher", "parent"].includes(req.query.role)) {
-      filter.role = req.query.role;
-    }
-    if (req.query.className && req.query.className !== "All") {
-      filter.className = req.query.className;
+    const role = roleOf(req);
+    let filter = { isDeleted: { $ne: true } };
+    if (role === "teacher") {
+      const scope = getTeacherScope(req.user);
+      const or = [{ _id: req.user._id }];
+      if (scope.classTeacherOf) {
+        or.push({ role: "student", className: scope.classTeacherOf });
+      }
+      filter = { isDeleted: { $ne: true }, $or: or };
+    } else {
+      if (req.query.role && ["student", "teacher", "parent", "librarian"].includes(req.query.role)) {
+        filter.role = req.query.role;
+      }
+      if (req.query.className && req.query.className !== "All") {
+        filter.className = req.query.className;
+      }
     }
     const users = await User.find(filter)
       .select("-password -emailOtpHash -resetOtpHash")
@@ -365,6 +377,10 @@ router.get(
     if (req.query.examName) filter.examName = req.query.examName;
     const role = roleOf(req);
     if (role === "student" && req.user.className) filter.className = req.user.className;
+    else if (role === "teacher") {
+      const scope = getTeacherScope(req.user);
+      filter.className = { $in: scope.classes };
+    }
     const items = await ExamSchedule.find(filter).sort({ date: 1, startTime: 1 }).limit(300);
     return res.json(items);
   }),
@@ -373,7 +389,7 @@ router.get(
 router.post(
   "/exams/schedules",
   auth,
-  allow("admin", "teacher"),
+  allow("admin"),
   asyncHandler(async (req, res) => {
     const { examName, className, subject, date, startTime, endTime, room, seatPrefix } = req.body;
     if (!examName || !className || !subject || !date || !startTime || !endTime) {
@@ -388,7 +404,7 @@ router.post(
 router.delete(
   "/exams/schedules/:id",
   auth,
-  allow("admin", "teacher"),
+  allow("admin"),
   asyncHandler(async (req, res) => {
     await ExamSchedule.findByIdAndDelete(req.params.id);
     return res.json({ message: "Exam schedule deleted." });
@@ -462,12 +478,61 @@ router.get(
   }),
 );
 
-/* ---------------- Library ---------------- */
+/* ---------------- Library (RBAC: Librarian & Admin full; Teacher/Student/Parent private) ---------------- */
+router.get(
+  "/library/summary",
+  auth,
+  allow("admin", "librarian"),
+  asyncHandler(async (_, res) => {
+    const now = new Date();
+    const todayStr = now.toISOString().slice(0, 10);
+    const dueSoonStr = new Date(now.getTime() + 3 * 86400000).toISOString().slice(0, 10);
+    const [books, activeIssues, unpaidIssues] = await Promise.all([
+      LibraryBook.find({ isDeleted: { $ne: true } }, "totalCopies availableCopies").lean(),
+      BookIssue.find({ status: { $in: ["issued", "due_soon", "overdue", "renewed"] } }, "dueDate status").lean(),
+      BookIssue.find({ fineStatus: "Unpaid" }, "totalDue fineAmount extraCharges lateFine").lean(),
+    ]);
+    const totalTitles = books.length;
+    const totalCopies = books.reduce((s, b) => s + Number(b.totalCopies || 0), 0);
+    const availableCopies = books.reduce((s, b) => s + Number(b.availableCopies || 0), 0);
+    const issuedCount = activeIssues.length;
+    const overdueCount = activeIssues.filter(i => i.dueDate < todayStr || i.status === "overdue").length;
+    const dueSoonCount = activeIssues.filter(i => i.dueDate >= todayStr && i.dueDate <= dueSoonStr).length;
+    const totalUnpaidFines = unpaidIssues.reduce(
+      (s, i) => s + Number(i.totalDue || (i.fineAmount || 0) + (i.extraCharges || 0) || i.lateFine || 0),
+      0,
+    );
+    return res.json({
+      totalTitles,
+      totalCopies,
+      availableCopies,
+      issuedCount,
+      dueSoonCount,
+      overdueCount,
+      totalUnpaidFines,
+    });
+  }),
+);
+
+router.get(
+  "/library/borrowers",
+  auth,
+  allow("admin", "librarian"),
+  asyncHandler(async (_, res) => {
+    const users = await User.find({ role: { $in: ["student", "teacher"] }, isDeleted: { $ne: true } })
+      .select("name email role className section rollNo")
+      .sort({ role: 1, className: 1, name: 1 })
+      .limit(1000)
+      .lean();
+    return res.json(users);
+  }),
+);
+
 router.get(
   "/library/books",
   auth,
   asyncHandler(async (_, res) => {
-    const books = await LibraryBook.find({ isDeleted: { $ne: true } }).sort({ title: 1 });
+    const books = await LibraryBook.find({ isDeleted: { $ne: true } }).sort({ title: 1 }).lean();
     return res.json(books);
   }),
 );
@@ -475,7 +540,7 @@ router.get(
 router.post(
   "/library/books",
   auth,
-  allow("admin", "teacher"),
+  allow("admin", "librarian"),
   asyncHandler(async (req, res) => {
     const { title, author, isbn, category, totalCopies } = req.body;
     if (!title || !author) return res.status(400).json({ message: "Title and author are required." });
@@ -489,7 +554,7 @@ router.post(
 router.delete(
   "/library/books/:id",
   auth,
-  allow("admin", "teacher"),
+  allow("admin", "librarian"),
   asyncHandler(async (req, res) => {
     const book = await LibraryBook.findByIdAndUpdate(
       req.params.id,
@@ -508,13 +573,18 @@ router.get(
   asyncHandler(async (req, res) => {
     const role = roleOf(req);
     const filter = {};
-    if (role === "student") filter.studentId = req.user._id;
-    else if (role === "parent") filter.studentId = { $in: childIds(req.user) };
+    if (role === "student" || role === "teacher") {
+      // STRICT PRIVACY: Teachers only ever see their OWN borrowed books!
+      filter.studentId = req.user._id;
+    } else if (role === "parent") {
+      filter.studentId = { $in: childIds(req.user) };
+    }
     const issues = await BookIssue.find(filter)
       .populate("bookId", "title author isbn")
-      .populate("studentId", "name className email")
+      .populate("studentId", "name className email role rollNo")
       .sort({ createdAt: -1 })
-      .limit(300);
+      .limit(400)
+      .lean();
     return res.json(issues);
   }),
 );
@@ -522,22 +592,31 @@ router.get(
 router.post(
   "/library/issue",
   auth,
-  allow("admin", "teacher"),
+  allow("admin", "librarian"),
   asyncHandler(async (req, res) => {
     const { bookId, studentId, dueDate } = req.body;
-    if (!bookId || !studentId || !dueDate) {
-      return res.status(400).json({ message: "Book, student and due date are required." });
+    if (!bookId || !studentId) {
+      return res.status(400).json({ message: "Book and borrower are required." });
+    }
+    const activeCount = await BookIssue.countDocuments({
+      studentId,
+      status: { $in: ["issued", "due_soon", "overdue", "renewed"] },
+    });
+    if (activeCount >= 3) {
+      return res.status(400).json({ message: "Borrower already has the maximum of 3 active books." });
     }
     const book = await LibraryBook.findOne({ _id: bookId, isDeleted: { $ne: true } });
     if (!book || book.availableCopies < 1) {
       return res.status(400).json({ message: "No copies available for this book." });
     }
+    const finalDue = dueDate || new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
     const issue = await BookIssue.create({
       bookId,
       studentId,
       issueDate: new Date().toISOString().slice(0, 10),
-      dueDate,
+      dueDate: finalDue,
       status: "issued",
+      fineStatus: "None",
       issuedBy: req.user._id,
     });
     book.availableCopies -= 1;
@@ -547,24 +626,84 @@ router.post(
   }),
 );
 
-router.post(
-  "/library/return/:issueId",
+router.patch(
+  "/library/issues/:id/renew",
   auth,
-  allow("admin", "teacher"),
+  allow("admin", "librarian"),
   asyncHandler(async (req, res) => {
-    const issue = await BookIssue.findById(req.params.issueId);
-    if (!issue || issue.status === "returned") {
-      return res.status(400).json({ message: "Issue record already returned or missing." });
+    const issue = await BookIssue.findById(req.params.id);
+    if (!issue || ["returned", "damaged", "lost"].includes(issue.status)) {
+      return res.status(400).json({ message: "Only active books can be renewed." });
     }
-    const today = new Date();
-    const due = new Date(issue.dueDate);
-    const overdueDays = Math.max(0, Math.floor((today - due) / (1000 * 60 * 60 * 24)));
-    issue.returnDate = today.toISOString().slice(0, 10);
-    issue.status = "returned";
-    issue.lateFine = overdueDays * 5;
+    if ((issue.renewCount || 0) >= 2) {
+      return res.status(400).json({ message: "Maximum of 2 renewals already reached." });
+    }
+    const todayStr = new Date().toISOString().slice(0, 10);
+    if (issue.dueDate < todayStr && issue.fineStatus === "Unpaid") {
+      return res.status(400).json({ message: "Overdue fine must be cleared before renewal." });
+    }
+    const extendDays = Number(req.body.days) === 7 ? 7 : 14;
+    const baseDate = issue.dueDate >= todayStr ? new Date(issue.dueDate) : new Date();
+    baseDate.setDate(baseDate.getDate() + extendDays);
+    issue.dueDate = baseDate.toISOString().slice(0, 10);
+    issue.renewCount = (issue.renewCount || 0) + 1;
+    issue.renewHistory = [...(issue.renewHistory || []), todayStr];
+    issue.status = "renewed";
     await issue.save();
+    await audit(req, "renewed", "library", `Extended to ${issue.dueDate}`);
+    return res.json(issue);
+  }),
+);
+
+const handleBookReturn = async (req, res) => {
+  const id = req.params.id || req.params.issueId;
+  const issue = await BookIssue.findById(id);
+  if (!issue || ["returned", "damaged", "lost"].includes(issue.status)) {
+    return res.status(400).json({ message: "Issue record already closed or missing." });
+  }
+  const today = new Date();
+  const due = new Date(issue.dueDate);
+  const overdueDays = Math.max(0, Math.floor((today - due) / (1000 * 60 * 60 * 24)));
+  const fineAmount = overdueDays * 5;
+  const condition = ["Good", "Damaged", "Lost"].includes(req.body.condition) ? req.body.condition : "Good";
+  const extraCharges = Math.max(0, Number(req.body.extraCharges || (condition === "Damaged" ? 100 : condition === "Lost" ? 400 : 0)));
+  const totalDue = fineAmount + extraCharges;
+
+  issue.returnDate = today.toISOString().slice(0, 10);
+  issue.condition = condition;
+  issue.fineAmount = fineAmount;
+  issue.lateFine = fineAmount;
+  issue.extraCharges = extraCharges;
+  issue.totalDue = totalDue;
+  issue.fineStatus = totalDue > 0 ? "Unpaid" : "None";
+  issue.status = condition === "Lost" ? "lost" : condition === "Damaged" ? "damaged" : "returned";
+  issue.notes = String(req.body.notes || "");
+  await issue.save();
+
+  if (condition === "Lost") {
+    await LibraryBook.findByIdAndUpdate(issue.bookId, { $inc: { totalCopies: -1 } });
+  } else {
     await LibraryBook.findByIdAndUpdate(issue.bookId, { $inc: { availableCopies: 1 } });
-    await audit(req, "returned", "library", `Fine: ₹${issue.lateFine}`);
+  }
+  await audit(req, "returned", "library", `${condition} · Total Due: ₹${totalDue}`);
+  return res.json(issue);
+};
+
+router.patch("/library/issues/:id/return", auth, allow("admin", "librarian"), asyncHandler(handleBookReturn));
+router.post("/library/return/:issueId", auth, allow("admin", "librarian"), asyncHandler(handleBookReturn));
+
+router.patch(
+  "/library/issues/:id/pay-fine",
+  auth,
+  allow("admin", "librarian"),
+  asyncHandler(async (req, res) => {
+    const issue = await BookIssue.findByIdAndUpdate(
+      req.params.id,
+      { fineStatus: "Paid" },
+      { new: true },
+    );
+    if (!issue) return res.status(404).json({ message: "Issue record not found." });
+    await audit(req, "paid-fine", "library", `Cleared ₹${issue.totalDue || issue.lateFine || 0}`);
     return res.json(issue);
   }),
 );
@@ -894,6 +1033,188 @@ router.put(
     );
     await audit(req, "updated", "schoolinfo", "Updated affiliation & disclosure details");
     return res.json(info);
+  }),
+);
+
+/* ---------------- Weekly Quiz / Test Module ---------------- */
+const gradeFor = pct => (pct >= 90 ? "A+" : pct >= 80 ? "A" : pct >= 70 ? "B" : pct >= 60 ? "C" : pct >= 40 ? "D" : "F");
+
+router.get(
+  "/quizzes",
+  auth,
+  asyncHandler(async (req, res) => {
+    const role = roleOf(req);
+    let filter = {};
+    if (role === "teacher") {
+      const scope = getTeacherScope(req.user);
+      filter = { className: { $in: scope.classes } };
+    } else if (role === "student") {
+      filter = { className: req.user.className, isPublished: true };
+    } else if (role === "parent") {
+      const children = await User.find({ _id: { $in: childIds(req.user) } }, "className").lean();
+      filter = { className: { $in: [...new Set(children.map(c => c.className).filter(Boolean))] }, isPublished: true };
+    }
+    const quizzes = await Quiz.find(filter).sort({ createdAt: -1 }).limit(100).lean();
+    if (role === "student") {
+      const attempts = await QuizAttempt.find({ studentId: req.user._id }).lean();
+      const map = new Map(attempts.map(a => [String(a.quizId), a]));
+      return res.json(
+        quizzes.map(q => ({
+          ...q,
+          questions: (q.questions || []).map(({ correctOptionIndex, ...rest }) => rest),
+          myAttempt: map.get(String(q._id)) || null,
+        })),
+      );
+    }
+    return res.json(quizzes);
+  }),
+);
+
+router.post(
+  "/quizzes",
+  auth,
+  allow("admin", "teacher"),
+  asyncHandler(async (req, res) => {
+    const { title, className, subject, weekNumber, durationMinutes, deadline, questions, isPublished } = req.body;
+    if (!title?.trim() || !className || !subject || !Array.isArray(questions) || !questions.length) {
+      return res.status(400).json({ message: "Title, class, subject and at least one question are required." });
+    }
+    if (roleOf(req) === "teacher") {
+      const scope = getTeacherScope(req.user);
+      if (!scope.classes.includes(String(className))) {
+        return res.status(403).json({ message: "You can only create quizzes for your assigned classes." });
+      }
+    }
+    const totalMarks = questions.reduce((sum, q) => sum + Number(q.marks || 1), 0);
+    const quiz = await Quiz.create({
+      title: title.trim(),
+      className,
+      subject,
+      weekNumber: Number(weekNumber || 1),
+      durationMinutes: Number(durationMinutes || 15),
+      deadline: deadline || "",
+      questions,
+      totalMarks,
+      isPublished: Boolean(isPublished),
+      createdBy: req.user._id,
+    });
+    await audit(req, "created", "quiz", `${quiz.title} (Class ${className})`);
+    return res.status(201).json(quiz);
+  }),
+);
+
+router.patch(
+  "/quizzes/:id",
+  auth,
+  allow("admin", "teacher"),
+  asyncHandler(async (req, res) => {
+    const existing = await Quiz.findById(req.params.id);
+    if (!existing) return res.status(404).json({ message: "Quiz not found." });
+    if (roleOf(req) === "teacher" && !getTeacherScope(req.user).classes.includes(String(existing.className))) {
+      return res.status(403).json({ message: "Access denied." });
+    }
+    const updated = await Quiz.findByIdAndUpdate(
+      req.params.id,
+      { isPublished: Boolean(req.body.isPublished) },
+      { new: true },
+    );
+    return res.json(updated);
+  }),
+);
+
+router.delete(
+  "/quizzes/:id",
+  auth,
+  allow("admin", "teacher"),
+  asyncHandler(async (req, res) => {
+    const existing = await Quiz.findById(req.params.id);
+    if (!existing) return res.status(404).json({ message: "Quiz not found." });
+    if (roleOf(req) === "teacher" && !getTeacherScope(req.user).classes.includes(String(existing.className))) {
+      return res.status(403).json({ message: "Access denied." });
+    }
+    await QuizAttempt.deleteMany({ quizId: existing._id });
+    await Quiz.findByIdAndDelete(existing._id);
+    return res.json({ message: "Quiz deleted." });
+  }),
+);
+
+router.post(
+  "/quizzes/:id/attempt",
+  auth,
+  allow("student"),
+  asyncHandler(async (req, res) => {
+    const quiz = await Quiz.findOne({ _id: req.params.id, isPublished: true, className: req.user.className });
+    if (!quiz) return res.status(404).json({ message: "Quiz not found or not available for your class." });
+    const exists = await QuizAttempt.findOne({ quizId: quiz._id, studentId: req.user._id });
+    if (exists) return res.status(409).json({ message: "You have already submitted this quiz." });
+    const answers = Array.isArray(req.body.answers) ? req.body.answers : [];
+    let score = 0;
+    quiz.questions.forEach((q, idx) => {
+      if (Number(answers[idx]) === Number(q.correctOptionIndex)) {
+        score += Number(q.marks || 1);
+      }
+    });
+    const totalMarks = quiz.totalMarks || quiz.questions.length;
+    const percentage = totalMarks ? Math.round((score / totalMarks) * 100) : 0;
+    const attempt = await QuizAttempt.create({
+      quizId: quiz._id,
+      studentId: req.user._id,
+      answers,
+      score,
+      totalMarks,
+      percentage,
+      grade: gradeFor(percentage),
+    });
+    return res.status(201).json(attempt);
+  }),
+);
+
+router.get(
+  "/quizzes/:id/results",
+  auth,
+  asyncHandler(async (req, res) => {
+    const role = roleOf(req);
+    const quiz = await Quiz.findById(req.params.id).lean();
+    if (!quiz) return res.status(404).json({ message: "Quiz not found." });
+    const filter = { quizId: quiz._id };
+    if (role === "student") filter.studentId = req.user._id;
+    else if (role === "parent") filter.studentId = { $in: childIds(req.user) };
+    const attempts = await QuizAttempt.find(filter)
+      .populate("studentId", "name rollNo className section")
+      .sort({ score: -1, submittedAt: 1 })
+      .lean();
+    const avg = attempts.length
+      ? Math.round(attempts.reduce((s, a) => s + a.percentage, 0) / attempts.length)
+      : 0;
+    return res.json({ quizTitle: quiz.title, totalMarks: quiz.totalMarks, averagePct: avg, topper: attempts[0] || null, attempts });
+  }),
+);
+
+router.get(
+  "/quizzes/:id/results/csv",
+  auth,
+  allow("admin", "teacher"),
+  asyncHandler(async (req, res) => {
+    const quiz = await Quiz.findById(req.params.id).lean();
+    if (!quiz) return res.status(404).json({ message: "Quiz not found." });
+    const attempts = await QuizAttempt.find({ quizId: quiz._id })
+      .populate("studentId", "name rollNo className section")
+      .sort({ score: -1 })
+      .lean();
+    const rows = attempts.map(a => ({
+      student: a.studentId?.name || "",
+      rollNo: a.studentId?.rollNo || "",
+      className: a.studentId?.className || "",
+      score: a.score,
+      totalMarks: a.totalMarks,
+      percentage: `${a.percentage}%`,
+      grade: a.grade,
+      submittedAt: new Date(a.submittedAt).toLocaleString(),
+    }));
+    const csv = toCsv(rows, ["student", "rollNo", "className", "score", "totalMarks", "percentage", "grade", "submittedAt"]);
+    res.setHeader("Content-Type", "text/csv");
+    res.setHeader("Content-Disposition", `attachment; filename="quiz-results-${quiz._id}.csv"`);
+    return res.send(csv);
   }),
 );
 

@@ -16,6 +16,7 @@ const TransportPage = lazy(() => import("./components/TransportPage"));
 const PtmGrievancePage = lazy(() => import("./components/PtmGrievancePage"));
 const ExamsPage = lazy(() => import("./components/ExamsPage"));
 const LibraryPage = lazy(() => import("./components/LibraryPage"));
+const QuizzesPage = lazy(() => import("./components/QuizzesPage"));
 const AdminToolsPage = lazy(() => import("./components/AdminToolsPage"));
 import { TableFilterBar, PaginationFooter, WeeklyTimetableGrid, classRank, naturalCompare } from "./components/TableFilterBar";
 import {
@@ -43,6 +44,7 @@ const navByRole = {
     ["Transport", "transport"],
     ["PTM & Feedback", "ptm"],
     ["Exams & Admit", "exams"],
+    ["Weekly Quizzes", "quizzes"],
     ["Library", "library"],
     ["Admin Tools", "admintools"],
     ["Live chat", "chat"],
@@ -58,6 +60,7 @@ const navByRole = {
     ["Timetable", "timetable"],
     ["ID Cards", "idcards"],
     ["Exams & Admit", "exams"],
+    ["Weekly Quizzes", "quizzes"],
     ["Library", "library"],
     ["PTM & Feedback", "ptm"],
     ["Live chat", "chat"],
@@ -74,6 +77,7 @@ const navByRole = {
     ["ID Cards", "idcards"],
     ["Transport", "transport"],
     ["Exams & Admit", "exams"],
+    ["Weekly Quizzes", "quizzes"],
     ["Library", "library"],
     ["PTM & Feedback", "ptm"],
     ["Live chat", "chat"],
@@ -89,8 +93,15 @@ const navByRole = {
     ["ID Cards", "idcards"],
     ["Transport", "transport"],
     ["Exams & Admit", "exams"],
+    ["Weekly Quizzes", "quizzes"],
     ["Library", "library"],
     ["PTM & Feedback", "ptm"],
+    ["Announcements", "announcements"],
+    ["Profile", "profile"],
+  ],
+  librarian: [
+    ["Library", "library"],
+    ["Live chat", "chat"],
     ["Announcements", "announcements"],
     ["Profile", "profile"],
   ],
@@ -112,6 +123,7 @@ const icons = {
   Transport: Bus,
   "PTM & Feedback": MessageCircle,
   "Exams & Admit": FileText,
+  "Weekly Quizzes": ClipboardCheck,
   Library: Library,
   "Admin Tools": Settings,
   "Live chat": MessageCircle,
@@ -181,6 +193,20 @@ const portals = {
     register: false,
     forgot: true,
     badge: "FAMILY ACCESS",
+    backLabel: "Back to portals",
+    backFallback: "/login",
+  },
+  librarian: {
+    icon: Library,
+    image: "/images/portal-teacher.png",
+    imageAlt: "Librarian workspace illustration",
+    title: "Librarian Desk — Catalog, Issue, Renew & Fine Management",
+    subtitle: "Manage Sunrise Academy's book inventory, active issues, renewals, damage charges, and overdue fines.",
+    eyebrow: "LIBRARY WORKSPACE",
+    endpoint: "/auth/login/librarian",
+    register: false,
+    forgot: false,
+    badge: "LIBRARIAN ACCESS",
     backLabel: "Back to portals",
     backFallback: "/login",
   },
@@ -317,6 +343,7 @@ function App() {
           <Route path="/student/login" element={user ? <Navigate to="/dashboard" replace /> : <AuthPage portal="student" onLogin={login} />} />
           <Route path="/student/register" element={user ? <Navigate to="/dashboard" replace /> : <AuthPage portal="student" initialMode="register" onLogin={login} />} />
           <Route path="/parent/login" element={user ? <Navigate to="/dashboard" replace /> : <AuthPage portal="parent" onLogin={login} />} />
+          <Route path="/librarian/login" element={user ? <Navigate to="/dashboard" replace /> : <AuthPage portal="librarian" onLogin={login} />} />
           <Route path="/notices" element={<NoticeBoardPage BrandLogo={BrandLogo} />} />
           <Route path="/notices/:id" element={<NoticeBoardPage BrandLogo={BrandLogo} />} />
           <Route path="/faculty" element={<FacultyPage BrandLogo={BrandLogo} />} />
@@ -1217,8 +1244,12 @@ function Workspace({ user, scope, onLogout, setUser }) {
         <div className="page-scroll">
           <AnimatePresence mode="wait">
             <motion.div key={current} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -5 }} transition={{ duration: 0.2 }}>
-              {current === "dashboard" ? (
+              {current === "dashboard" && user.role === "librarian" ? (
+                <LibraryPage user={user} />
+              ) : current === "dashboard" ? (
                 <Dashboard user={user} setPage={goToLabel} goToKey={goToKey} />
+              ) : current === "quizzes" ? (
+                <QuizzesPage user={user} />
               ) : current === "letterhead" ? (
                 <LetterheadPage user={user} />
               ) : current === "idcards" ? (
