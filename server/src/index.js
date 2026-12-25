@@ -142,6 +142,7 @@ const safeUser = u => ({
   parentOf: u.parentOf || [],
   subjects: u.subjects || [],
   assignedClasses: u.assignedClasses || [],
+  classTeacherOf: u.classTeacherOf || "",
 });
 const safeAdmin = a => ({
   id: a._id,
@@ -1205,6 +1206,17 @@ app.patch(
 );
 
 app.get(
+  "/api/faculty/public",
+  asyncHandler(async (_, res) => {
+    const teachers = await User.find({ role: "teacher", isDeleted: { $ne: true } })
+      .select("name designation department qualification experienceYears subjects assignedClasses classTeacherOf bio")
+      .sort({ department: 1, name: 1 })
+      .lean();
+    return res.json(teachers);
+  }),
+);
+
+app.get(
   "/api/fees",
   auth,
   asyncHandler(async (req, res) => {
@@ -1218,9 +1230,9 @@ app.get(
       filter.student = req.query.student;
     }
     const fees = await Fee.find(filter)
-      .populate("student", "name className email")
+      .populate("student", "name className section rollNo admissionNo email")
       .sort({ createdAt: -1 })
-      .limit(500)
+      .limit(1000)
       .lean();
     return res.json(fees);
   }),
@@ -1241,13 +1253,30 @@ app.post(
     }
     const studentDoc = await User.findOne({ _id: req.body.student, role: "student" });
     if (!studentDoc) return res.status(400).json({ message: "Student not found." });
+    const status = req.body.status || "due";
+    const amount = Number(req.body.amount);
+    const hasPayment = status === "paid" || status === "partial";
+    const paidAmount =
+      status === "paid"
+        ? amount
+        : status === "partial"
+          ? Math.min(amount, Math.max(0, Number(req.body.paidAmount) || Math.round(amount / 2)))
+          : 0;
+    const feeCount = hasPayment ? await Fee.countDocuments({ receiptNo: { $exists: true, $ne: "" } }) : 0;
+    const receiptNo =
+      req.body.receiptNo ||
+      (hasPayment ? `SA/RCP/2026-27/${String(feeCount + 1).padStart(4, "0")}` : "");
     const fee = await Fee.create({
       student: req.body.student,
       title: req.body.title,
-      amount: Number(req.body.amount),
+      amount,
       dueDate: req.body.dueDate,
-      status: req.body.status || "due",
-      receiptNo: req.body.receiptNo,
+      status,
+      receiptNo,
+      paidAmount,
+      paidAt: hasPayment ? new Date() : null,
+      paymentMode: hasPayment ? req.body.paymentMode || "Online / UPI" : "",
+      transactionRef: hasPayment ? req.body.transactionRef || `TXN-${Date.now().toString().slice(-8)}` : "",
       recordedBy: req.user._id,
     });
     await audit(req, "created", "fee", `${fee.title} · ₹${fee.amount}`);
@@ -1269,12 +1298,33 @@ app.patch(
     if (!["due", "pending", "overdue", "paid", "partial"].includes(req.body.status)) {
       return res.status(400).json({ message: "Invalid fee status." });
     }
+    const existing = await Fee.findById(req.params.id);
+    if (!existing) return res.status(404).json({ message: "Fee record not found." });
+    const nextStatus = req.body.status;
+    const hasPayment = nextStatus === "paid" || nextStatus === "partial";
+    let receiptNo = req.body.receiptNo || existing.receiptNo || "";
+    if (hasPayment && !receiptNo) {
+      const feeCount = await Fee.countDocuments({ receiptNo: { $exists: true, $ne: "" } });
+      receiptNo = `SA/RCP/2026-27/${String(feeCount + 1).padStart(4, "0")}`;
+    }
+    const paidAmount =
+      nextStatus === "paid"
+        ? existing.amount
+        : nextStatus === "partial"
+          ? Math.min(existing.amount, Math.max(0, Number(req.body.paidAmount) || existing.paidAmount || Math.round(existing.amount / 2)))
+          : 0;
     const fee = await Fee.findByIdAndUpdate(
       req.params.id,
-      { status: req.body.status, receiptNo: req.body.receiptNo },
+      {
+        status: nextStatus,
+        receiptNo,
+        paidAmount,
+        paidAt: hasPayment ? existing.paidAt || new Date() : null,
+        paymentMode: hasPayment ? req.body.paymentMode || existing.paymentMode || "Online / UPI" : "",
+        transactionRef: hasPayment ? req.body.transactionRef || existing.transactionRef || `TXN-${Date.now().toString().slice(-8)}` : "",
+      },
       { new: true, runValidators: true },
-    ).populate("student", "name className email");
-    if (!fee) return res.status(404).json({ message: "Fee record not found." });
+    ).populate("student", "name className section rollNo admissionNo email");
     await audit(req, "updated", "fee", `${fee.title}: ${fee.status}`);
     const studentId = String(fee.student?._id || fee.student);
     emitChanged({ type: "fees", student: studentId }, { student: studentId });

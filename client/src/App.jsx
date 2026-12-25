@@ -7,6 +7,7 @@ import LetterheadTemplate from "./components/LetterheadTemplate";
 import { ErrorBoundary, ForbiddenPage, NotFoundPage } from "./components/ErrorBoundary";
 const LetterheadPage = lazy(() => import("./components/LetterheadPage"));
 const NoticeBoardPage = lazy(() => import("./components/NoticeBoardPage"));
+const FacultyPage = lazy(() => import("./components/FacultyPage"));
 const IdCardPage = lazy(() => import("./components/IdCardPage"));
 const VerifyIdPage = lazy(() => import("./components/IdCardPage").then(m => ({ default: m.VerifyIdPage })));
 const TransportPage = lazy(() => import("./components/TransportPage"));
@@ -316,6 +317,7 @@ function App() {
           <Route path="/parent/login" element={user ? <Navigate to="/dashboard" replace /> : <AuthPage portal="parent" onLogin={login} />} />
           <Route path="/notices" element={<NoticeBoardPage BrandLogo={BrandLogo} />} />
           <Route path="/notices/:id" element={<NoticeBoardPage BrandLogo={BrandLogo} />} />
+          <Route path="/faculty" element={<FacultyPage BrandLogo={BrandLogo} />} />
           <Route path="/verify-id/:cardCode" element={<VerifyIdPage BrandLogo={BrandLogo} />} />
           <Route path="/admission" element={<AdmissionPage />} />
           <Route path="/403" element={<ForbiddenPage />} />
@@ -387,7 +389,7 @@ function SchoolHomePage() {
           <a href="#about">About</a>
           <a href="#facilities">Facilities</a>
           <a href="#academics">Academics</a>
-          <a href="#faculty">Faculty</a>
+          <Link to="/faculty">Faculty</Link>
           <Link to="/notices">Notices</Link>
           <a href="#contact">Contact</a>
         </nav>
@@ -1522,6 +1524,7 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
   const [statusTab, setStatusTab] = useState("all");
   const [examFilter, setExamFilter] = useState("All");
   const [subjectFilter, setSubjectFilter] = useState("All");
+  const [wingFilter, setWingFilter] = useState("All");
   const [dateFilter, setDateFilter] = useState("");
   const [visibleCount, setVisibleCount] = useState(20);
   const [ttMode, setTtMode] = useState("class");
@@ -1681,17 +1684,33 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
 
   const openReceipt = fee => {
     const student = typeof fee.student === "object" && fee.student ? fee.student : {};
-    const receiptNo = fee.receiptNo || `SS-${String(getId(fee)).slice(-8)}`;
+    const receiptNo = fee.receiptNo || `SA/RCP/2026-27/${String(getId(fee)).slice(-4).toUpperCase()}`;
+    const total = Number(fee.amount || 0);
+    const paid = fee.status === "paid" ? total : Number(fee.paidAmount || 0);
+    const balance = Math.max(0, total - paid);
+    const paidDate = fee.paidAt ? new Date(fee.paidAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
     onPreview({
-      title: "Fee Receipt",
+      refNo: receiptNo,
+      title: fee.status === "partial" ? "Partial Fee Receipt" : "Official Fee Receipt",
       meta: [
-        ["Receipt no.", receiptNo],
-        ["Student", student.name || "Student"],
-        ["Class", student.className || "—"],
+        ["Receipt No.", receiptNo],
+        ["Date Paid", paidDate],
+        ["Student Name", student.name || "Student"],
+        ["Class / Section", student.className ? `Class ${student.className}-${student.section || "A"}` : "—"],
+        ["Roll No.", student.rollNo || "—"],
+        ["Admission No.", student.admissionNo || "—"],
+        ["Payment Mode", fee.paymentMode || "Online / UPI"],
+        ["Transaction Ref", fee.transactionRef || "—"],
       ],
-      headers: ["Fee", "Status", "Due date", "Amount"],
-      rows: [[fee.title, fee.status, fee.dueDate || "—", `₹${Number(fee.amount).toLocaleString("en-IN")}`]],
-      total: `Total amount: ₹${Number(fee.amount).toLocaleString("en-IN")}`,
+      headers: ["Fee Particulars", "Status", "Total Fee", "Amount Paid", "Balance"],
+      rows: [[
+        fee.title,
+        fee.status.toUpperCase(),
+        `₹${total.toLocaleString("en-IN")}`,
+        `₹${paid.toLocaleString("en-IN")}`,
+        `₹${balance.toLocaleString("en-IN")}`,
+      ]],
+      total: `Amount Paid: ₹${paid.toLocaleString("en-IN")}${balance > 0 ? ` · Remaining Balance: ₹${balance.toLocaleString("en-IN")}` : " (Paid in Full)"}`,
     });
   };
 
@@ -1783,9 +1802,15 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
     .filter(item => {
       if (combinedSearch && !JSON.stringify(item).toLowerCase().includes(combinedSearch)) return false;
       if (classFilter !== "All" && ["people", "attendance", "marks", "notes", "fees", "admissions"].includes(page)) {
-        if (String(itemClassOf(item)) !== String(classFilter)) return false;
+        if (page === "people" && item.role === "teacher") {
+          const teachesClass = (item.assignedClasses || []).some(a => String(a.className) === String(classFilter)) || String(item.className) === String(classFilter);
+          if (!teachesClass) return false;
+        } else if (String(itemClassOf(item)) !== String(classFilter)) {
+          return false;
+        }
       }
       if (page === "people" && roleTab !== "all" && item.role !== roleTab) return false;
+      if (page === "people" && wingFilter !== "All" && item.role === "teacher" && item.department !== wingFilter) return false;
       if (page === "attendance" && dateFilter && item.date !== dateFilter) return false;
       if (page === "marks" && examFilter !== "All" && item.exam !== examFilter) return false;
       if (["marks", "notes"].includes(page) && subjectFilter !== "All" && item.subject !== subjectFilter) return false;
@@ -1946,10 +1971,20 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
           onSearch={setLocalSearch}
           searchPlaceholder="Search by name, email or class…"
           classFilter={classFilter}
-          onClassChange={setClassFilter}
+          onClassChange={v => { setClassFilter(v); setVisibleCount(20); }}
           tabs={[["all", "All"], ["student", "Students"], ["teacher", "Teachers"], ["parent", "Parents"]]}
           activeTab={roleTab}
           onTabChange={v => { setRoleTab(v); setVisibleCount(20); }}
+          extra={
+            roleTab === "teacher" ? (
+              <select value={wingFilter} onChange={e => setWingFilter(e.target.value)} aria-label="Filter by wing">
+                <option value="All">All Wings</option>
+                {["Pre-Primary", "Primary", "Middle School", "Secondary", "Senior Secondary"].map(w => (
+                  <option key={w} value={w}>{w}</option>
+                ))}
+              </select>
+            ) : null
+          }
         />
         {assignTeacher && canManage && (
           <form className="panel form-panel" onSubmit={saveTeacherAssign}>
@@ -2486,8 +2521,8 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
                             ) : (
                               <span className={`status-pill ${item.status === "paid" ? "paid" : "pending"}`}>{item.status}</span>
                             )}
-                            {item.status === "paid" && (
-                              <button type="button" className="row-action" onClick={() => openReceipt(item)}><FileText size={12} /> Receipt</button>
+                            {["paid", "partial"].includes(item.status) && (
+                              <button type="button" className="row-action" onClick={() => openReceipt(item)}><FileText size={12} /> View / Download Receipt</button>
                             )}
                           </div>
                         </td>

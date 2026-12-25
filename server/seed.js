@@ -166,6 +166,7 @@ async function seed() {
     academicYear: "2026-27",
     status: "active",
     subjects: t.subjects,
+    classTeacherOf: t.classes[0],
     assignedClasses: t.classes.map((cls, ci) => ({
       className: cls,
       subject: t.subjects[ci % t.subjects.length],
@@ -408,16 +409,24 @@ async function seed() {
     };
   });
 
-  const fees = students.filter((_, i) => i % 3 === 0).map((student, i) => {
-    const status = ["paid", "paid", "due", "partial", "overdue"][i % 5];
+  const PAYMENT_MODES = ["UPI / Online", "Net Banking", "Card", "Cash"];
+  const fees = students.map((student, i) => {
+    const status = ["paid", "paid", "partial", "due", "overdue"][i % 5];
+    const amount = [8500, 3200, 3600][i % 3];
+    const hasPayment = status === "paid" || status === "partial";
+    const paidAmount = status === "paid" ? amount : status === "partial" ? Math.round(amount / 2) : 0;
     return {
       _id: new ObjectId(),
       student: student._id,
       title: ["Term 1 Tuition Fee", "Annual Lab & Library Fee", "Transport Fee (Q1)"][i % 3],
-      amount: [8500, 3200, 3600][i % 3],
+      amount,
       dueDate: new Date(Date.now() + (i % 2 === 0 ? 14 : -5) * 86400000).toISOString().slice(0, 10),
       status,
-      receiptNo: status === "paid" ? `SA-RCP-26-${String(i + 1).padStart(4, "0")}` : "",
+      receiptNo: hasPayment ? `SA/RCP/2026-27/${String(i + 1).padStart(4, "0")}` : "",
+      paidAmount,
+      paidAt: hasPayment ? new Date(Date.now() - (i % 20) * 86400000) : null,
+      paymentMode: hasPayment ? PAYMENT_MODES[i % PAYMENT_MODES.length] : "",
+      transactionRef: hasPayment ? `TXN26${String(100000 + i).padStart(6, "0")}` : "",
       recordedBy: admin._id,
       isDeleted: false,
     };
