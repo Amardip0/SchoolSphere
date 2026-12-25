@@ -38,17 +38,31 @@ const userSchema = new Schema(
     phone: String,
     className: String,
     section: String,
+    rollNo: String,
     admissionNo: String,
+    bloodGroup: String,
+    address: String,
+    photoUrl: String,
+    cardCode: { type: String, unique: true, sparse: true, trim: true },
+    academicYear: { type: String, default: "2026-27" },
+    status: { type: String, enum: ["active", "inactive", "alumni"], default: "active" },
+    busRouteId: { type: Schema.Types.ObjectId, ref: "BusRoute", default: null },
+    busStop: { type: String, default: "" },
+    admitCardOverride: { type: Boolean, default: false },
     emailVerified: { type: Boolean, default: false },
     emailOtpHash: String,
     emailOtpExpires: Date,
     resetOtpHash: String,
     resetOtpExpires: Date,
     parentOf: [{ type: Schema.Types.ObjectId, ref: "User" }],
+    isDeleted: { type: Boolean, default: false },
+    deletedAt: { type: Date, default: null },
+    deletedBy: { type: Schema.Types.ObjectId, default: null },
   },
   { timestamps: true, collection: "users" },
 );
 userSchema.index({ role: 1, className: 1 });
+userSchema.index({ isDeleted: 1, role: 1, createdAt: -1 });
 
 const recordSchema = fields => new Schema(fields, { timestamps: true });
 
@@ -71,6 +85,7 @@ export const Attendance = model(
   }),
 );
 Attendance.schema.index({ student: 1, date: 1 }, { unique: true });
+Attendance.schema.index({ className: 1, date: -1 });
 
 export const Mark = model(
   "Mark",
@@ -84,6 +99,7 @@ export const Mark = model(
     enteredBy: { type: Schema.Types.ObjectId, ref: "User" },
   }),
 );
+Mark.schema.index({ student: 1, published: 1, createdAt: -1 });
 
 export const Note = model(
   "Note",
@@ -153,21 +169,77 @@ export const Fee = model(
     },
     receiptNo: String,
     recordedBy: { type: Schema.Types.ObjectId, ref: "User" },
+    isDeleted: { type: Boolean, default: false },
+    deletedAt: { type: Date, default: null },
+    deletedBy: { type: Schema.Types.ObjectId, default: null },
   }),
 );
+Fee.schema.index({ student: 1, isDeleted: 1, status: 1 });
+Fee.schema.index({ isDeleted: 1, createdAt: -1 });
 
 export const Announcement = model(
   "Announcement",
   recordSchema({
-    title: { type: String, required: true },
+    refNo: { type: String, trim: true },
+    title: { type: String, required: true, trim: true },
+    summary: { type: String, trim: true, default: "" },
     message: { type: String, required: true },
+    category: {
+      type: String,
+      enum: ["General", "Academic", "Exam", "Holiday", "Fee Notice", "Event", "Admission"],
+      default: "General",
+    },
+    academicYear: { type: String, default: "2026-27" },
+    className: { type: String, default: "All Classes" },
     audience: {
       type: String,
       enum: ["all", "admin", "teacher", "student", "parent"],
       default: "all",
     },
+    isPublic: { type: Boolean, default: false },
+    pinned: { type: Boolean, default: false },
+    published: { type: Boolean, default: true },
+    publishedAt: { type: Date, default: Date.now },
+    attachmentUrl: { type: String, default: "" },
+    attachmentName: { type: String, default: "" },
     createdBy: { type: Schema.Types.ObjectId, ref: "User" },
+    isDeleted: { type: Boolean, default: false },
+    deletedAt: { type: Date, default: null },
+    deletedBy: { type: Schema.Types.ObjectId, default: null },
   }),
+);
+Fee.schema.index({ student: 1, isDeleted: 1, status: 1 });
+Fee.schema.index({ isDeleted: 1, createdAt: -1 });
+
+export const LetterRecord = model(
+  "LetterRecord",
+  new Schema(
+    {
+      refNo: { type: String, required: true, unique: true, trim: true },
+      date: { type: String, required: true },
+      type: {
+        type: String,
+        enum: [
+          "General Notice",
+          "Official Circular",
+          "Bonafide",
+          "Warning/Memo",
+          "Invitation",
+          "TC Certificate",
+          "Custom Letter",
+        ],
+        default: "Official Circular",
+      },
+      recipient: { type: String, default: "To Whom It May Concern" },
+      subject: { type: String, required: true, trim: true },
+      body: { type: String, required: true },
+      signatoryName: { type: String, default: "Dr. Meera Patel" },
+      signatoryTitle: { type: String, default: "Principal, Sunrise Academy" },
+      academicYear: { type: String, default: "2026-27" },
+      createdBy: { type: Schema.Types.ObjectId },
+    },
+    { timestamps: true, collection: "letterrecords" },
+  ),
 );
 
 export const ChatMessage = model(
@@ -201,4 +273,165 @@ export const Notification = model(
     message: { type: String, required: true },
     read: { type: Boolean, default: false },
   }),
+);
+Notification.schema.index({ user: 1, read: 1, createdAt: -1 });
+Announcement.schema.index({ isPublic: 1, published: 1, isDeleted: 1, pinned: -1, createdAt: -1 });
+Activity.schema.index({ createdAt: -1 });
+BookIssue.schema.index({ studentId: 1, status: 1 });
+LibraryBook.schema.index({ isDeleted: 1, title: 1 });
+BusRoute.schema.index({ isDeleted: 1, routeNumber: 1 });
+
+export const BusRoute = model(
+  "BusRoute",
+  new Schema(
+    {
+      routeNumber: { type: String, required: true, trim: true },
+      busNumber: { type: String, required: true, trim: true },
+      driverName: { type: String, required: true, trim: true },
+      driverPhone: { type: String, required: true, trim: true },
+      attendantName: { type: String, default: "" },
+      stops: [
+        {
+          stopName: { type: String, required: true, trim: true },
+          pickupTime: { type: String, default: "" },
+          dropTime: { type: String, default: "" },
+        },
+      ],
+      monthlyFee: { type: Number, default: 0, min: 0 },
+      status: { type: String, enum: ["active", "inactive"], default: "active" },
+      isDeleted: { type: Boolean, default: false },
+      deletedAt: { type: Date, default: null },
+      deletedBy: { type: Schema.Types.ObjectId, default: null },
+    },
+    { timestamps: true, collection: "busroutes" },
+  ),
+);
+
+export const PTM = model(
+  "PTM",
+  new Schema(
+    {
+      title: { type: String, required: true, trim: true },
+      className: { type: String, required: true, trim: true },
+      date: { type: String, required: true },
+      startTime: { type: String, required: true },
+      endTime: { type: String, required: true },
+      roomOrLink: { type: String, default: "School Auditorium" },
+      agenda: { type: String, default: "" },
+      createdBy: { type: Schema.Types.ObjectId },
+    },
+    { timestamps: true, collection: "ptms" },
+  ),
+);
+
+export const Grievance = model(
+  "Grievance",
+  new Schema(
+    {
+      submittedBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
+      submitterName: { type: String, default: "" },
+      submitterRole: { type: String, default: "" },
+      category: {
+        type: String,
+        enum: ["Academic", "Fee", "Transport", "Facility", "Teacher", "Other"],
+        default: "Other",
+      },
+      subject: { type: String, required: true, trim: true },
+      description: { type: String, required: true },
+      status: {
+        type: String,
+        enum: ["Open", "In Progress", "Resolved"],
+        default: "Open",
+      },
+      remarks: { type: String, default: "" },
+      handledBy: { type: Schema.Types.ObjectId, default: null },
+    },
+    { timestamps: true, collection: "grievances" },
+  ),
+);
+
+export const ExamSchedule = model(
+  "ExamSchedule",
+  new Schema(
+    {
+      examName: { type: String, required: true, trim: true },
+      className: { type: String, required: true, trim: true },
+      academicYear: { type: String, default: "2026-27" },
+      subject: { type: String, required: true, trim: true },
+      date: { type: String, required: true },
+      startTime: { type: String, required: true },
+      endTime: { type: String, required: true },
+      room: { type: String, default: "Hall A" },
+      seatPrefix: { type: String, default: "S" },
+      createdBy: { type: Schema.Types.ObjectId },
+    },
+    { timestamps: true, collection: "examschedules" },
+  ),
+);
+
+export const LibraryBook = model(
+  "LibraryBook",
+  new Schema(
+    {
+      title: { type: String, required: true, trim: true },
+      author: { type: String, required: true, trim: true },
+      isbn: { type: String, default: "", trim: true },
+      category: { type: String, default: "General", trim: true },
+      totalCopies: { type: Number, required: true, min: 1, default: 1 },
+      availableCopies: { type: Number, required: true, min: 0, default: 1 },
+      isDeleted: { type: Boolean, default: false },
+      deletedAt: { type: Date, default: null },
+      deletedBy: { type: Schema.Types.ObjectId, default: null },
+    },
+    { timestamps: true, collection: "librarybooks" },
+  ),
+);
+
+export const BookIssue = model(
+  "BookIssue",
+  new Schema(
+    {
+      bookId: { type: Schema.Types.ObjectId, ref: "LibraryBook", required: true },
+      studentId: { type: Schema.Types.ObjectId, ref: "User", required: true },
+      issueDate: { type: String, required: true },
+      dueDate: { type: String, required: true },
+      returnDate: { type: String, default: null },
+      status: { type: String, enum: ["issued", "returned", "overdue"], default: "issued" },
+      lateFine: { type: Number, default: 0, min: 0 },
+      issuedBy: { type: Schema.Types.ObjectId },
+    },
+    { timestamps: true, collection: "bookissues" },
+  ),
+);
+
+export const NotificationLog = model(
+  "NotificationLog",
+  new Schema(
+    {
+      channel: { type: String, enum: ["in-app", "email", "sms", "whatsapp"], required: true },
+      recipient: { type: String, required: true },
+      message: { type: String, required: true },
+      status: { type: String, enum: ["sent", "mocked", "failed", "skipped"], default: "mocked" },
+      event: { type: String, default: "general" },
+      meta: { type: Schema.Types.Mixed, default: {} },
+    },
+    { timestamps: true, collection: "notificationlogs" },
+  ),
+);
+
+export const PromotionHistory = model(
+  "PromotionHistory",
+  new Schema(
+    {
+      sourceYear: { type: String, required: true },
+      targetYear: { type: String, required: true },
+      fromClass: { type: String, required: true },
+      toClass: { type: String, required: true },
+      promotedCount: { type: Number, default: 0 },
+      heldBackCount: { type: Number, default: 0 },
+      studentIds: [{ type: Schema.Types.ObjectId, ref: "User" }],
+      promotedBy: { type: Schema.Types.ObjectId },
+    },
+    { timestamps: true, collection: "promotionhistories" },
+  ),
 );

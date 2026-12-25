@@ -206,3 +206,125 @@ button.top-profile:hover{background:#f6f7fb}
   .site-cta{padding:48px 16px}
 }
 
+/* ---- Home Page Public Notices Preview ---- */
+.home-notices-list{display:flex;flex-direction:column;gap:10px;max-width:860px;margin:0 auto}
+.home-notice-row{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid #e7eaf2;border-radius:13px;padding:14px 18px;color:#1f2937;transition:border-color .15s,transform .15s,box-shadow .15s}
+.home-notice-row:hover{border-color:#c7c0f8;transform:translateY(-2px);box-shadow:0 10px 24px rgba(17,24,39,.06)}
+.hnr-main{flex:1;min-width:0}
+.hnr-main b{display:block;font-size:13px;color:#1e293b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hnr-main small{display:block;font-size:10px;color:#64748b;margin-top:3px}
+
+/* ---- Official A4 Letterhead Template ---- */
+.letterhead-sheet{position:relative;background:#fff;color:#111827;width:100%;max-width:794px;min-height:1050px;margin:0 auto;padding:42px 46px 36px;border:1px solid #dfe4ee;border-radius:10px;box-shadow:0 14px 36px rgba(15,23,42,.08);display:flex;flex-direction:column;overflow:hidden;font-family:'DM Sans',Arial,sans-serif}
+.lh-watermark{position:absolute;top:50%;left:50%;width:320px;height:320px;transform:translate(-50%,-50%);opacity:.045;pointer-events:none;user-select:none}
+.lh-header,.lh-divider,.lh-meta-bar,.lh-content,.lh-footer{position:relative;z-index:1}
+.lh-brand-row{display:flex;align-items:center;justify-content:center;gap:16px;text-align:center}
+.lh-logo{width:64px;height:64px;flex-shrink:0}
+.lh-brand-text h1{font:800 28px/1.1 Manrope,sans-serif;letter-spacing:-.8px;color:#1e1b4b;margin:0}
+.lh-tagline{font-size:11px;font-weight:700;color:#6958d9;letter-spacing:.4px;margin:4px 0 2px}
+.lh-affiliation{font-size:10px;color:#64748b;margin:0}
+.lh-contact-top{display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:10px;font-size:10px;color:#475569;text-align:center}
+.lh-divider{height:3px;border-radius:2px;background:linear-gradient(90deg,#1e1b4b,#6958d9,#059669);margin:16px 0 14px}
+.lh-meta-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:11px;color:#334155;padding-bottom:14px;border-bottom:1px solid #e2e8f0;margin-bottom:22px}
+.lh-doc-pill{font-size:9px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase;color:#4338ca;background:#eef2ff;border:1px solid #c7d2fe;padding:4px 10px;border-radius:999px}
+.lh-content{flex:1;display:flex;flex-direction:column;gap:14px}
+.lh-recipient{font-size:12px;color:#1e293b;line-height:1.5}
+.lh-recipient strong{display:block;margin-bottom:2px}
+.lh-subject{font-size:13px;color:#0f172a;background:#f8fafc;border-left:3px solid #6958d9;padding:8px 12px;border-radius:4px}
+.lh-body{font-size:13px;line-height:1.82;color:#1f2937;white-space:pre-line}
+.lh-body p{margin:0 0 12px}
+.lh-inline-meta{margin-bottom:6px}
+.lh-table-wrap{max-height:none;overflow:visible}
+.lh-table{width:100%;border-collapse:collapse}
+.lh-table th,.lh-table td{border:1px solid #cbd5e1;padding:9px 11px;font-size:11px;text-align:left}
+.lh-table th{background:#f1f5f9;color:#0f172a;font-weight:800}
+.lh-footer{margin-top:42px;padding-top:14px}
+.lh-sign-row{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:22px}
+.lh-stamp-box{width:145px;height:68px;border:1px dashed #cbd5e1;border-radius:8px;display:grid;place-items:center;font-size:9px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.6px}
+.lh-sign-block{text-align:right;min-width:190px}
+.lh-sign-space{height:44px;border-bottom:1px solid #334155;margin-bottom:6px}
+.lh-sign-block strong{display:block;font-size:12px;color:#0f172a}
+.lh-sign-block span{display:block;font-size:10px;color:#64748b}
+.lh-footer-strip{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #e2e8f0;padding-top:9px;font-size:9px;color:#64748b}
+
+/* ---- Letterhead Builder Layout ---- */
+.lh-builder-grid{display:grid;grid-template-columns:minmax(320px,.9fr) minmax(0,1.1fr);gap:20px;align-items:start}
+.lh-form-panel{padding:20px}
+.lh-form-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.lh-preview-wrap{min-width:0}
+.lh-preview-label{display:flex;align-items:center;gap:6px;font-size:9px;font-weight:800;letter-spacing:1.3px;color:#64748b;margin-bottom:10px}
+.print-modal-lh{max-width:860px;width:100%}
+
+/* ---- Public General Notice Board (/notices) ---- */
+.notices-hero{background:linear-gradient(155deg,#0f172a 0%,#1e1b4b 60%,#111a2d 100%);color:#fff;padding:52px 24px 58px}
+.notices-hero h1{font:800 clamp(30px,4vw,44px)/1.12 Manrope,sans-serif;letter-spacing:-1.5px;margin:10px 0 12px}
+.notices-hero p{font-size:13px;line-height:1.7;color:#cbd5e1;max-width:600px;margin:0}
+.notices-main{padding:30px 24px 40px}
+.notices-filter-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:14px 16px;margin-bottom:22px}
+.notices-search-wrap{flex:1;min-width:220px;display:flex;align-items:center;gap:8px;border:1px solid #e2e8f0;border-radius:9px;padding:0 11px;background:#f8fafc;color:#64748b}
+.notices-search-wrap input{border:0;outline:0;background:transparent;padding:10px 0;width:100%;font-size:12px;color:#1e293b}
+.notices-select-group{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.notices-select-group select{border:1px solid #e2e8f0;background:#fff;color:#334155;border-radius:9px;padding:9px 10px;font-size:11px;font-weight:700;outline:0}
+.notices-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.notice-board-card{background:#fff;border:1px solid #e7eaf2;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:11px;transition:border-color .15s,box-shadow .15s,transform .15s}
+.notice-board-card:hover{border-color:#c7c0f8;box-shadow:0 14px 30px rgba(17,24,39,.07);transform:translateY(-2px)}
+.notice-board-card.pinned{border-left:4px solid #6958d9;background:#fcfbff}
+.nbc-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.nbc-badges{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.nbc-cat{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.7px;background:#eef2ff;color:#4338ca;padding:4px 8px;border-radius:6px}
+.nbc-aud{font-size:9px;font-weight:700;background:#f1f5f9;color:#475569;padding:4px 8px;border-radius:6px;text-transform:capitalize}
+.nbc-pin{display:inline-flex;align-items:center;gap:3px;font-size:9px;font-weight:800;background:#fef3c7;color:#b45309;padding:4px 8px;border-radius:6px}
+.nbc-new{font-size:9px;font-weight:800;background:#dcfce7;color:#15803d;padding:4px 7px;border-radius:6px;letter-spacing:.6px}
+.nbc-ref{font-size:10px;font-weight:700;color:#64748b}
+.notice-board-card h3{font:800 16px/1.3 Manrope,sans-serif;color:#111827;margin:0}
+.notice-board-card p{font-size:12px;line-height:1.62;color:#64748b;margin:0;flex:1}
+.nbc-meta{display:flex;align-items:center;justify-content:space-between;font-size:10px;color:#64748b;border-top:1px solid #f1f5f9;padding-top:10px}
+.nbc-meta span{display:inline-flex;align-items:center;gap:5px}
+.nbc-actions{display:flex;gap:8px;flex-wrap:wrap}
+.nlv-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+
+@media(max-width:1050px){
+  .lh-builder-grid{grid-template-columns:1fr}
+}
+@media(max-width:760px){
+  .notices-grid,.lh-form-fields{grid-template-columns:1fr}
+  .letterhead-sheet{padding:26px 20px;min-height:auto}
+  .lh-meta-bar,.lh-sign-row,.lh-footer-strip{flex-direction:column;align-items:flex-start}
+  .lh-sign-block{text-align:left}
+}
+
+@page{size:A4;margin:10mm}
+@media print{
+  body{background:#fff!important}
+  .no-print,.site-nav,.notices-hero,.notices-filter-bar,.nlv-toolbar,.lh-form-panel,.lh-preview-label{display:none!important}
+  .lh-builder-grid{display:block!important}
+  .notices-main,.content-wrap,.page-scroll,.main-area{padding:0!important;margin:0!important;width:100%!important;max-width:none!important}
+  .letterhead-sheet{box-shadow:none!important;border:0!important;border-radius:0!important;max-width:none!important;width:100%!important;min-height:270mm!important;padding:12mm 14mm!important;page-break-inside:avoid}
+}
+
+/* ---- Digital ID Card Grid & A4 Bulk Print ---- */
+.id-card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px}
+.id-card{background:#fff;border:1px solid #dbe2ee;border-radius:14px;overflow:hidden;box-shadow:0 8px 22px rgba(15,23,42,.06);display:flex;flex-direction:column;page-break-inside:avoid;break-inside:avoid}
+.idc-head{background:linear-gradient(135deg,#1e1b4b,#4338ca);color:#fff;padding:12px 14px;display:flex;align-items:center;gap:10px}
+.idc-head img{width:34px;height:34px;border-radius:8px;background:#fff;padding:3px}
+.idc-head b{display:block;font:800 13px Manrope,sans-serif;letter-spacing:-.2px}
+.idc-head small{display:block;font-size:8px;letter-spacing:1px;color:#c7d2fe}
+.idc-body{padding:16px 14px 12px;text-align:center;flex:1}
+.idc-avatar{width:64px;height:64px;border-radius:50%;margin:0 auto 10px;border:3px solid #e0e7ff;background:#eef2ff;display:grid;place-items:center;overflow:hidden;font:800 22px Manrope,sans-serif;color:#4338ca}
+.idc-avatar img{width:100%;height:100%;object-fit:cover}
+.idc-body h3{font:800 14px Manrope,sans-serif;margin:0 0 6px;color:#111827}
+.idc-meta{margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;text-align:left;background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;padding:9px 10px}
+.idc-meta span{display:block;font-size:8px;color:#64748b;text-transform:uppercase;letter-spacing:.5px}
+.idc-meta b{display:block;font-size:10px;color:#1e293b}
+.idc-foot{padding:10px 14px;border-top:1px dashed #cbd5e1;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff}
+.idc-addr{font-size:8px;color:#64748b;line-height:1.4;flex:1}
+.idc-qr{flex-shrink:0}
+
+/* ---- Transport My Route Card ---- */
+.transport-my-card{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;margin-bottom:10px}
+
+@media print{
+  .id-card-grid{grid-template-columns:repeat(3,1fr)!important;gap:8mm!important}
+  .id-card{box-shadow:none!important;border:1px solid #94a3b8!important}
+}
+

@@ -1,8 +1,19 @@
-import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import React, { Suspense, lazy, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Routes, Route, Navigate, Link, useLocation, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { io } from "socket.io-client";
 import { api, socketUrl, portalPath, adminPortalPath, fileUrl } from "./api";
+import LetterheadTemplate from "./components/LetterheadTemplate";
+import { ErrorBoundary, ForbiddenPage, NotFoundPage } from "./components/ErrorBoundary";
+const LetterheadPage = lazy(() => import("./components/LetterheadPage"));
+const NoticeBoardPage = lazy(() => import("./components/NoticeBoardPage"));
+const IdCardPage = lazy(() => import("./components/IdCardPage"));
+const VerifyIdPage = lazy(() => import("./components/IdCardPage").then(m => ({ default: m.VerifyIdPage })));
+const TransportPage = lazy(() => import("./components/TransportPage"));
+const PtmGrievancePage = lazy(() => import("./components/PtmGrievancePage"));
+const ExamsPage = lazy(() => import("./components/ExamsPage"));
+const LibraryPage = lazy(() => import("./components/LibraryPage"));
+const AdminToolsPage = lazy(() => import("./components/AdminToolsPage"));
 import {
   GraduationCap, LayoutDashboard, Users, CalendarDays, ClipboardCheck, BookOpen,
   Wallet, MessageCircle, Settings, Bell, Search, Menu, X, LogOut, Plus, ArrowUpRight,
@@ -23,6 +34,13 @@ const navByRole = {
     ["Timetable", "timetable"],
     ["Admissions", "admissions"],
     ["Fees", "fees"],
+    ["Letterhead", "letterhead"],
+    ["ID Cards", "idcards"],
+    ["Transport", "transport"],
+    ["PTM & Feedback", "ptm"],
+    ["Exams & Admit", "exams"],
+    ["Library", "library"],
+    ["Admin Tools", "admintools"],
     ["Live chat", "chat"],
     ["Announcements", "announcements"],
     ["Activity logs", "activity"],
@@ -34,6 +52,10 @@ const navByRole = {
     ["Results", "marks"],
     ["Notes & resources", "notes"],
     ["Timetable", "timetable"],
+    ["ID Cards", "idcards"],
+    ["Exams & Admit", "exams"],
+    ["Library", "library"],
+    ["PTM & Feedback", "ptm"],
     ["Live chat", "chat"],
     ["Announcements", "announcements"],
     ["Profile", "profile"],
@@ -45,6 +67,11 @@ const navByRole = {
     ["Notes & resources", "notes"],
     ["Timetable", "timetable"],
     ["Fees", "fees"],
+    ["ID Cards", "idcards"],
+    ["Transport", "transport"],
+    ["Exams & Admit", "exams"],
+    ["Library", "library"],
+    ["PTM & Feedback", "ptm"],
     ["Live chat", "chat"],
     ["Announcements", "announcements"],
     ["Profile", "profile"],
@@ -55,6 +82,11 @@ const navByRole = {
     ["Results", "marks"],
     ["Timetable", "timetable"],
     ["Fees", "fees"],
+    ["ID Cards", "idcards"],
+    ["Transport", "transport"],
+    ["Exams & Admit", "exams"],
+    ["Library", "library"],
+    ["PTM & Feedback", "ptm"],
     ["Announcements", "announcements"],
     ["Profile", "profile"],
   ],
@@ -71,6 +103,13 @@ const icons = {
   Timetable: CalendarDays,
   Admissions: FileText,
   Fees: Wallet,
+  Letterhead: Printer,
+  "ID Cards": ShieldCheck,
+  Transport: Bus,
+  "PTM & Feedback": MessageCircle,
+  "Exams & Admit": FileText,
+  Library: Library,
+  "Admin Tools": Settings,
   "Live chat": MessageCircle,
   Announcements: Megaphone,
   "Activity logs": Activity,
@@ -263,23 +302,38 @@ function App() {
   }
 
   return (
-    <Routes>
-      <Route path="/" element={user ? <Workspace user={user} scope={scope} onLogout={logout} setUser={setUser} /> : <SchoolHomePage />} />
-      <Route path="/login" element={user ? <Navigate to="/dashboard" replace /> : <PortalSelector />} />
-      <Route path="/admin/login" element={<Navigate to="/login" replace />} />
-      <Route path={adminPortalPath} element={user ? <Navigate to="/dashboard" replace /> : <AuthPage portal="admin" onLogin={login} />} />
-      <Route path="/teacher/login" element={user ? <Navigate to="/dashboard" replace /> : <AuthPage portal="teacher" onLogin={login} />} />
-      <Route path="/student/login" element={user ? <Navigate to="/dashboard" replace /> : <AuthPage portal="student" onLogin={login} />} />
-      <Route path="/student/register" element={user ? <Navigate to="/dashboard" replace /> : <AuthPage portal="student" initialMode="register" onLogin={login} />} />
-      <Route path="/parent/login" element={user ? <Navigate to="/dashboard" replace /> : <AuthPage portal="parent" onLogin={login} />} />
-      <Route path="/admission" element={<AdmissionPage />} />
-      <Route path="/*" element={user ? <Workspace user={user} scope={scope} onLogout={logout} setUser={setUser} /> : <Navigate to="/login" replace />} />
-    </Routes>
+    <ErrorBoundary>
+      <Suspense fallback={<div className="loader-screen"><BrandLogo size={48} /><div className="spinner" /><span>Loading module…</span></div>}>
+        <Routes>
+          <Route path="/" element={user ? <Workspace user={user} scope={scope} onLogout={logout} setUser={setUser} /> : <SchoolHomePage />} />
+          <Route path="/login" element={user ? <Navigate to="/dashboard" replace /> : <PortalSelector />} />
+          <Route path="/admin/login" element={<Navigate to="/login" replace />} />
+          <Route path={adminPortalPath} element={user ? <Navigate to="/dashboard" replace /> : <AuthPage portal="admin" onLogin={login} />} />
+          <Route path="/teacher/login" element={user ? <Navigate to="/dashboard" replace /> : <AuthPage portal="teacher" onLogin={login} />} />
+          <Route path="/student/login" element={user ? <Navigate to="/dashboard" replace /> : <AuthPage portal="student" onLogin={login} />} />
+          <Route path="/student/register" element={user ? <Navigate to="/dashboard" replace /> : <AuthPage portal="student" initialMode="register" onLogin={login} />} />
+          <Route path="/parent/login" element={user ? <Navigate to="/dashboard" replace /> : <AuthPage portal="parent" onLogin={login} />} />
+          <Route path="/notices" element={<NoticeBoardPage BrandLogo={BrandLogo} />} />
+          <Route path="/notices/:id" element={<NoticeBoardPage BrandLogo={BrandLogo} />} />
+          <Route path="/verify-id/:cardCode" element={<VerifyIdPage BrandLogo={BrandLogo} />} />
+          <Route path="/admission" element={<AdmissionPage />} />
+          <Route path="/403" element={<ForbiddenPage />} />
+          <Route path="/dashboard/*" element={user ? <Workspace user={user} scope={scope} onLogout={logout} setUser={setUser} /> : <Navigate to="/login" replace />} />
+          <Route path="*" element={user ? <Workspace user={user} scope={scope} onLogout={logout} setUser={setUser} /> : <NotFoundPage />} />
+        </Routes>
+      </Suspense>
+    </ErrorBoundary>
   );
 }
 
 function SchoolHomePage() {
   const navigate = useNavigate();
+  const [publicNotices, setPublicNotices] = useState([]);
+  useEffect(() => {
+    api.get("/notices/public", { params: { limit: 5 } })
+      .then(res => setPublicNotices(Array.isArray(res.data) ? res.data : []))
+      .catch(() => setPublicNotices([]));
+  }, []);
   useEffect(() => {
     const onKeyDown = event => {
       if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === "a") {
@@ -333,6 +387,7 @@ function SchoolHomePage() {
           <a href="#facilities">Facilities</a>
           <a href="#academics">Academics</a>
           <a href="#faculty">Faculty</a>
+          <Link to="/notices">Notices</Link>
           <a href="#contact">Contact</a>
         </nav>
         <div className="site-nav-actions">
@@ -364,7 +419,7 @@ function SchoolHomePage() {
             </div>
           </div>
           <div className="site-hero-card">
-            <img src="/images/portal-teacher.png" alt="Sunrise Academy campus" />
+            <img src="/images/portal-teacher.png" alt="Sunrise Academy campus" loading="lazy" />
             <div className="site-hero-float">
               <div className="site-float-icon"><ShieldCheck size={18} /></div>
               <div>
@@ -462,6 +517,37 @@ function SchoolHomePage() {
         </div>
       </section>
 
+      <section className="site-section site-section-alt" id="notices-preview">
+        <div className="site-container">
+          <div className="site-sec-head" style={{ marginBottom: 28 }}>
+            <div className="eyebrow">OFFICIAL BULLETIN</div>
+            <h2>Latest Public Notices</h2>
+            <p>Stay updated with recent circulars, exam schedules, holidays, and school announcements.</p>
+          </div>
+          {publicNotices.length ? (
+            <div className="home-notices-list">
+              {publicNotices.map(item => (
+                <Link key={item._id} to={`/notices/${item._id}`} className="home-notice-row">
+                  <span className="nbc-cat">{item.category || "General"}</span>
+                  <div className="hnr-main">
+                    <b>{item.title}</b>
+                    <small>{item.refNo || "SA/NOTICE"} · {new Date(item.publishedAt || item.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</small>
+                  </div>
+                  <ArrowUpRight size={16} />
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <p style={{ textAlign: "center", color: "#64748b", fontSize: 13 }}>No public notices published yet.</p>
+          )}
+          <div style={{ textAlign: "center", marginTop: 22 }}>
+            <Link to="/notices" className="outline-btn site-btn-lg">
+              View All Notices <ArrowUpRight size={15} />
+            </Link>
+          </div>
+        </div>
+      </section>
+
       <section className="site-cta">
         <div className="site-container site-cta-inner">
           <div>
@@ -492,6 +578,7 @@ function SchoolHomePage() {
             <a href="#about">About School</a>
             <a href="#facilities">Facilities</a>
             <a href="#academics">Academics</a>
+            <Link to="/notices">Notice Board</Link>
             <Link to="/admission">Admissions</Link>
             <Link to="/login">Portal Sign In</Link>
           </div>
@@ -1043,6 +1130,20 @@ function Workspace({ user, scope, onLogout, setUser }) {
             <motion.div key={current} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -5 }} transition={{ duration: 0.2 }}>
               {current === "dashboard" ? (
                 <Dashboard user={user} setPage={goToLabel} goToKey={goToKey} />
+              ) : current === "letterhead" ? (
+                <LetterheadPage user={user} />
+              ) : current === "idcards" ? (
+                <IdCardPage user={user} />
+              ) : current === "transport" ? (
+                <TransportPage user={user} />
+              ) : current === "ptm" ? (
+                <PtmGrievancePage user={user} />
+              ) : current === "exams" ? (
+                <ExamsPage user={user} />
+              ) : current === "library" ? (
+                <LibraryPage user={user} />
+              ) : current === "admintools" ? (
+                <AdminToolsPage user={user} />
               ) : (
                 <ModulePage
                   page={current}
@@ -1108,31 +1209,28 @@ function PrintPreviewModal({ doc, onClose }) {
   };
   return (
     <div className="modal-backdrop" onMouseDown={onClose}>
-      <div className="print-modal panel" role="dialog" aria-modal="true" aria-label={doc.title} onMouseDown={event => event.stopPropagation()}>
+      <div className="print-modal print-modal-lh panel" role="dialog" aria-modal="true" aria-label={doc.title} onMouseDown={event => event.stopPropagation()}>
         <div className="print-modal-head no-print">
           <BackButton label="Back" onClick={onClose} />
           <div className="print-modal-actions">
             <button type="button" className="primary-btn" onClick={handlePrint}>
-              <Printer size={15} /> Print document
+              <Printer size={15} /> Print / Download PDF
             </button>
           </div>
         </div>
-        <div className="print-sheet">
-          <div className="print-sheet-brand">
-            <BrandLogo size={38} />
-            <div>
-              <strong>Sunrise Academy</strong>
-              <span>SchoolSphere ERP · Official Record</span>
-            </div>
-          </div>
-          <h2>{doc.title}</h2>
-          <div className="print-meta">
+        <LetterheadTemplate
+          refNo={doc.refNo || doc.meta?.find(([label]) => /receipt|ref/i.test(label))?.[1] || `SA/2026-27/${String(Date.now()).slice(-4)}`}
+          date={new Date().toISOString().slice(0, 10)}
+          docType={doc.title}
+          subject={doc.title}
+        >
+          <div className="print-meta lh-inline-meta">
             {doc.meta.map(([label, value]) => (
               <div key={label}><span>{label}</span><b>{value || "—"}</b></div>
             ))}
           </div>
-          <div className="table-scroll">
-            <table>
+          <div className="table-scroll lh-table-wrap">
+            <table className="lh-table">
               <thead>
                 <tr>{doc.headers.map(head => <th key={head}>{head}</th>)}</tr>
               </thead>
@@ -1146,8 +1244,7 @@ function PrintPreviewModal({ doc, onClose }) {
             </table>
           </div>
           {doc.total && <div className="print-total">{doc.total}</div>}
-          <div className="print-footer">Generated {new Date().toLocaleString()} · Sunrise Academy administrative record</div>
-        </div>
+        </LetterheadTemplate>
       </div>
     </div>
   );
@@ -1490,7 +1587,7 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
   }, []);
 
   const set = (key, value) => setForm(previous => ({ ...previous, [key]: value }));
-  const editableResources = { people: "users", marks: "marks", notes: "notes", timetable: "timetable" };
+  const editableResources = { people: "users", marks: "marks", notes: "notes", timetable: "timetable", announcements: "announcements" };
 
   const defaultFormFor = pageName => {
     const today = new Date().toISOString().slice(0, 10);
@@ -1499,7 +1596,17 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
     if (pageName === "marks") return { maxScore: 100, published: false };
     if (pageName === "timetable") return { day: "Monday" };
     if (pageName === "fees") return { status: "due" };
-    if (pageName === "announcements") return { audience: "all" };
+    if (pageName === "announcements") {
+      return {
+        audience: "all",
+        category: "General",
+        className: "All Classes",
+        academicYear: "2026-27",
+        isPublic: true,
+        pinned: false,
+        published: true,
+      };
+    }
     return {};
   };
 
@@ -1603,6 +1710,13 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
         payload.fileUrl = uploaded.data.url;
         payload.fileName = uploaded.data.fileName;
       }
+      if (page === "announcements" && noteFile) {
+        const data = new FormData();
+        data.append("file", noteFile);
+        const uploaded = await api.post("/notices/upload", data, { headers: { "Content-Type": "multipart/form-data" } });
+        payload.attachmentUrl = uploaded.data.url;
+        payload.attachmentName = uploaded.data.fileName;
+      }
       if (page === "people") editing ? await api.patch(`/users/${form.id}`, payload) : await api.post("/users", payload);
       if (page === "attendance") await api.post("/attendance", payload);
       if (page === "marks") editing ? await api.patch(`/marks/${form.id}`, payload) : await api.post("/marks", payload);
@@ -1610,7 +1724,7 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
       if (page === "timetable") editing ? await api.patch(`/timetable/${form.id}`, payload) : await api.post("/timetable", payload);
       if (page === "admissions") await api.patch(`/admissions/${form.id}`, { status: payload.status, notes: payload.notes });
       if (page === "fees") await api.post("/fees", payload);
-      if (page === "announcements") await api.post("/announcements", payload);
+      if (page === "announcements") editing ? await api.patch(`/announcements/${form.id}`, payload) : await api.post("/announcements", payload);
       setSuccess(editing ? "Changes updated successfully." : "Changes saved successfully.");
       setForm({});
       setNoteFile(null);
@@ -1926,8 +2040,16 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
           {page === "announcements" && (
             <>
               <Field label="Title" value={form.title || ""} onChange={event => set("title", event.target.value)} required />
+              <SelectField label="Category" value={form.category || "General"} onChange={event => set("category", event.target.value)} options={["General", "Academic", "Exam", "Holiday", "Fee Notice", "Event", "Admission"].map(v => [v, v])} />
               <SelectField label="Audience" value={form.audience || "all"} onChange={event => set("audience", event.target.value)} options={[["all", "Everyone"], ["student", "Students"], ["teacher", "Teachers"], ["parent", "Parents"]]} />
-              <TextArea label="Message" value={form.message || ""} onChange={event => set("message", event.target.value)} required />
+              <SelectField label="Class" value={form.className || "All Classes"} onChange={event => set("className", event.target.value)} options={["All Classes", "JKG", "SKG", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"].map(v => [v, v === "All Classes" ? v : `Class ${v}`])} />
+              <Field label="Short summary (optional)" value={form.summary || ""} onChange={event => set("summary", event.target.value)} placeholder="Brief summary for notice card" />
+              <SelectField label="Academic year" value={form.academicYear || "2026-27"} onChange={event => set("academicYear", event.target.value)} options={["2026-27", "2025-26", "2024-25"].map(v => [v, v])} />
+              <SelectField label="Visibility" value={String(Boolean(form.isPublic))} onChange={event => set("isPublic", event.target.value === "true")} options={[["true", "Public (General Notice Board)"], ["false", "Internal Only (Logged-in users)"]]} />
+              <SelectField label="Pin to top?" value={String(Boolean(form.pinned))} onChange={event => set("pinned", event.target.value === "true")} options={[["false", "No"], ["true", "Yes — Pin Notice"]]} />
+              <SelectField label="Status" value={String(form.published !== false)} onChange={event => set("published", event.target.value === "true")} options={[["true", "Published"], ["false", "Draft / Unpublished"]]} />
+              <Field label="Attachment (PDF/DOC/Image, optional)" type="file" accept=".pdf,.doc,.docx,image/jpeg,image/png,image/webp" onChange={event => setNoteFile(event.target.files?.[0] || null)} />
+              <TextArea label="Full notice message" value={form.message || ""} onChange={event => set("message", event.target.value)} required />
             </>
           )}
         </FormPanel>
@@ -2106,9 +2228,28 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
                     )}
                     {page === "announcements" && (
                       <>
-                        <td><b>{item.title}</b><p className="cell-sub">{item.message}</p></td>
-                        <td>{item.audience}</td>
-                        <td>{new Date(item.createdAt).toLocaleDateString()}</td>
+                        <td>
+                          <b>{item.pinned ? "📌 " : ""}{item.title}</b>
+                          <p className="cell-sub">{item.refNo ? `${item.refNo} · ` : ""}{item.category || "General"} · {item.summary || item.message}</p>
+                        </td>
+                        <td>
+                          <span className="role-pill student">{item.isPublic ? "Public" : "Internal"}</span>{" "}
+                          <span className="role-pill teacher">{item.audience}</span>
+                        </td>
+                        <td>
+                          <span className={`status-pill ${item.published !== false ? "paid" : "pending"}`}>{item.published !== false ? "Published" : "Draft"}</span>
+                          <div style={{ fontSize: 10, color: "#94a3b8", marginTop: 3 }}>{new Date(item.publishedAt || item.createdAt).toLocaleDateString()}</div>
+                        </td>
+                        {canManage && (
+                          <td>
+                            <div className="row-actions">
+                              <button type="button" className="row-action" onClick={async () => { await api.patch(`/announcements/${item._id}`, { pinned: !item.pinned }); setRefresh(v => v + 1); }}>{item.pinned ? "Unpin" : "Pin"}</button>
+                              <button type="button" className="row-action" onClick={async () => { await api.patch(`/announcements/${item._id}`, { isPublic: !item.isPublic }); setRefresh(v => v + 1); }}>{item.isPublic ? "Make internal" : "Make public"}</button>
+                              <button type="button" className="row-action" onClick={() => startEdit(item)}>Edit</button>
+                              <button type="button" className="row-action danger" onClick={() => removeRecord(item)}>Delete</button>
+                            </div>
+                          </td>
+                        )}
                       </>
                     )}
                     {page === "activity" && (

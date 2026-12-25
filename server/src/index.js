@@ -5,6 +5,7 @@ import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import helmet from "helmet";
+import compression from "compression";
 import multer from "multer";
 import path from "node:path";
 import { mkdirSync } from "node:fs";
@@ -23,6 +24,7 @@ import {
   Admission,
   Fee,
   Announcement,
+  LetterRecord,
   ChatMessage,
   Activity,
   Notification,
@@ -39,6 +41,8 @@ import {
   childIds,
 } from "./middleware.js";
 import { makeOtp, otpHash, sendOtp, sendMail, sendWelcomeEmail } from "./mailer.js";
+import phase2Routes from "./phase2Routes.js";
+import { triggerAlert } from "./services/alertService.js";
 
 const app = express();
 const server = createServer(app);
@@ -57,6 +61,7 @@ const io = new Server(server, {
 });
 
 app.set("trust proxy", 1);
+app.use(compression());
 app.use(helmet({ contentSecurityPolicy: false, crossOriginResourcePolicy: false }));
 app.use(cors({ origin: corsOrigin }));
 app.use(express.json({ limit: "1mb" }));
@@ -103,7 +108,8 @@ const adminLoginLimiter = makeLimiter(5, "Too many admin login attempts. Try aga
 const admissionLimiter = makeLimiter(10, "Too many enquiries. Please try again later.");
 
 app.use("/api/auth", authLimiter);
-app.get("/api/health", (_, res) => res.json({ status: "ok", service: "SchoolSphere API" }));
+app.get("/api/health", (_, res) => res.json({ ok: true, status: "up", service: "SchoolSphere API" }));
+app.use("/api", phase2Routes);
 
 const safeUser = u => ({
   id: u._id,
@@ -429,11 +435,15 @@ app.get(
   allow("admin", "teacher"),
   asyncHandler(async (req, res) => {
     const requestedRole = validPortalRoles.includes(req.query.role) ? req.query.role : null;
-    const filter = roleOf(req) === "teacher" ? { role: "student" } : requestedRole ? { role: requestedRole } : {};
+    const filter = roleOf(req) === "teacher" ? { role: "student", isDeleted: { $ne: true } } : requestedRole ? { role: requestedRole, isDeleted: { $ne: true } } : { isDeleted: { $ne: true } };
+    const limit = Math.min(Math.max(Number(req.query.limit) || 500, 1), 1000);
+    const skip = Math.max(Number(req.query.skip) || 0, 0);
     const users = await User.find(filter)
       .select("-password -emailOtpHash -resetOtpHash")
       .sort({ createdAt: -1 })
-      .limit(500);
+      .skip(skip)
+      .limit(limit)
+      .lean();
     return res.json(users.map(safeUser));
   }),
 );
@@ -492,27 +502,15 @@ app.delete(
   allow("admin"),
   asyncHandler(async (req, res) => {
     const deletedId = req.params.id;
-    const user = await User.findById(deletedId);
+    const user = await User.findByIdAndUpdate(
+      deletedId,
+      { isDeleted: true, deletedAt: new Date(), deletedBy: req.user._id },
+      { new: true },
+    );
     if (!user) return res.status(404).json({ message: "User not found." });
-    await Promise.all([
-      Attendance.deleteMany({ student: deletedId }),
-      Mark.deleteMany({ student: deletedId }),
-      Fee.deleteMany({ student: deletedId }),
-      Notification.deleteMany({ user: deletedId }),
-      Attendance.updateMany({ markedBy: deletedId }, { $set: { markedBy: null } }),
-      Mark.updateMany({ enteredBy: deletedId }, { $set: { enteredBy: null } }),
-      Fee.updateMany({ recordedBy: deletedId }, { $set: { recordedBy: null } }),
-      Note.updateMany({ createdBy: deletedId }, { $set: { createdBy: null } }),
-      Timetable.updateMany({ teacher: deletedId }, { $set: { teacher: null } }),
-      Announcement.updateMany({ createdBy: deletedId }, { $set: { createdBy: null } }),
-      ChatMessage.updateMany({ sender: deletedId }, { $set: { sender: null } }),
-      Activity.updateMany({ actor: deletedId }, { $set: { actor: null } }),
-      User.updateMany({ parentOf: deletedId }, { $pull: { parentOf: deletedId } }),
-    ]);
-    await User.findByIdAndDelete(deletedId);
-    await audit(req, "deleted", "user", user.email);
+    await audit(req, "soft-deleted", "user", user.email);
     emitChanged({ type: "user" }, { global: true });
-    return res.json({ message: "User deleted and related records cleaned up." });
+    return res.json({ message: "User moved to Trash. You can restore it from Admin Tools." });
   }),
 );
 
@@ -697,6 +695,18 @@ app.post(
       { type: "attendance", student: String(studentDoc._id), date },
       { student: String(studentDoc._id), className: studentDoc.className },
     );
+    if (status === "absent") {
+      const parentIds = await parentsOfStudent(studentDoc._id);
+      triggerAlert({
+        userIds: [String(studentDoc._id), ...parentIds],
+        email: studentDoc.email,
+        phone: studentDoc.phone,
+        title: "Attendance Alert: Absent",
+        message: `${studentDoc.name} was marked absent on ${date}.`,
+        event: "attendance_absent",
+        role: "parent",
+      }).catch(() => {});
+    }
     return res.json(record);
   }),
 );
@@ -774,7 +784,8 @@ app.get(
     const marks = await Mark.find(filter)
       .populate("student", "name className")
       .sort({ createdAt: -1 })
-      .limit(500);
+      .limit(500)
+      .lean();
     return res.json(marks);
   }),
 );
@@ -897,7 +908,7 @@ app.get(
         ],
       };
     }
-    const notes = await Note.find(filter).sort({ createdAt: -1 }).limit(300);
+    const notes = await Note.find(filter).sort({ createdAt: -1 }).limit(300).lean();
     return res.json(notes);
   }),
 );
@@ -1004,7 +1015,8 @@ app.get(
     const items = await Timetable.find(filter)
       .populate("teacher", "name")
       .sort({ day: 1, startTime: 1 })
-      .limit(500);
+      .limit(500)
+      .lean();
     return res.json(items);
   }),
 );
@@ -1067,7 +1079,7 @@ app.get(
   auth,
   allow("admin"),
   asyncHandler(async (_, res) => {
-    const admissions = await Admission.find().sort({ createdAt: -1 }).limit(500);
+    const admissions = await Admission.find().sort({ createdAt: -1 }).limit(500).lean();
     return res.json(admissions);
   }),
 );
@@ -1129,7 +1141,7 @@ app.get(
   "/api/fees",
   auth,
   asyncHandler(async (req, res) => {
-    const filter = {};
+    const filter = { isDeleted: { $ne: true } };
     const role = roleOf(req);
     if (role === "student") {
       filter.student = req.user._id;
@@ -1141,7 +1153,8 @@ app.get(
     const fees = await Fee.find(filter)
       .populate("student", "name className email")
       .sort({ createdAt: -1 })
-      .limit(500);
+      .limit(500)
+      .lean();
     return res.json(fees);
   }),
 );
@@ -1203,7 +1216,161 @@ app.patch(
       "Fee status updated",
       `${fee.title} is now ${fee.status}.`,
     );
+    if (["paid", "overdue", "due"].includes(fee.status)) {
+      triggerAlert({
+        email: fee.student?.email,
+        title: fee.status === "paid" ? "Fee Payment Receipt" : "Fee Reminder",
+        message: `${fee.title} (₹${fee.amount}) status is now ${fee.status}.`,
+        event: fee.status === "paid" ? "fee_paid" : "fee_reminder",
+        role: "parent",
+        channels: ["email", "sms", "whatsapp"],
+      }).catch(() => {});
+    }
     return res.json(fee);
+  }),
+);
+
+app.delete(
+  "/api/fees/:id",
+  auth,
+  allow("admin"),
+  asyncHandler(async (req, res) => {
+    const fee = await Fee.findByIdAndUpdate(
+      req.params.id,
+      { isDeleted: true, deletedAt: new Date(), deletedBy: req.user._id },
+      { new: true },
+    );
+    if (!fee) return res.status(404).json({ message: "Fee record not found." });
+    await audit(req, "soft-deleted", "fee", `${fee.title} · ₹${fee.amount}`);
+    emitChanged({ type: "fees" }, { global: true });
+    return res.json({ message: "Fee record moved to Trash." });
+  }),
+);
+
+const CURRENT_ACADEMIC_YEAR = "2026-27";
+
+async function nextRefNo(Model, year = CURRENT_ACADEMIC_YEAR, tag = "") {
+  const prefix = tag ? `SA/${year}/${tag}-` : `SA/${year}/`;
+  const escaped = prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const docs = await Model.find({ refNo: { $regex: `^${escaped}` } }, "refNo").lean();
+  let maxNum = 0;
+  for (const doc of docs) {
+    const suffix = String(doc.refNo || "").slice(prefix.length);
+    const num = Number.parseInt(suffix, 10);
+    if (Number.isFinite(num) && num > maxNum) maxNum = num;
+  }
+  return `${prefix}${String(maxNum + 1).padStart(3, "0")}`;
+}
+
+app.get(
+  "/api/letters/next-ref",
+  auth,
+  allow("admin"),
+  asyncHandler(async (req, res) => {
+    const year = String(req.query.academicYear || CURRENT_ACADEMIC_YEAR);
+    const refNo = await nextRefNo(LetterRecord, year);
+    return res.json({ refNo, academicYear: year });
+  }),
+);
+
+app.get(
+  "/api/letters",
+  auth,
+  allow("admin"),
+  asyncHandler(async (_, res) => {
+    const items = await LetterRecord.find().sort({ createdAt: -1 }).limit(200);
+    return res.json(items);
+  }),
+);
+
+app.post(
+  "/api/letters",
+  auth,
+  allow("admin"),
+  asyncHandler(async (req, res) => {
+    const { type, recipient, subject, body, date, signatoryName, signatoryTitle, academicYear } = req.body;
+    if (!subject?.trim() || !body?.trim()) {
+      return res.status(400).json({ message: "Subject and letter body are required." });
+    }
+    const year = String(academicYear || CURRENT_ACADEMIC_YEAR);
+    const refNo = await nextRefNo(LetterRecord, year);
+    const letter = await LetterRecord.create({
+      refNo,
+      date: date || new Date().toISOString().slice(0, 10),
+      type: type || "Official Circular",
+      recipient: recipient?.trim() || "To Whom It May Concern",
+      subject: subject.trim(),
+      body: body.trim(),
+      signatoryName: signatoryName?.trim() || "Dr. Meera Patel",
+      signatoryTitle: signatoryTitle?.trim() || "Principal, Sunrise Academy",
+      academicYear: year,
+      createdBy: req.user._id,
+    });
+    await audit(req, "issued", "letter", `${letter.refNo} · ${letter.subject}`);
+    return res.status(201).json(letter);
+  }),
+);
+
+app.delete(
+  "/api/letters/:id",
+  auth,
+  allow("admin"),
+  asyncHandler(async (req, res) => {
+    const letter = await LetterRecord.findByIdAndDelete(req.params.id);
+    if (!letter) return res.status(404).json({ message: "Letter not found." });
+    await audit(req, "deleted", "letter", `${letter.refNo} · ${letter.subject}`);
+    return res.json({ message: "Letter deleted." });
+  }),
+);
+
+app.get(
+  "/api/notices/public",
+  asyncHandler(async (req, res) => {
+    const filter = { isPublic: true, published: { $ne: false }, isDeleted: { $ne: true } };
+    const { q, category, className, academicYear, limit } = req.query;
+    if (category && category !== "All") filter.category = category;
+    if (className && className !== "All Classes") {
+      filter.$or = [{ className }, { className: "All Classes" }, { className: "" }, { className: { $exists: false } }];
+    }
+    if (academicYear && academicYear !== "All") filter.academicYear = academicYear;
+    if (q?.trim()) {
+      const rx = new RegExp(q.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+      filter.$and = [{ $or: [{ title: rx }, { summary: rx }, { message: rx }, { refNo: rx }] }];
+    }
+    const max = Math.min(Math.max(Number(limit) || 100, 1), 200);
+    const items = await Announcement.find(filter)
+      .sort({ pinned: -1, publishedAt: -1, createdAt: -1 })
+      .limit(max);
+    return res.json(items);
+  }),
+);
+
+app.get(
+  "/api/notices/public/:id",
+  asyncHandler(async (req, res) => {
+    const item = await Announcement.findOne({
+      _id: req.params.id,
+      isPublic: true,
+      published: { $ne: false },
+    });
+    if (!item) return res.status(404).json({ message: "Notice not found." });
+    return res.json(item);
+  }),
+);
+
+app.post(
+  "/api/notices/upload",
+  auth,
+  allow("admin", "teacher"),
+  upload.single("file"),
+  asyncHandler(async (req, res) => {
+    if (!req.file) return res.status(400).json({ message: "Choose a file to upload." });
+    await audit(req, "uploaded", "notice", req.file.originalname);
+    return res.status(201).json({
+      url: `/api/uploads/${req.file.filename}`,
+      fileName: req.file.originalname,
+      size: req.file.size,
+    });
   }),
 );
 
@@ -1211,9 +1378,11 @@ app.get(
   "/api/announcements",
   auth,
   asyncHandler(async (req, res) => {
-    const items = await Announcement.find(audienceFilter(req))
-      .sort({ createdAt: -1 })
-      .limit(100);
+    const role = roleOf(req);
+    const filter = role === "admin" || role === "teacher" ? { isDeleted: { $ne: true } } : { ...audienceFilter(req), published: { $ne: false }, isDeleted: { $ne: true } };
+    const items = await Announcement.find(filter)
+      .sort({ pinned: -1, createdAt: -1 })
+      .limit(200);
     return res.json(items);
   }),
 );
@@ -1223,24 +1392,104 @@ app.post(
   auth,
   allow("admin", "teacher"),
   asyncHandler(async (req, res) => {
-    const { title, message } = req.body;
-    if (!title || !message) {
+    const {
+      title,
+      message,
+      summary,
+      category,
+      academicYear,
+      className,
+      isPublic,
+      pinned,
+      published,
+      attachmentUrl,
+      attachmentName,
+    } = req.body;
+    if (!title?.trim() || !message?.trim()) {
       return res.status(400).json({ message: "Title and message are required." });
     }
     const audience = req.body.audience || "all";
+    const year = String(academicYear || CURRENT_ACADEMIC_YEAR);
+    const refNo = await nextRefNo(Announcement, year, "N");
+    const isPublished = published === undefined ? true : Boolean(published);
     const announcement = await Announcement.create({
-      title,
-      message,
+      refNo,
+      title: title.trim(),
+      summary: (summary || message.trim().slice(0, 160)).trim(),
+      message: message.trim(),
+      category: category || "General",
+      academicYear: year,
+      className: className || "All Classes",
       audience,
+      isPublic: Boolean(isPublic),
+      pinned: Boolean(pinned),
+      published: isPublished,
+      publishedAt: isPublished ? new Date() : null,
+      attachmentUrl: attachmentUrl || "",
+      attachmentName: attachmentName || "",
       createdBy: req.user._id,
     });
-    await audit(req, "published", "announcement", title);
-    for (const room of announcementRooms(audience)) {
-      io.to(room).emit("announcement:new", announcement);
+    await audit(req, "published", "announcement", `${refNo} · ${title}`);
+    if (isPublished) {
+      for (const room of announcementRooms(audience)) {
+        io.to(room).emit("announcement:new", announcement);
+      }
+      emitChanged({ type: "announcements" }, { roles: ["student", "teacher", "parent"] });
+      await notifyUsers(await audienceRecipients(audience), "New notice", title);
     }
-    emitChanged({ type: "announcements" }, { roles: ["student", "teacher", "parent"] });
-    await notifyUsers(await audienceRecipients(audience), "New announcement", title);
     return res.status(201).json(announcement);
+  }),
+);
+
+app.patch(
+  "/api/announcements/:id",
+  auth,
+  allow("admin", "teacher"),
+  asyncHandler(async (req, res) => {
+    const existing = await Announcement.findById(req.params.id);
+    if (!existing) return res.status(404).json({ message: "Notice not found." });
+    const allowed = [
+      "title",
+      "summary",
+      "message",
+      "category",
+      "academicYear",
+      "className",
+      "audience",
+      "isPublic",
+      "pinned",
+      "published",
+      "attachmentUrl",
+      "attachmentName",
+    ];
+    const update = Object.fromEntries(
+      Object.entries(req.body).filter(([key, value]) => allowed.includes(key) && value !== undefined),
+    );
+    if (update.published === true && !existing.publishedAt) update.publishedAt = new Date();
+    const updated = await Announcement.findByIdAndUpdate(req.params.id, update, {
+      new: true,
+      runValidators: true,
+    });
+    await audit(req, "updated", "announcement", `${updated.refNo || ""} · ${updated.title}`);
+    emitChanged({ type: "announcements" }, { global: true });
+    return res.json(updated);
+  }),
+);
+
+app.delete(
+  "/api/announcements/:id",
+  auth,
+  allow("admin", "teacher"),
+  asyncHandler(async (req, res) => {
+    const deleted = await Announcement.findByIdAndUpdate(
+      req.params.id,
+      { isDeleted: true, deletedAt: new Date(), deletedBy: req.user._id },
+      { new: true },
+    );
+    if (!deleted) return res.status(404).json({ message: "Notice not found." });
+    await audit(req, "soft-deleted", "announcement", `${deleted.refNo || ""} · ${deleted.title}`);
+    emitChanged({ type: "announcements" }, { global: true });
+    return res.json({ message: "Notice moved to Trash." });
   }),
 );
 
@@ -1249,7 +1498,7 @@ app.get(
   auth,
   allow("admin"),
   asyncHandler(async (_, res) => {
-    const activity = await Activity.find().sort({ createdAt: -1 }).limit(200);
+    const activity = await Activity.find().sort({ createdAt: -1 }).limit(200).lean();
     return res.json(activity);
   }),
 );
@@ -1260,7 +1509,8 @@ app.get(
   asyncHandler(async (req, res) => {
     const notifications = await Notification.find({ user: req.user._id })
       .sort({ createdAt: -1 })
-      .limit(100);
+      .limit(100)
+      .lean();
     return res.json(notifications);
   }),
 );

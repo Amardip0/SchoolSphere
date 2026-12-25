@@ -1,0 +1,770 @@
+import express from "express";
+import crypto from "node:crypto";
+import multer from "multer";
+import {
+  User,
+  Admin,
+  Attendance,
+  Mark,
+  Fee,
+  Announcement,
+  BusRoute,
+  PTM,
+  Grievance,
+  ExamSchedule,
+  LibraryBook,
+  BookIssue,
+  NotificationLog,
+  PromotionHistory,
+  Activity,
+  Note,
+  Timetable,
+  Admission,
+  LetterRecord,
+} from "./models.js";
+import { auth, allow, audit, asyncHandler, roleOf, childIds } from "./middleware.js";
+import { uploadAsset, getStorageMode } from "./services/storageService.js";
+import { triggerAlert } from "./services/alertService.js";
+
+const router = express.Router();
+
+const memoryUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 },
+});
+
+const CLASS_ORDER = ["JKG", "SKG", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"];
+const nextClass = cls => {
+  const idx = CLASS_ORDER.indexOf(String(cls));
+  if (idx === -1) return "Alumni";
+  if (idx === CLASS_ORDER.length - 1) return "Alumni";
+  return CLASS_ORDER[idx + 1];
+};
+
+const ensureCardCode = async user => {
+  if (user.cardCode) return user.cardCode;
+  const code = `SA-${String(user.role || "USR").slice(0, 3).toUpperCase()}-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
+  user.cardCode = code;
+  await user.save();
+  return code;
+};
+
+const toCsv = (rows, columns) => {
+  const esc = v => {
+    const s = String(v ?? "");
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  return [columns.join(","), ...rows.map(row => columns.map(col => esc(row[col])).join(","))].join("\n");
+};
+
+/* ---------------- Cloud Storage Upload ---------------- */
+router.get("/storage/mode", auth, allow("admin"), (_, res) => {
+  res.json({ mode: getStorageMode() });
+});
+
+router.post(
+  "/storage/upload",
+  auth,
+  memoryUpload.single("file"),
+  asyncHandler(async (req, res) => {
+    if (!req.file) return res.status(400).json({ message: "Choose a file to upload." });
+    const folder = String(req.body.folder || "schoolsphere").replace(/[^a-zA-Z0-9/_-]/g, "");
+    const result = await uploadAsset({
+      buffer: req.file.buffer,
+      originalName: req.file.originalname,
+      mimeType: req.file.mimetype,
+      folder,
+    });
+    await audit(req, "uploaded", "file", `${result.fileName} (${result.provider})`);
+    return res.status(201).json(result);
+  }),
+);
+
+/* ---------------- Digital ID Cards & Public Verification ---------------- */
+router.get(
+  "/verify-id/:cardCode",
+  asyncHandler(async (req, res) => {
+    const code = String(req.params.cardCode || "").trim().toUpperCase();
+    if (!code) return res.status(400).json({ message: "Invalid card code." });
+    const user = await User.findOne({ cardCode: code, isDeleted: { $ne: true } })
+      .select("name role className section status cardCode academicYear")
+      .lean();
+    if (!user) return res.status(404).json({ message: "ID card not found or inactive." });
+    return res.json({
+      cardCode: user.cardCode,
+      name: user.name,
+      role: user.role,
+      className: user.role === "student" ? `${user.className || ""}${user.section ? ` - ${user.section}` : ""}` : null,
+      academicYear: user.academicYear || "2026-27",
+      status: user.status === "inactive" ? "Inactive" : "Active",
+    });
+  }),
+);
+
+router.get(
+  "/id-cards/me",
+  auth,
+  asyncHandler(async (req, res) => {
+    if (req.auth?.scope === "admin") {
+      return res.json({
+        _id: req.user._id,
+        name: req.user.name,
+        email: req.user.email,
+        role: "admin",
+        designation: "Principal / Administrator",
+        cardCode: `SA-ADM-${String(req.user._id).slice(-6).toUpperCase()}`,
+        academicYear: "2026-27",
+        status: "active",
+      });
+    }
+    const user = await User.findById(req.user._id).select("-password -emailOtpHash -resetOtpHash");
+    if (!user) return res.status(404).json({ message: "Account not found." });
+    await ensureCardCode(user);
+    return res.json(user);
+  }),
+);
+
+router.get(
+  "/id-cards",
+  auth,
+  allow("admin", "teacher"),
+  asyncHandler(async (req, res) => {
+    const filter = { isDeleted: { $ne: true } };
+    if (req.query.role && ["student", "teacher", "parent"].includes(req.query.role)) {
+      filter.role = req.query.role;
+    }
+    if (req.query.className && req.query.className !== "All") {
+      filter.className = req.query.className;
+    }
+    const users = await User.find(filter)
+      .select("-password -emailOtpHash -resetOtpHash")
+      .sort({ className: 1, name: 1 })
+      .limit(500);
+    for (const user of users) {
+      if (!user.cardCode) await ensureCardCode(user);
+    }
+    return res.json(users);
+  }),
+);
+
+/* ---------------- Transport / Bus Routes ---------------- */
+router.get(
+  "/transport/routes",
+  auth,
+  asyncHandler(async (_, res) => {
+    const routes = await BusRoute.find({ isDeleted: { $ne: true } }).sort({ routeNumber: 1 });
+    return res.json(routes);
+  }),
+);
+
+router.get(
+  "/transport/my-route",
+  auth,
+  asyncHandler(async (req, res) => {
+    const role = roleOf(req);
+    let targetIds = [];
+    if (role === "student") targetIds = [req.user._id];
+    else if (role === "parent") targetIds = childIds(req.user);
+    else return res.json([]);
+    const students = await User.find({ _id: { $in: targetIds }, isDeleted: { $ne: true } })
+      .select("name className busRouteId busStop")
+      .populate("busRouteId");
+    return res.json(students.filter(s => s.busRouteId && !s.busRouteId.isDeleted));
+  }),
+);
+
+router.post(
+  "/transport/routes",
+  auth,
+  allow("admin"),
+  asyncHandler(async (req, res) => {
+    const { routeNumber, busNumber, driverName, driverPhone } = req.body;
+    if (!routeNumber || !busNumber || !driverName || !driverPhone) {
+      return res.status(400).json({ message: "Route number, bus number, driver name and phone are required." });
+    }
+    const route = await BusRoute.create({
+      routeNumber: String(routeNumber).trim(),
+      busNumber: String(busNumber).trim(),
+      driverName: String(driverName).trim(),
+      driverPhone: String(driverPhone).trim(),
+      attendantName: String(req.body.attendantName || "").trim(),
+      stops: Array.isArray(req.body.stops) ? req.body.stops : [],
+      monthlyFee: Number(req.body.monthlyFee || 0),
+      status: req.body.status || "active",
+    });
+    await audit(req, "created", "busroute", `${route.routeNumber} (${route.busNumber})`);
+    return res.status(201).json(route);
+  }),
+);
+
+router.patch(
+  "/transport/routes/:id",
+  auth,
+  allow("admin"),
+  asyncHandler(async (req, res) => {
+    const allowed = ["routeNumber", "busNumber", "driverName", "driverPhone", "attendantName", "stops", "monthlyFee", "status"];
+    const update = Object.fromEntries(
+      Object.entries(req.body).filter(([key, value]) => allowed.includes(key) && value !== undefined),
+    );
+    const route = await BusRoute.findByIdAndUpdate(req.params.id, update, { new: true, runValidators: true });
+    if (!route) return res.status(404).json({ message: "Bus route not found." });
+    await audit(req, "updated", "busroute", route.routeNumber);
+    return res.json(route);
+  }),
+);
+
+router.delete(
+  "/transport/routes/:id",
+  auth,
+  allow("admin"),
+  asyncHandler(async (req, res) => {
+    const route = await BusRoute.findByIdAndUpdate(
+      req.params.id,
+      { isDeleted: true, deletedAt: new Date(), deletedBy: req.user._id },
+      { new: true },
+    );
+    if (!route) return res.status(404).json({ message: "Bus route not found." });
+    await audit(req, "soft-deleted", "busroute", route.routeNumber);
+    return res.json({ message: "Bus route moved to Trash." });
+  }),
+);
+
+router.post(
+  "/transport/assign",
+  auth,
+  allow("admin"),
+  asyncHandler(async (req, res) => {
+    const { studentId, busRouteId, busStop } = req.body;
+    const student = await User.findOneAndUpdate(
+      { _id: studentId, role: "student", isDeleted: { $ne: true } },
+      { busRouteId: busRouteId || null, busStop: busStop || "" },
+      { new: true },
+    ).populate("busRouteId");
+    if (!student) return res.status(404).json({ message: "Student not found." });
+    await audit(req, "assigned", "transport", `${student.name} -> ${busStop || "removed"}`);
+    return res.json(student);
+  }),
+);
+
+/* ---------------- PTM Scheduler & Grievances ---------------- */
+router.get(
+  "/ptms",
+  auth,
+  asyncHandler(async (req, res) => {
+    const role = roleOf(req);
+    const filter = {};
+    if (role === "student" && req.user.className) {
+      filter.$or = [{ className: req.user.className }, { className: "All Classes" }];
+    } else if (role === "parent") {
+      const children = await User.find({ _id: { $in: childIds(req.user) } }, "className").lean();
+      const classes = [...new Set(children.map(c => c.className).filter(Boolean))];
+      filter.$or = [{ className: { $in: classes } }, { className: "All Classes" }];
+    }
+    const items = await PTM.find(filter).sort({ date: 1, startTime: 1 }).limit(100);
+    return res.json(items);
+  }),
+);
+
+router.post(
+  "/ptms",
+  auth,
+  allow("admin", "teacher"),
+  asyncHandler(async (req, res) => {
+    const { title, className, date, startTime, endTime, roomOrLink, agenda } = req.body;
+    if (!title || !className || !date || !startTime || !endTime) {
+      return res.status(400).json({ message: "Title, class, date and time slot are required." });
+    }
+    const ptm = await PTM.create({ title, className, date, startTime, endTime, roomOrLink, agenda, createdBy: req.user._id });
+    await audit(req, "scheduled", "ptm", `${className} · ${date}`);
+    return res.status(201).json(ptm);
+  }),
+);
+
+router.delete(
+  "/ptms/:id",
+  auth,
+  allow("admin", "teacher"),
+  asyncHandler(async (req, res) => {
+    const ptm = await PTM.findByIdAndDelete(req.params.id);
+    if (!ptm) return res.status(404).json({ message: "PTM not found." });
+    await audit(req, "deleted", "ptm", ptm.title);
+    return res.json({ message: "PTM deleted." });
+  }),
+);
+
+router.get(
+  "/grievances",
+  auth,
+  asyncHandler(async (req, res) => {
+    const role = roleOf(req);
+    const filter = role === "admin" || role === "teacher" ? {} : { submittedBy: req.user._id };
+    const items = await Grievance.find(filter).sort({ createdAt: -1 }).limit(200);
+    return res.json(items);
+  }),
+);
+
+router.post(
+  "/grievances",
+  auth,
+  allow("student", "parent"),
+  asyncHandler(async (req, res) => {
+    const { category, subject, description } = req.body;
+    if (!subject?.trim() || !description?.trim()) {
+      return res.status(400).json({ message: "Subject and description are required." });
+    }
+    const item = await Grievance.create({
+      submittedBy: req.user._id,
+      submitterName: req.user.name,
+      submitterRole: req.user.role,
+      category: category || "Other",
+      subject: subject.trim(),
+      description: description.trim(),
+      status: "Open",
+    });
+    await audit(req, "submitted", "grievance", `${item.category}: ${item.subject}`);
+    return res.status(201).json(item);
+  }),
+);
+
+router.patch(
+  "/grievances/:id",
+  auth,
+  allow("admin", "teacher"),
+  asyncHandler(async (req, res) => {
+    const { status, remarks } = req.body;
+    if (!["Open", "In Progress", "Resolved"].includes(status)) {
+      return res.status(400).json({ message: "Invalid status." });
+    }
+    const item = await Grievance.findByIdAndUpdate(
+      req.params.id,
+      { status, remarks: String(remarks || ""), handledBy: req.user._id },
+      { new: true },
+    );
+    if (!item) return res.status(404).json({ message: "Grievance not found." });
+    await audit(req, "updated", "grievance", `${item.subject} -> ${status}`);
+    await triggerAlert({
+      userIds: [item.submittedBy],
+      title: `Feedback Status: ${status}`,
+      message: `Your request "${item.subject}" is now ${status}.${remarks ? ` Remarks: ${remarks}` : ""}`,
+      event: "grievance_updated",
+      channels: ["in-app"],
+    });
+    return res.json(item);
+  }),
+);
+
+/* ---------------- Exams, Admit Cards & Seating Plan ---------------- */
+router.get(
+  "/exams/schedules",
+  auth,
+  asyncHandler(async (req, res) => {
+    const filter = {};
+    if (req.query.className && req.query.className !== "All") filter.className = req.query.className;
+    if (req.query.examName) filter.examName = req.query.examName;
+    const role = roleOf(req);
+    if (role === "student" && req.user.className) filter.className = req.user.className;
+    const items = await ExamSchedule.find(filter).sort({ date: 1, startTime: 1 }).limit(300);
+    return res.json(items);
+  }),
+);
+
+router.post(
+  "/exams/schedules",
+  auth,
+  allow("admin", "teacher"),
+  asyncHandler(async (req, res) => {
+    const { examName, className, subject, date, startTime, endTime, room, seatPrefix } = req.body;
+    if (!examName || !className || !subject || !date || !startTime || !endTime) {
+      return res.status(400).json({ message: "All exam schedule fields are required." });
+    }
+    const item = await ExamSchedule.create({ examName, className, subject, date, startTime, endTime, room, seatPrefix, createdBy: req.user._id });
+    await audit(req, "created", "examschedule", `${examName} · ${className} · ${subject}`);
+    return res.status(201).json(item);
+  }),
+);
+
+router.delete(
+  "/exams/schedules/:id",
+  auth,
+  allow("admin", "teacher"),
+  asyncHandler(async (req, res) => {
+    await ExamSchedule.findByIdAndDelete(req.params.id);
+    return res.json({ message: "Exam schedule deleted." });
+  }),
+);
+
+router.patch(
+  "/exams/admit-override/:studentId",
+  auth,
+  allow("admin"),
+  asyncHandler(async (req, res) => {
+    const student = await User.findOneAndUpdate(
+      { _id: req.params.studentId, role: "student" },
+      { admitCardOverride: Boolean(req.body.admitCardOverride) },
+      { new: true },
+    ).select("name className admitCardOverride");
+    if (!student) return res.status(404).json({ message: "Student not found." });
+    await audit(req, "updated", "admitCardOverride", `${student.name}: ${student.admitCardOverride}`);
+    return res.json(student);
+  }),
+);
+
+router.get(
+  "/exams/admit-card/:studentId",
+  auth,
+  asyncHandler(async (req, res) => {
+    const role = roleOf(req);
+    const sid = req.params.studentId === "me" ? String(req.user._id) : req.params.studentId;
+    if (role === "student" && sid !== String(req.user._id)) {
+      return res.status(403).json({ message: "Access denied." });
+    }
+    if (role === "parent" && !childIds(req.user).includes(sid)) {
+      return res.status(403).json({ message: "Access denied." });
+    }
+    const student = await User.findOne({ _id: sid, role: "student", isDeleted: { $ne: true } })
+      .select("name email className section rollNo admissionNo photoUrl admitCardOverride academicYear")
+      .lean();
+    if (!student) return res.status(404).json({ message: "Student not found." });
+    const pendingFees = await Fee.countDocuments({
+      student: sid,
+      isDeleted: { $ne: true },
+      status: { $in: ["due", "pending", "overdue"] },
+    });
+    const cleared = pendingFees === 0 || Boolean(student.admitCardOverride);
+    const examName = req.query.examName || undefined;
+    const schedFilter = { className: student.className };
+    if (examName) schedFilter.examName = examName;
+    const schedule = await ExamSchedule.find(schedFilter).sort({ date: 1, startTime: 1 }).lean();
+    return res.json({ student, pendingFees, cleared, schedule });
+  }),
+);
+
+router.get(
+  "/exams/seating-plan",
+  auth,
+  allow("admin", "teacher"),
+  asyncHandler(async (req, res) => {
+    const className = req.query.className;
+    if (!className) return res.status(400).json({ message: "Select a class." });
+    const room = req.query.room || "Hall A";
+    const students = await User.find({ role: "student", className, isDeleted: { $ne: true } })
+      .select("name rollNo admissionNo section admitCardOverride")
+      .sort({ rollNo: 1, name: 1 })
+      .lean();
+    const seats = students.map((s, idx) => ({
+      seatNo: `${room.replace(/\s+/g, "").slice(0, 2).toUpperCase()}-${String(idx + 1).padStart(2, "0")}`,
+      room,
+      ...s,
+    }));
+    return res.json({ className, room, seats });
+  }),
+);
+
+/* ---------------- Library ---------------- */
+router.get(
+  "/library/books",
+  auth,
+  asyncHandler(async (_, res) => {
+    const books = await LibraryBook.find({ isDeleted: { $ne: true } }).sort({ title: 1 });
+    return res.json(books);
+  }),
+);
+
+router.post(
+  "/library/books",
+  auth,
+  allow("admin", "teacher"),
+  asyncHandler(async (req, res) => {
+    const { title, author, isbn, category, totalCopies } = req.body;
+    if (!title || !author) return res.status(400).json({ message: "Title and author are required." });
+    const total = Math.max(1, Number(totalCopies || 1));
+    const book = await LibraryBook.create({ title, author, isbn, category, totalCopies: total, availableCopies: total });
+    await audit(req, "created", "librarybook", book.title);
+    return res.status(201).json(book);
+  }),
+);
+
+router.delete(
+  "/library/books/:id",
+  auth,
+  allow("admin", "teacher"),
+  asyncHandler(async (req, res) => {
+    const book = await LibraryBook.findByIdAndUpdate(
+      req.params.id,
+      { isDeleted: true, deletedAt: new Date(), deletedBy: req.user._id },
+      { new: true },
+    );
+    if (!book) return res.status(404).json({ message: "Book not found." });
+    await audit(req, "soft-deleted", "librarybook", book.title);
+    return res.json({ message: "Book moved to Trash." });
+  }),
+);
+
+router.get(
+  "/library/issues",
+  auth,
+  asyncHandler(async (req, res) => {
+    const role = roleOf(req);
+    const filter = {};
+    if (role === "student") filter.studentId = req.user._id;
+    else if (role === "parent") filter.studentId = { $in: childIds(req.user) };
+    const issues = await BookIssue.find(filter)
+      .populate("bookId", "title author isbn")
+      .populate("studentId", "name className email")
+      .sort({ createdAt: -1 })
+      .limit(300);
+    return res.json(issues);
+  }),
+);
+
+router.post(
+  "/library/issue",
+  auth,
+  allow("admin", "teacher"),
+  asyncHandler(async (req, res) => {
+    const { bookId, studentId, dueDate } = req.body;
+    if (!bookId || !studentId || !dueDate) {
+      return res.status(400).json({ message: "Book, student and due date are required." });
+    }
+    const book = await LibraryBook.findOne({ _id: bookId, isDeleted: { $ne: true } });
+    if (!book || book.availableCopies < 1) {
+      return res.status(400).json({ message: "No copies available for this book." });
+    }
+    const issue = await BookIssue.create({
+      bookId,
+      studentId,
+      issueDate: new Date().toISOString().slice(0, 10),
+      dueDate,
+      status: "issued",
+      issuedBy: req.user._id,
+    });
+    book.availableCopies -= 1;
+    await book.save();
+    await audit(req, "issued", "library", `${book.title}`);
+    return res.status(201).json(issue);
+  }),
+);
+
+router.post(
+  "/library/return/:issueId",
+  auth,
+  allow("admin", "teacher"),
+  asyncHandler(async (req, res) => {
+    const issue = await BookIssue.findById(req.params.issueId);
+    if (!issue || issue.status === "returned") {
+      return res.status(400).json({ message: "Issue record already returned or missing." });
+    }
+    const today = new Date();
+    const due = new Date(issue.dueDate);
+    const overdueDays = Math.max(0, Math.floor((today - due) / (1000 * 60 * 60 * 24)));
+    issue.returnDate = today.toISOString().slice(0, 10);
+    issue.status = "returned";
+    issue.lateFine = overdueDays * 5;
+    await issue.save();
+    await LibraryBook.findByIdAndUpdate(issue.bookId, { $inc: { availableCopies: 1 } });
+    await audit(req, "returned", "library", `Fine: ₹${issue.lateFine}`);
+    return res.json(issue);
+  }),
+);
+
+/* ---------------- Year-End Promotion & Full Backup ---------------- */
+router.get(
+  "/admin/promotion/preview",
+  auth,
+  allow("admin"),
+  asyncHandler(async (req, res) => {
+    const fromClass = String(req.query.fromClass || "");
+    const sourceYear = String(req.query.sourceYear || "2026-27");
+    if (!fromClass) return res.status(400).json({ message: "Select a source class." });
+    const students = await User.find({
+      role: "student",
+      className: fromClass,
+      isDeleted: { $ne: true },
+      status: { $ne: "alumni" },
+    })
+      .select("name email className section rollNo academicYear")
+      .sort({ name: 1 })
+      .lean();
+    return res.json({ fromClass, toClass: nextClass(fromClass), sourceYear, students });
+  }),
+);
+
+router.post(
+  "/admin/promotion/run",
+  auth,
+  allow("admin"),
+  asyncHandler(async (req, res) => {
+    const { sourceYear = "2026-27", targetYear = "2027-28", fromClass, promoteIds = [], totalCount = 0 } = req.body;
+    if (!fromClass || !Array.isArray(promoteIds) || !promoteIds.length) {
+      return res.status(400).json({ message: "Select class and at least one student to promote." });
+    }
+    const toClass = nextClass(fromClass);
+    const update =
+      toClass === "Alumni"
+        ? { status: "alumni", academicYear: targetYear }
+        : { className: toClass, academicYear: targetYear };
+    const result = await User.updateMany(
+      { _id: { $in: promoteIds }, role: "student", className: fromClass },
+      { $set: update },
+    );
+    const history = await PromotionHistory.create({
+      sourceYear,
+      targetYear,
+      fromClass,
+      toClass,
+      promotedCount: result.modifiedCount,
+      heldBackCount: Math.max(0, Number(totalCount) - result.modifiedCount),
+      studentIds: promoteIds,
+      promotedBy: req.user._id,
+    });
+    await audit(req, "promoted", "students", `${fromClass} -> ${toClass} (${result.modifiedCount})`);
+    return res.json({ message: `${result.modifiedCount} students promoted to ${toClass}.`, history });
+  }),
+);
+
+router.get(
+  "/admin/backup/json",
+  auth,
+  allow("admin"),
+  asyncHandler(async (_, res) => {
+    const [admins, users, attendance, marks, notes, timetables, admissions, fees, announcements, letters, busRoutes, ptms, grievances, books, issues, activity] =
+      await Promise.all([
+        Admin.find({}, "-password").lean(),
+        User.find({}, "-password -emailOtpHash -resetOtpHash").lean(),
+        Attendance.find().lean(),
+        Mark.find().lean(),
+        Note.find().lean(),
+        Timetable.find().lean(),
+        Admission.find().lean(),
+        Fee.find().lean(),
+        Announcement.find().lean(),
+        LetterRecord.find().lean(),
+        BusRoute.find().lean(),
+        PTM.find().lean(),
+        Grievance.find().lean(),
+        LibraryBook.find().lean(),
+        BookIssue.find().lean(),
+        Activity.find().sort({ createdAt: -1 }).limit(1000).lean(),
+      ]);
+    await audit({ user: null, auth: { scope: "admin" } }, "exported", "backup", "Full JSON backup");
+    res.setHeader("Content-Type", "application/json");
+    res.setHeader("Content-Disposition", `attachment; filename="schoolsphere-backup-${new Date().toISOString().slice(0, 10)}.json"`);
+    return res.send(JSON.stringify({ exportedAt: new Date().toISOString(), database: "schoolsphere", admins, users, attendance, marks, notes, timetables, admissions, fees, announcements, letters, busRoutes, ptms, grievances, books, issues, activity }, null, 2));
+  }),
+);
+
+router.get(
+  "/admin/backup/csv/:module",
+  auth,
+  allow("admin"),
+  asyncHandler(async (req, res) => {
+    const mod = req.params.module;
+    let csv = "";
+    if (mod === "students") {
+      const rows = await User.find({ role: "student", isDeleted: { $ne: true } }, "name email className section rollNo phone academicYear status").lean();
+      csv = toCsv(rows, ["name", "email", "className", "section", "rollNo", "phone", "academicYear", "status"]);
+    } else if (mod === "fees") {
+      const rows = await Fee.find({ isDeleted: { $ne: true } }).populate("student", "name className").lean();
+      csv = toCsv(rows.map(r => ({ student: r.student?.name, className: r.student?.className, title: r.title, amount: r.amount, dueDate: r.dueDate, status: r.status, receiptNo: r.receiptNo })), ["student", "className", "title", "amount", "dueDate", "status", "receiptNo"]);
+    } else if (mod === "attendance") {
+      const rows = await Attendance.find().populate("student", "name className").lean();
+      csv = toCsv(rows.map(r => ({ student: r.student?.name, className: r.className, date: r.date, status: r.status, note: r.note })), ["student", "className", "date", "status", "note"]);
+    } else if (mod === "results") {
+      const rows = await Mark.find().populate("student", "name className").lean();
+      csv = toCsv(rows.map(r => ({ student: r.student?.name, className: r.student?.className, subject: r.subject, exam: r.exam, score: r.score, maxScore: r.maxScore, published: r.published })), ["student", "className", "subject", "exam", "score", "maxScore", "published"]);
+    } else if (mod === "notices") {
+      const rows = await Announcement.find({ isDeleted: { $ne: true } }).lean();
+      csv = toCsv(rows, ["refNo", "title", "category", "audience", "className", "isPublic", "published"]);
+    } else {
+      return res.status(400).json({ message: "Unknown export module." });
+    }
+    res.setHeader("Content-Type", "text/csv");
+    res.setHeader("Content-Disposition", `attachment; filename="schoolsphere-${mod}-${new Date().toISOString().slice(0, 10)}.csv"`);
+    return res.send(csv);
+  }),
+);
+
+/* ---------------- Trash / Recycle Bin (Soft Delete Restore) ---------------- */
+const TRASH_MODELS = {
+  users: User,
+  fees: Fee,
+  announcements: Announcement,
+  busroutes: BusRoute,
+  librarybooks: LibraryBook,
+};
+
+router.get(
+  "/admin/trash",
+  auth,
+  allow("admin"),
+  asyncHandler(async (_, res) => {
+    const [users, fees, announcements, busroutes, librarybooks] = await Promise.all([
+      User.find({ isDeleted: true }, "name email role className deletedAt").lean(),
+      Fee.find({ isDeleted: true }, "title amount status deletedAt").lean(),
+      Announcement.find({ isDeleted: true }, "refNo title category deletedAt").lean(),
+      BusRoute.find({ isDeleted: true }, "routeNumber busNumber driverName deletedAt").lean(),
+      LibraryBook.find({ isDeleted: true }, "title author deletedAt").lean(),
+    ]);
+    return res.json({ users, fees, announcements, busroutes, librarybooks });
+  }),
+);
+
+router.post(
+  "/admin/trash/restore",
+  auth,
+  allow("admin"),
+  asyncHandler(async (req, res) => {
+    const { collection, id } = req.body;
+    const Model = TRASH_MODELS[collection];
+    if (!Model || !id) return res.status(400).json({ message: "Valid collection and id required." });
+    const restored = await Model.findByIdAndUpdate(id, { isDeleted: false, deletedAt: null, deletedBy: null }, { new: true });
+    if (!restored) return res.status(404).json({ message: "Record not found." });
+    await audit(req, "restored", collection, String(id));
+    return res.json({ message: "Record restored successfully." });
+  }),
+);
+
+router.delete(
+  "/admin/trash/permanent",
+  auth,
+  allow("admin"),
+  asyncHandler(async (req, res) => {
+    const { collection, id } = req.body;
+    const Model = TRASH_MODELS[collection];
+    if (!Model || !id) return res.status(400).json({ message: "Valid collection and id required." });
+    await Model.findByIdAndDelete(id);
+    await audit(req, "permanently-deleted", collection, String(id));
+    return res.json({ message: "Record permanently deleted." });
+  }),
+);
+
+/* ---------------- Notification / Alert Logs ---------------- */
+router.get(
+  "/admin/notification-logs",
+  auth,
+  allow("admin"),
+  asyncHandler(async (_, res) => {
+    const logs = await NotificationLog.find().sort({ createdAt: -1 }).limit(200);
+    return res.json(logs);
+  }),
+);
+
+router.post(
+  "/admin/alerts/test",
+  auth,
+  allow("admin"),
+  asyncHandler(async (req, res) => {
+    const { phone, email, message } = req.body;
+    const results = await triggerAlert({
+      phone,
+      email,
+      title: "Test Alert",
+      message: message || "This is a test alert from SchoolSphere ERP.",
+      event: "admin_test",
+      channels: ["email", "sms", "whatsapp"],
+    });
+    return res.json({ message: "Test alert processed.", results });
+  }),
+);
+
+export default router;
