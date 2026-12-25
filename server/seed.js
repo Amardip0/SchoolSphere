@@ -45,17 +45,28 @@ async function seed() {
   ];
   const admin = admins[0];
 
-  const teachers = Array.from({ length: 9 }, (_, i) => ({
-    _id: new ObjectId(),
-    name: `Teacher ${i + 1}`,
-    email: `teacher${i + 1}@schoolsphere.demo`,
-    password: passwordHash,
-    role: "teacher",
-    phone: `910000${String(i + 1).padStart(4, "0")}`,
-    className: classes[i % classes.length],
-    section: sections[i % sections.length],
-    emailVerified: true,
-  }));
+  const teachers = Array.from({ length: 9 }, (_, i) => {
+    const mainSubject = subjects[i % subjects.length];
+    const secondSubject = subjects[(i + 1) % subjects.length];
+    const primaryClass = classes[i % classes.length];
+    const secondaryClass = classes[(i + 2) % classes.length];
+    return {
+      _id: new ObjectId(),
+      name: `Teacher ${i + 1}`,
+      email: `teacher${i + 1}@schoolsphere.demo`,
+      password: passwordHash,
+      role: "teacher",
+      phone: `910000${String(i + 1).padStart(4, "0")}`,
+      className: primaryClass,
+      section: sections[i % sections.length],
+      subjects: [mainSubject, secondSubject],
+      assignedClasses: [
+        { className: primaryClass, subject: mainSubject, isClassTeacher: true },
+        { className: secondaryClass, subject: secondSubject, isClassTeacher: false },
+      ],
+      emailVerified: true,
+    };
+  });
 
   const students = Array.from({ length: 50 }, (_, i) => ({
     _id: new ObjectId(),
@@ -114,16 +125,53 @@ async function seed() {
     createdBy: teachers[i % teachers.length]._id,
   }));
 
-  const timetables = Array.from({ length: 50 }, (_, i) => ({
-    _id: new ObjectId(),
-    className: classes[i % classes.length],
-    day: days[i % days.length],
-    startTime: ["09:00", "10:00", "11:00", "12:00", "14:00"][i % 5],
-    endTime: ["09:50", "10:50", "11:50", "12:50", "14:50"][i % 5],
-    subject: subjects[i % subjects.length],
-    room: `Room ${101 + (i % 10)}`,
-    teacher: teachers[i % teachers.length]._id,
-  }));
+  const slots = [
+    ["09:00", "09:50"],
+    ["10:00", "10:50"],
+    ["11:00", "11:50"],
+    ["12:00", "12:50"],
+    ["14:00", "14:50"],
+  ];
+  const timetables = [];
+  for (let d = 0; d < days.length; d++) {
+    for (let s = 0; s < slots.length; s++) {
+      for (let c = 0; c < classes.length; c++) {
+        const teacherIdx = (c + s + d) % teachers.length;
+        const subjectIdx = (c + s * 2 + d) % subjects.length;
+        timetables.push({
+          _id: new ObjectId(),
+          className: classes[c],
+          day: days[d],
+          startTime: slots[s][0],
+          endTime: slots[s][1],
+          subject: subjects[subjectIdx],
+          room: `Room ${101 + c}`,
+          teacher: teachers[teacherIdx]._id,
+        });
+      }
+    }
+  }
+
+  const examschedules = [];
+  for (let c = 0; c < classes.length; c++) {
+    for (let sub = 0; sub < 5; sub++) {
+      const dateObj = new Date("2026-10-12");
+      dateObj.setDate(dateObj.getDate() + sub * 2);
+      examschedules.push({
+        _id: new ObjectId(),
+        examName: "Mid Term 2026",
+        className: classes[c],
+        academicYear: "2026-27",
+        subject: subjects[sub],
+        date: dateObj.toISOString().slice(0, 10),
+        startTime: "09:30",
+        endTime: "12:30",
+        room: `Hall ${String.fromCharCode(65 + c)}`,
+        seatPrefix: `C${classes[c]}`,
+        createdBy: admin._id,
+      });
+    }
+  }
 
   const admissions = Array.from({ length: 50 }, (_, i) => ({
     _id: new ObjectId(),
@@ -196,6 +244,7 @@ async function seed() {
     marks,
     notes,
     timetables,
+    examschedules,
     admissions,
     fees,
     announcements,

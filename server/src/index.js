@@ -122,7 +122,11 @@ const safeUser = u => ({
   emailVerified: u.emailVerified,
   className: u.className,
   section: u.section,
+  rollNo: u.rollNo,
   phone: u.phone,
+  parentOf: u.parentOf || [],
+  subjects: u.subjects || [],
+  assignedClasses: u.assignedClasses || [],
 });
 const safeAdmin = a => ({
   id: a._id,
@@ -473,6 +477,36 @@ app.post(
     sendWelcomeEmail({ name: user.name, email: user.email, role: user.role, loginPath: `/${user.role}/login` }).catch(() => {});
     emitChanged({ type: "user" }, { global: true });
     return res.status(201).json({ user: safeUser(user) });
+  }),
+);
+
+app.patch(
+  "/api/users/:id/assign",
+  auth,
+  allow("admin"),
+  asyncHandler(async (req, res) => {
+    const { assignedClasses = [], subjects = [] } = req.body;
+    const cleanAssigned = Array.isArray(assignedClasses)
+      ? assignedClasses
+          .filter(item => item && item.className)
+          .map(item => ({
+            className: String(item.className).trim(),
+            subject: String(item.subject || "").trim(),
+            isClassTeacher: Boolean(item.isClassTeacher),
+          }))
+      : [];
+    const cleanSubjects = Array.isArray(subjects)
+      ? [...new Set(subjects.map(s => String(s || "").trim()).filter(Boolean))]
+      : [...new Set(cleanAssigned.map(a => a.subject).filter(Boolean))];
+    const user = await User.findOneAndUpdate(
+      { _id: req.params.id, role: "teacher", isDeleted: { $ne: true } },
+      { assignedClasses: cleanAssigned, subjects: cleanSubjects },
+      { new: true, runValidators: true },
+    ).select("-password -emailOtpHash -resetOtpHash");
+    if (!user) return res.status(404).json({ message: "Teacher not found." });
+    await audit(req, "assigned", "teacher", `${user.name}: ${cleanAssigned.length} class(es)`);
+    emitChanged({ type: "user" }, { global: true });
+    return res.json({ user: safeUser(user) });
   }),
 );
 
@@ -1029,9 +1063,19 @@ app.post(
   auth,
   allow("admin"),
   asyncHandler(async (req, res) => {
-    const { className, day, startTime, endTime, subject } = req.body;
+    const { className, day, startTime, endTime, subject, teacher } = req.body;
     if (!className || !day || !startTime || !endTime || !subject) {
       return res.status(400).json({ message: "Class, day, times and subject are required." });
+    }
+    const classConflict = await Timetable.findOne({ className, day, startTime });
+    if (classConflict) {
+      return res.status(409).json({ message: `Class ${className} already has ${classConflict.subject} on ${day} at ${startTime}.` });
+    }
+    if (teacher) {
+      const teacherConflict = await Timetable.findOne({ teacher, day, startTime });
+      if (teacherConflict) {
+        return res.status(409).json({ message: `Selected teacher is already booked for Class ${teacherConflict.className} on ${day} at ${startTime}.` });
+      }
     }
     const item = await Timetable.create(req.body);
     await audit(req, "created", "timetable", `${className} ${day} ${subject}`);

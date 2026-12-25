@@ -328,3 +328,36 @@ button.top-profile:hover{background:#f6f7fb}
   .id-card{box-shadow:none!important;border:1px solid #94a3b8!important}
 }
 
+/* ---- Reusable Filter Bar, Tabs, Pagination & Fee Summary ---- */
+.tfb-wrap{padding:12px 15px;margin-bottom:14px;display:flex;flex-direction:column;gap:10px}
+.tfb-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tfb-tab{border:1px solid #e2e8f0;background:#fff;color:#475569;border-radius:8px;padding:6px 12px;font-size:11px;font-weight:700;transition:all .15s}
+.tfb-tab:hover{border-color:#c7c0f8;color:#4f46e5}
+.tfb-tab.active{background:#4f46e5;border-color:#4f46e5;color:#fff}
+.tfb-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.tfb-date{border:1px solid #e2e8f0;background:#fff;color:#334155;border-radius:9px;padding:8px 10px;font-size:11px;font-weight:700}
+.tfb-pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;border-top:1px solid #eef0f5;font-size:11px;color:#64748b}
+.fee-summary-bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.fee-sum-card{background:#fff;border:1px solid #e7eaf2;border-radius:12px;padding:14px 16px}
+.fee-sum-card span{display:block;font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.6px}
+.fee-sum-card strong{display:block;font:800 20px Manrope,sans-serif;margin-top:4px;color:#111827}
+.fee-sum-card.paid strong{color:#15803d}
+.fee-sum-card.due strong{color:#b45309}
+
+/* ---- Weekly Timetable Grid ---- */
+.tt-grid-panel{overflow:hidden}
+.tt-grid-table{width:100%;border-collapse:collapse;table-layout:fixed}
+.tt-grid-table th{text-align:center;background:#f8fafc;border-bottom:1px solid #e2e8f0;border-right:1px solid #f1f5f9;padding:11px 8px;font-size:10px;font-weight:800;color:#475569}
+.tt-slot-col{background:#f8fafc;text-align:center;border-right:1px solid #e2e8f0;padding:10px 8px;font-size:10px;color:#334155}
+.tt-cell{border-right:1px solid #f1f5f9;border-top:1px solid #f1f5f9;padding:8px;vertical-align:top;min-height:68px;white-space:normal}
+.tt-entry{position:relative;background:#eef2ff;border:1px solid #c7d2fe;border-radius:8px;padding:7px 8px;margin-bottom:4px}
+.tt-entry b{display:block;font-size:11px;color:#1e1b4b}
+.tt-entry small{display:block;font-size:9px;color:#4338ca;margin-top:2px}
+.tt-cell-actions{display:flex;gap:4px;margin-top:5px}
+.tt-cell-actions button{border:0;background:#fff;border-radius:5px;padding:3px 5px;color:#475569;display:grid;place-items:center}
+.tt-cell-actions button.danger{color:#b44742}
+.tt-empty{color:#cbd5e1;font-size:11px;display:block;text-align:center;padding:10px 0}
+@media(max-width:620px){
+  .fee-summary-bar{grid-template-columns:1fr}
+}
+

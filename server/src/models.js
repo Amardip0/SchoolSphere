@@ -55,6 +55,14 @@ const userSchema = new Schema(
     resetOtpHash: String,
     resetOtpExpires: Date,
     parentOf: [{ type: Schema.Types.ObjectId, ref: "User" }],
+    subjects: [{ type: String, trim: true }],
+    assignedClasses: [
+      {
+        className: { type: String, required: true, trim: true },
+        subject: { type: String, default: "", trim: true },
+        isClassTeacher: { type: Boolean, default: false },
+      },
+    ],
     isDeleted: { type: Boolean, default: false },
     deletedAt: { type: Date, default: null },
     deletedBy: { type: Schema.Types.ObjectId, default: null },

@@ -14,6 +14,7 @@ const PtmGrievancePage = lazy(() => import("./components/PtmGrievancePage"));
 const ExamsPage = lazy(() => import("./components/ExamsPage"));
 const LibraryPage = lazy(() => import("./components/LibraryPage"));
 const AdminToolsPage = lazy(() => import("./components/AdminToolsPage"));
+import { TableFilterBar, PaginationFooter, WeeklyTimetableGrid, classRank, naturalCompare } from "./components/TableFilterBar";
 import {
   GraduationCap, LayoutDashboard, Users, CalendarDays, ClipboardCheck, BookOpen,
   Wallet, MessageCircle, Settings, Bell, Search, Menu, X, LogOut, Plus, ArrowUpRight,
@@ -1515,6 +1516,20 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
   const [bulkStatuses, setBulkStatuses] = useState({});
   const [bulkSaving, setBulkSaving] = useState(false);
   const [noteFile, setNoteFile] = useState(null);
+  const [localSearch, setLocalSearch] = useState("");
+  const [classFilter, setClassFilter] = useState("All");
+  const [roleTab, setRoleTab] = useState("all");
+  const [statusTab, setStatusTab] = useState("all");
+  const [examFilter, setExamFilter] = useState("All");
+  const [subjectFilter, setSubjectFilter] = useState("All");
+  const [dateFilter, setDateFilter] = useState("");
+  const [visibleCount, setVisibleCount] = useState(20);
+  const [ttMode, setTtMode] = useState("class");
+  const [ttClass, setTtClass] = useState("6");
+  const [ttTeacher, setTtTeacher] = useState("");
+  const [assignTeacher, setAssignTeacher] = useState(null);
+  const [assignDraft, setAssignDraft] = useState("");
+  const [teachersList, setTeachersList] = useState([]);
 
   const config = {
     people: { title: "People & access", desc: "Manage students, teachers and campus accounts.", endpoint: "/users", eyebrow: "CAMPUS DIRECTORY" },
@@ -1539,6 +1554,18 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
     setSuccess("");
     setBulkStudents([]);
     setBulkStatuses({});
+    setLocalSearch("");
+    setClassFilter("All");
+    setRoleTab("all");
+    setStatusTab("all");
+    setExamFilter("All");
+    setSubjectFilter("All");
+    setDateFilter("");
+    setVisibleCount(20);
+    setAssignTeacher(null);
+    if (page === "timetable" && user.role === "admin") {
+      api.get("/users?role=teacher").then(r => setTeachersList(Array.isArray(r.data) ? r.data : [])).catch(() => {});
+    }
   }, [page]);
 
   useEffect(() => {
@@ -1737,7 +1764,80 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
     }
   };
 
-  const filtered = items.filter(item => JSON.stringify(item).toLowerCase().includes(search.toLowerCase()));
+  const combinedSearch = (localSearch || search || "").trim().toLowerCase();
+  const itemClassOf = item => {
+    if (item.className) return String(item.className);
+    if (item.applyingClass) return String(item.applyingClass);
+    if (typeof item.student === "object" && item.student?.className) return String(item.student.className);
+    return "";
+  };
+  const itemNameOf = item => {
+    if (item.name) return item.name;
+    if (item.studentName) return item.studentName;
+    if (typeof item.student === "object" && item.student?.name) return item.student.name;
+    if (item.title) return item.title;
+    return "";
+  };
+  const filtered = items
+    .filter(item => {
+      if (combinedSearch && !JSON.stringify(item).toLowerCase().includes(combinedSearch)) return false;
+      if (classFilter !== "All" && ["people", "attendance", "marks", "notes", "fees", "admissions"].includes(page)) {
+        if (String(itemClassOf(item)) !== String(classFilter)) return false;
+      }
+      if (page === "people" && roleTab !== "all" && item.role !== roleTab) return false;
+      if (page === "attendance" && dateFilter && item.date !== dateFilter) return false;
+      if (page === "marks" && examFilter !== "All" && item.exam !== examFilter) return false;
+      if (["marks", "notes"].includes(page) && subjectFilter !== "All" && item.subject !== subjectFilter) return false;
+      if (page === "fees" && statusTab !== "all") {
+        const s = String(item.status || "").toLowerCase();
+        if (statusTab === "pending" ? !["due", "pending"].includes(s) : s !== statusTab) return false;
+      }
+      if (page === "admissions" && statusTab !== "all" && String(item.status || "").toLowerCase() !== statusTab) return false;
+      return true;
+    })
+    .sort((a, b) => {
+      const cr = classRank(itemClassOf(a)) - classRank(itemClassOf(b));
+      if (["people", "attendance", "marks", "notes", "fees", "admissions"].includes(page) && cr !== 0) return cr;
+      return naturalCompare(itemNameOf(a), itemNameOf(b));
+    });
+  const visibleItems = filtered.slice(0, visibleCount);
+  const feeTotals = page === "fees"
+    ? filtered.reduce(
+        (acc, f) => {
+          const amt = Number(f.amount || 0);
+          if (f.status === "paid") acc.collected += amt;
+          else acc.pending += amt;
+          return acc;
+        },
+        { collected: 0, pending: 0 },
+      )
+    : { collected: 0, pending: 0 };
+  const parentNameForStudent = studentId => {
+    const p = items.find(u => u.role === "parent" && (u.parentOf || []).some(id => String(id) === String(studentId)));
+    return p ? p.name : "—";
+  };
+  const examChoices = [...new Set(items.map(i => i.exam).filter(Boolean))];
+  const subjectChoices = [...new Set(items.map(i => i.subject).filter(Boolean))];
+  const saveTeacherAssign = async e => {
+    e.preventDefault();
+    if (!assignTeacher) return;
+    const assignedClasses = assignDraft
+      .split("\n")
+      .map(line => line.trim())
+      .filter(Boolean)
+      .map(line => {
+        const [cls, subject, ct] = line.split("|").map(s => (s || "").trim());
+        return { className: cls, subject: subject || "", isClassTeacher: /^y|true|ct/i.test(ct || "") };
+      });
+    try {
+      await api.patch(`/users/${getId(assignTeacher)}/assign`, { assignedClasses });
+      setSuccess(`Assigned ${assignedClasses.length} class(es) to ${assignTeacher.name}.`);
+      setAssignTeacher(null);
+      setRefresh(v => v + 1);
+    } catch (err) {
+      setError(err.response?.data?.message || "Could not assign classes.");
+    }
+  };
   const canManage = Boolean(editableResources[page]) && (page === "people" ? user.role === "admin" : ["admin", "teacher"].includes(user.role) && (page !== "timetable" || user.role === "admin"));
   const backButton = <BackButton label="Back" fallback="/dashboard" />;
 
@@ -1840,38 +1940,91 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
             <Field label="Admission number" value={form.admissionNo || ""} onChange={event => set("admissionNo", event.target.value)} />
           </FormPanel>
         )}
+        <TableFilterBar
+          search={localSearch}
+          onSearch={setLocalSearch}
+          searchPlaceholder="Search by name, email or class…"
+          classFilter={classFilter}
+          onClassChange={setClassFilter}
+          tabs={[["all", "All"], ["student", "Students"], ["teacher", "Teachers"], ["parent", "Parents"]]}
+          activeTab={roleTab}
+          onTabChange={v => { setRoleTab(v); setVisibleCount(20); }}
+        />
+        {assignTeacher && canManage && (
+          <form className="panel form-panel" onSubmit={saveTeacherAssign}>
+            <div className="panel-heading">
+              <div><h3>Assign Classes & Subjects — {assignTeacher.name}</h3><p>One per line: Class | Subject | CT (yes/no)</p></div>
+              <button type="button" className="icon-button" onClick={() => setAssignTeacher(null)}><X size={16} /></button>
+            </div>
+            <div className="field">
+              <label>Assignments</label>
+              <textarea rows="4" value={assignDraft} onChange={e => setAssignDraft(e.target.value)} placeholder={"6 | Mathematics | yes\n7 | Mathematics | no"} />
+            </div>
+            <div className="form-actions">
+              <button type="button" className="outline-btn" onClick={() => setAssignTeacher(null)}>Cancel</button>
+              <button type="submit" className="primary-btn">Save Assignments</button>
+            </div>
+          </form>
+        )}
         <div className="panel table-panel">
           <div className="table-toolbar">
-            <div><b>Campus directory</b><small>{filtered.length} records shown</small></div>
+            <div><b>Campus directory</b><small>{filtered.length} records sorted by Class → Name</small></div>
             <span className="table-tag"><Users size={14} /> DIRECTORY</span>
           </div>
-          {loading ? <Loading /> : filtered.length ? (
-            <div className="table-scroll" tabIndex="0" role="region" aria-label="Campus directory">
-              <table>
-                <thead>
-                  <tr><th>Person</th><th>Role</th><th>Class</th><th>Email</th><th>Status</th>{canManage && <th>Actions</th>}</tr>
-                </thead>
-                <tbody>
-                  {filtered.map(person => (
-                    <tr key={getId(person)}>
-                      <td><div className="person-cell"><div className="avatar table-avatar">{person.name?.slice(0, 1)}</div><b>{person.name}</b></div></td>
-                      <td><span className={`role-pill ${person.role}`}>{person.role}</span></td>
-                      <td>{person.className || "—"}</td>
-                      <td>{person.email}</td>
-                      <td><span className={`status-pill ${person.emailVerified ? "paid" : "pending"}`}>{person.emailVerified ? "Verified" : "Unverified"}</span></td>
-                      {canManage && (
-                        <td>
-                          <div className="row-actions">
-                            <button type="button" className="row-action" onClick={() => startEdit(person)}>Edit</button>
-                            <button type="button" className="row-action danger" onClick={() => removeRecord(person)}>Delete</button>
-                          </div>
+          {loading ? <Loading /> : visibleItems.length ? (
+            <>
+              <div className="table-scroll" tabIndex="0" role="region" aria-label="Campus directory">
+                <table>
+                  <thead>
+                    <tr><th>Person</th><th>Role</th><th>Class</th><th>Details</th><th>Status</th>{canManage && <th>Actions</th>}</tr>
+                  </thead>
+                  <tbody>
+                    {visibleItems.map(person => (
+                      <tr key={getId(person)}>
+                        <td><div className="person-cell"><div className="avatar table-avatar">{person.name?.slice(0, 1)}</div><div><b>{person.name}</b><p className="cell-sub">{person.email}</p></div></div></td>
+                        <td><span className={`role-pill ${person.role}`}>{person.role}</span></td>
+                        <td>{person.className ? `Class ${person.className}${person.section ? `-${person.section}` : ""}` : "—"}</td>
+                        <td style={{ whiteSpace: "normal", maxWidth: 260 }}>
+                          {person.role === "teacher"
+                            ? ((person.assignedClasses || []).length
+                                ? person.assignedClasses.map((a, idx) => (
+                                    <span key={idx} className="nbc-cat" style={{ marginRight: 4, marginBottom: 3, display: "inline-block" }}>
+                                      C{a.className}·{a.subject || "All"}{a.isClassTeacher ? " ★" : ""}
+                                    </span>
+                                  ))
+                                : (person.subjects || []).join(", ") || "Not assigned")
+                            : person.role === "student"
+                              ? `Parent: ${parentNameForStudent(getId(person))}`
+                              : `${(person.parentOf || []).length} linked student(s)`}
                         </td>
-                      )}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                        <td><span className={`status-pill ${person.emailVerified ? "paid" : "pending"}`}>{person.emailVerified ? "Verified" : "Unverified"}</span></td>
+                        {canManage && (
+                          <td>
+                            <div className="row-actions">
+                              {person.role === "teacher" && (
+                                <button
+                                  type="button"
+                                  className="row-action"
+                                  onClick={() => {
+                                    setAssignTeacher(person);
+                                    setAssignDraft((person.assignedClasses || []).map(a => `${a.className} | ${a.subject || ""} | ${a.isClassTeacher ? "yes" : "no"}`).join("\n"));
+                                  }}
+                                >
+                                  Assign
+                                </button>
+                              )}
+                              <button type="button" className="row-action" onClick={() => startEdit(person)}>Edit</button>
+                              <button type="button" className="row-action danger" onClick={() => removeRecord(person)}>Delete</button>
+                            </div>
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <PaginationFooter shown={visibleCount} total={filtered.length} onShowMore={() => setVisibleCount(v => v + 20)} />
+            </>
           ) : (
             <Empty icon={Users} image="/images/empty-generic.svg" title="No people found" desc="Add a student, teacher or parent to begin." />
           )}
@@ -2055,6 +2208,68 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
         </FormPanel>
       )}
 
+      {page === "fees" && (
+        <div className="fee-summary-bar no-print">
+          <div className="fee-sum-card paid"><span>Total Collected</span><strong>₹{feeTotals.collected.toLocaleString("en-IN")}</strong></div>
+          <div className="fee-sum-card due"><span>Total Pending</span><strong>₹{feeTotals.pending.toLocaleString("en-IN")}</strong></div>
+          <div className="fee-sum-card total"><span>Total Records</span><strong>{filtered.length}</strong></div>
+        </div>
+      )}
+
+      {["attendance", "marks", "notes", "fees", "admissions"].includes(page) && (
+        <TableFilterBar
+          search={localSearch}
+          onSearch={setLocalSearch}
+          classFilter={classFilter}
+          onClassChange={v => { setClassFilter(v); setVisibleCount(20); }}
+          tabs={
+            page === "fees"
+              ? [["all", "All"], ["pending", "Pending"], ["partial", "Partial"], ["paid", "Paid"], ["overdue", "Overdue"]]
+              : page === "admissions"
+                ? [["all", "All"], ["new", "New"], ["contacted", "Contacted"], ["documents", "Documents"], ["accepted", "Accepted"], ["rejected", "Rejected"]]
+                : undefined
+          }
+          activeTab={statusTab}
+          onTabChange={v => { setStatusTab(v); setVisibleCount(20); }}
+          extra={
+            <>
+              {page === "attendance" && (
+                <input type="date" value={dateFilter} onChange={e => setDateFilter(e.target.value)} className="tfb-date" aria-label="Filter by date" />
+              )}
+              {page === "marks" && (
+                <select value={examFilter} onChange={e => setExamFilter(e.target.value)}>
+                  <option value="All">All Exams</option>
+                  {examChoices.map(ex => <option key={ex} value={ex}>{ex}</option>)}
+                </select>
+              )}
+              {["marks", "notes"].includes(page) && (
+                <select value={subjectFilter} onChange={e => setSubjectFilter(e.target.value)}>
+                  <option value="All">All Subjects</option>
+                  {subjectChoices.map(sb => <option key={sb} value={sb}>{sb}</option>)}
+                </select>
+              )}
+            </>
+          }
+        />
+      )}
+
+      {page === "timetable" ? (
+        loading ? <Loading /> : (
+          <WeeklyTimetableGrid
+            items={items}
+            teachers={teachersList}
+            mode={ttMode}
+            onModeChange={setTtMode}
+            selectedClass={ttClass}
+            onClassChange={setTtClass}
+            selectedTeacher={ttTeacher}
+            onTeacherChange={setTtTeacher}
+            canEdit={user.role === "admin"}
+            onEdit={startEdit}
+            onDelete={removeRecord}
+          />
+        )
+      ) : (
       <div className="panel table-panel">
         <div className="table-toolbar">
           <div>
@@ -2065,7 +2280,8 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
             <RefreshCw size={16} className={loading ? "spin-icon" : ""} />
           </button>
         </div>
-        {loading ? <Loading /> : filtered.length ? (
+        {loading ? <Loading /> : visibleItems.length ? (
+          <>
           <div className="table-scroll" tabIndex="0" role="region" aria-label={c.title}>
             <table>
               <thead>
@@ -2090,7 +2306,7 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((item, index) => (
+                {visibleItems.map((item, index) => (
                   <tr key={getId(item) || index}>
                     {page === "attendance" && (
                       <>
@@ -2266,6 +2482,8 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
               </tbody>
             </table>
           </div>
+          <PaginationFooter shown={visibleCount} total={filtered.length} onShowMore={() => setVisibleCount(v => v + 20)} />
+          </>
         ) : (
           <Empty
             image={emptyImg}
@@ -2274,6 +2492,7 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
           />
         )}
       </div>
+      )}
 
       {page === "admissions" && (
         <div className="public-admission-hint">
