@@ -21,6 +21,8 @@ import {
   Timetable,
   Admission,
   LetterRecord,
+  Achievement,
+  SchoolInfo,
 } from "./models.js";
 import { auth, allow, audit, asyncHandler, roleOf, childIds } from "./middleware.js";
 import { uploadAsset, getStorageMode } from "./services/storageService.js";
@@ -764,6 +766,134 @@ router.post(
       channels: ["email", "sms", "whatsapp"],
     });
     return res.json({ message: "Test alert processed.", results });
+  }),
+);
+
+/* ---------------- Home Summary, Achievements & Disclosure ---------------- */
+router.get(
+  "/home/summary",
+  asyncHandler(async (_, res) => {
+    const [
+      students,
+      teachers,
+      busRoutes,
+      libraryBooks,
+      achievementsCount,
+      achievements,
+      tickerNotices,
+      publicNotices,
+      schoolInfo,
+      upcomingPtms,
+    ] = await Promise.all([
+      User.countDocuments({ role: "student", isDeleted: { $ne: true } }),
+      User.countDocuments({ role: "teacher", isDeleted: { $ne: true } }),
+      BusRoute.countDocuments({ isDeleted: { $ne: true }, status: "active" }),
+      LibraryBook.countDocuments({ isDeleted: { $ne: true } }),
+      Achievement.countDocuments(),
+      Achievement.find().sort({ createdAt: -1 }).limit(6).lean(),
+      Announcement.find({ isPublic: true, published: { $ne: false }, isDeleted: { $ne: true } })
+        .sort({ pinned: -1, publishedAt: -1, createdAt: -1 })
+        .limit(3)
+        .select("refNo title category publishedAt createdAt pinned")
+        .lean(),
+      Announcement.find({ isPublic: true, published: { $ne: false }, isDeleted: { $ne: true } })
+        .sort({ pinned: -1, publishedAt: -1, createdAt: -1 })
+        .limit(5)
+        .select("refNo title summary category className publishedAt createdAt pinned")
+        .lean(),
+      SchoolInfo.findOne({ key: "main" }).lean(),
+      PTM.find().sort({ date: 1 }).limit(4).select("title className date startTime roomOrLink").lean(),
+    ]);
+    return res.json({
+      counts: { students, teachers, classes: 14, busRoutes, libraryBooks, achievements: achievementsCount },
+      schoolInfo,
+      achievements,
+      tickerNotices,
+      publicNotices,
+      upcomingEvents: upcomingPtms,
+    });
+  }),
+);
+
+router.get(
+  "/achievements/public",
+  asyncHandler(async (req, res) => {
+    const filter = {};
+    if (req.query.category && req.query.category !== "All") filter.category = req.query.category;
+    if (req.query.year && req.query.year !== "All") filter.year = req.query.year;
+    const list = await Achievement.find(filter).sort({ year: -1, createdAt: -1 }).limit(100).lean();
+    return res.json(list);
+  }),
+);
+
+router.post(
+  "/achievements",
+  auth,
+  allow("admin"),
+  asyncHandler(async (req, res) => {
+    const { title, category, studentOrTeamName, className, year, position, description, imageUrl } = req.body;
+    if (!title?.trim()) return res.status(400).json({ message: "Title is required." });
+    const item = await Achievement.create({
+      title: title.trim(),
+      category: category || "Academic",
+      studentOrTeamName: studentOrTeamName || "Sunrise Academy",
+      className: className || "School",
+      year: year || "2026-27",
+      position: position || "Winner",
+      description: description || "",
+      imageUrl: imageUrl || "",
+      createdBy: req.user._id,
+    });
+    await audit(req, "created", "achievement", item.title);
+    return res.status(201).json(item);
+  }),
+);
+
+router.delete(
+  "/achievements/:id",
+  auth,
+  allow("admin"),
+  asyncHandler(async (req, res) => {
+    const item = await Achievement.findByIdAndDelete(req.params.id);
+    if (!item) return res.status(404).json({ message: "Achievement not found." });
+    await audit(req, "deleted", "achievement", item.title);
+    return res.json({ message: "Achievement deleted." });
+  }),
+);
+
+router.get(
+  "/school-info/public",
+  asyncHandler(async (_, res) => {
+    const [info, teacherCount, studentCount] = await Promise.all([
+      SchoolInfo.findOne({ key: "main" }).lean(),
+      User.countDocuments({ role: "teacher", isDeleted: { $ne: true } }),
+      User.countDocuments({ role: "student", isDeleted: { $ne: true } }),
+    ]);
+    return res.json({ info: info || {}, liveCounts: { teacherCount, studentCount } });
+  }),
+);
+
+router.put(
+  "/school-info",
+  auth,
+  allow("admin"),
+  asyncHandler(async (req, res) => {
+    const allowed = [
+      "schoolName", "tagline", "board", "affiliationNo", "schoolCode", "udiseCode",
+      "affiliationStatus", "validity", "trustName", "medium", "streams", "campusArea",
+      "classrooms", "labs", "libraryBooksCount", "smartClasses", "sportsGround",
+      "admissionsOpen", "principalName", "principalMessage", "contactEmail", "contactPhone", "address",
+    ];
+    const update = Object.fromEntries(
+      Object.entries(req.body).filter(([k, v]) => allowed.includes(k) && v !== undefined),
+    );
+    const info = await SchoolInfo.findOneAndUpdate(
+      { key: "main" },
+      { $set: { ...update, key: "main" } },
+      { upsert: true, new: true },
+    );
+    await audit(req, "updated", "schoolinfo", "Updated affiliation & disclosure details");
+    return res.json(info);
   }),
 );
 

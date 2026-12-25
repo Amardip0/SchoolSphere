@@ -361,3 +361,15 @@ button.top-profile:hover{background:#f6f7fb}
   .fee-summary-bar{grid-template-columns:1fr}
 }
 
+/* ---- Home Ticker & Affiliation Trust Strip ---- */
+.site-ticker{background:#1e1b4b;color:#e0e7ff;font-size:11px;padding:7px 20px;border-bottom:1px solid rgba(255,255,255,.1)}
+.site-ticker-inner{display:flex;align-items:center;gap:12px;overflow:hidden}
+.ticker-pill{background:#ef4444;color:#fff;font-size:8px;font-weight:800;letter-spacing:1px;padding:3px 7px;border-radius:4px;flex-shrink:0}
+.ticker-items{display:flex;gap:22px;overflow-x:auto;white-space:nowrap}
+.ticker-items a{color:#e0e7ff;font-weight:600;text-decoration:none}
+.ticker-items a:hover{color:#a7f3d0}
+.site-trust-strip{background:#fff;border-bottom:1px solid #e7eaf2;padding:13px 20px}
+.site-trust-inner{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:22px;font-size:11px;font-weight:700;color:#334155}
+.site-trust-inner span{display:inline-flex;align-items:center;gap:6px}
+.site-trust-inner svg{color:#4f46e5}
+

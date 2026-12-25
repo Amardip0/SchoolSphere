@@ -8,6 +8,8 @@ import { ErrorBoundary, ForbiddenPage, NotFoundPage } from "./components/ErrorBo
 const LetterheadPage = lazy(() => import("./components/LetterheadPage"));
 const NoticeBoardPage = lazy(() => import("./components/NoticeBoardPage"));
 const FacultyPage = lazy(() => import("./components/FacultyPage"));
+const AchievementsPage = lazy(() => import("./components/AchievementsPage"));
+const DisclosurePage = lazy(() => import("./components/DisclosurePage"));
 const IdCardPage = lazy(() => import("./components/IdCardPage"));
 const VerifyIdPage = lazy(() => import("./components/IdCardPage").then(m => ({ default: m.VerifyIdPage })));
 const TransportPage = lazy(() => import("./components/TransportPage"));
@@ -318,6 +320,8 @@ function App() {
           <Route path="/notices" element={<NoticeBoardPage BrandLogo={BrandLogo} />} />
           <Route path="/notices/:id" element={<NoticeBoardPage BrandLogo={BrandLogo} />} />
           <Route path="/faculty" element={<FacultyPage BrandLogo={BrandLogo} />} />
+          <Route path="/achievements" element={<AchievementsPage BrandLogo={BrandLogo} />} />
+          <Route path="/disclosure" element={<DisclosurePage BrandLogo={BrandLogo} />} />
           <Route path="/verify-id/:cardCode" element={<VerifyIdPage BrandLogo={BrandLogo} />} />
           <Route path="/admission" element={<AdmissionPage />} />
           <Route path="/403" element={<ForbiddenPage />} />
@@ -331,11 +335,15 @@ function App() {
 
 function SchoolHomePage() {
   const navigate = useNavigate();
+  const [summary, setSummary] = useState(null);
   const [publicNotices, setPublicNotices] = useState([]);
   useEffect(() => {
-    api.get("/notices/public", { params: { limit: 5 } })
-      .then(res => setPublicNotices(Array.isArray(res.data) ? res.data : []))
-      .catch(() => setPublicNotices([]));
+    api.get("/home/summary")
+      .then(res => {
+        setSummary(res.data);
+        setPublicNotices(Array.isArray(res.data?.publicNotices) ? res.data.publicNotices : []);
+      })
+      .catch(() => {});
   }, []);
   useEffect(() => {
     const onKeyDown = event => {
@@ -348,11 +356,19 @@ function SchoolHomePage() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [navigate]);
 
+  const liveCounts = summary?.counts || {};
+  const info = summary?.schoolInfo || {};
+  const tickerNotices = summary?.tickerNotices || [];
+  const homeAchievements = summary?.achievements || [];
+  const upcomingEvents = summary?.upcomingEvents || [];
+
   const stats = [
-    ["1,200+", "Active Students"],
-    ["65+", "Qualified Faculty"],
-    ["98.4%", "Board Pass Rate"],
-    ["25+", "Years of Excellence"],
+    [liveCounts.students ?? "280+", "Enrolled Students"],
+    [liveCounts.teachers ?? "26+", "Qualified Faculty"],
+    [liveCounts.classes ?? "14", "Classes (JKG–12)"],
+    [liveCounts.busRoutes ?? "4", "Active Bus Routes"],
+    [liveCounts.libraryBooks ?? "16+", "Library Titles"],
+    [liveCounts.achievements ?? "9+", "Awards Won"],
   ];
 
   const facilities = [
@@ -365,10 +381,11 @@ function SchoolHomePage() {
   ];
 
   const programs = [
-    ["PRIMARY WING", "Grades 1 – 5", "Activity-based foundational learning focusing on literacy, numeracy, creativity, and core values."],
-    ["MIDDLE SCHOOL", "Grades 6 – 8", "Concept mastery across Sciences, Mathematics, Languages, Computing, and co-curricular clubs."],
-    ["SECONDARY SCHOOL", "Grades 9 – 10", "Board-exam readiness with lab practicals, weekly assessments, mentoring, and career guidance."],
-    ["SENIOR SECONDARY", "Grades 11 – 12", "Specialized Science, Commerce, and Humanities streams preparing students for top universities."],
+    ["PRE-PRIMARY", "JKG – SKG", "Play-based foundational literacy, numeracy, art, music, and early social habits."],
+    ["PRIMARY WING", "Grades 1 – 5", "Activity-based foundational learning across English, Maths, EVS, Hindi/Gujarati, and Art."],
+    ["MIDDLE SCHOOL", "Grades 6 – 8", "Concept mastery across Sciences, Mathematics, Languages, Computing, and clubs."],
+    ["SECONDARY", "Grades 9 – 10", "Board-exam readiness with lab practicals, weekly assessments, and mentoring."],
+    ["SENIOR SECONDARY", "Grades 11 – 12", "Specialized Science, Commerce, and Arts streams for university & career readiness."],
   ];
 
   const faculty = [
@@ -380,6 +397,18 @@ function SchoolHomePage() {
 
   return (
     <div className="school-site">
+      {tickerNotices.length > 0 && (
+        <div className="site-ticker">
+          <div className="site-container site-ticker-inner">
+            <span className="ticker-pill">LIVE</span>
+            <div className="ticker-items">
+              {tickerNotices.map(n => (
+                <Link key={n._id} to={`/notices/${n._id}`}>{n.title}</Link>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
       <header className="site-nav">
         <Link to="/" className="brand-lockup brand-link">
           <BrandLogo size={38} />
@@ -387,9 +416,10 @@ function SchoolHomePage() {
         </Link>
         <nav className="site-links">
           <a href="#about">About</a>
-          <a href="#facilities">Facilities</a>
           <a href="#academics">Academics</a>
           <Link to="/faculty">Faculty</Link>
+          <Link to="/achievements">Achievements</Link>
+          <Link to="/disclosure">Disclosure</Link>
           <Link to="/notices">Notices</Link>
           <a href="#contact">Contact</a>
         </nav>
@@ -402,7 +432,7 @@ function SchoolHomePage() {
       <section className="site-hero">
         <div className="site-hero-inner">
           <div className="site-hero-copy">
-            <div className="site-badge"><Award size={14} /> SUNRISE ACADEMY · EST. 2001</div>
+            <div className="site-badge"><Award size={14} /> {info.admissionsOpen === false ? "ADMISSIONS CLOSED" : "ADMISSIONS OPEN 2026–27"} · SUNRISE ACADEMY</div>
             <h1>Where curiosity grows into <em>lifelong excellence.</em></h1>
             <p>
               A modern K–12 campus powered by SchoolSphere ERP — blending strong academics, world-class facilities,
@@ -434,6 +464,16 @@ function SchoolHomePage() {
           </div>
         </div>
       </section>
+
+      <div className="site-trust-strip">
+        <div className="site-container site-trust-inner">
+          <span><ShieldCheck size={14} /> Affiliated to {info.board?.split(" ")[0] || "CBSE"}</span>
+          <span><GraduationCap size={14} /> JKG to Class 12</span>
+          <span><BookOpen size={14} /> {info.medium || "English"} Medium</span>
+          <span><Award size={14} /> Safe CCTV Campus</span>
+          <Link to="/disclosure" style={{ color: "#4338ca", fontWeight: 800 }}>Code: {info.schoolCode || "10842"} · Disclosure →</Link>
+        </div>
+      </div>
 
       <section id="about" className="site-section site-section-alt">
         <div className="site-container">
@@ -520,33 +560,79 @@ function SchoolHomePage() {
         </div>
       </section>
 
-      <section className="site-section site-section-alt" id="notices-preview">
+      <section className="site-section" id="hall-of-fame">
         <div className="site-container">
           <div className="site-sec-head" style={{ marginBottom: 28 }}>
-            <div className="eyebrow">OFFICIAL BULLETIN</div>
-            <h2>Latest Public Notices</h2>
-            <p>Stay updated with recent circulars, exam schedules, holidays, and school announcements.</p>
+            <div className="eyebrow">HALL OF FAME</div>
+            <h2>Achievements & Milestones</h2>
+            <p>Celebrating excellence in academics, Olympiads, sports, culture, and campus innovation.</p>
           </div>
-          {publicNotices.length ? (
-            <div className="home-notices-list">
-              {publicNotices.map(item => (
-                <Link key={item._id} to={`/notices/${item._id}`} className="home-notice-row">
-                  <span className="nbc-cat">{item.category || "General"}</span>
-                  <div className="hnr-main">
-                    <b>{item.title}</b>
-                    <small>{item.refNo || "SA/NOTICE"} · {new Date(item.publishedAt || item.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</small>
+          {homeAchievements.length > 0 && (
+            <div className="site-facilities-grid">
+              {homeAchievements.map(a => (
+                <article key={a._id} className="site-facility-card">
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 8, marginBottom: 10 }}>
+                    <span className="nbc-cat">{a.category}</span>
+                    <span className="nbc-aud">{a.year}</span>
                   </div>
-                  <ArrowUpRight size={16} />
-                </Link>
+                  <h3>{a.title}</h3>
+                  <p style={{ fontWeight: 700, color: "#4338ca", marginBottom: 6 }}>{a.position} · {a.studentOrTeamName}</p>
+                  <p>{a.description}</p>
+                </article>
               ))}
             </div>
-          ) : (
-            <p style={{ textAlign: "center", color: "#64748b", fontSize: 13 }}>No public notices published yet.</p>
           )}
           <div style={{ textAlign: "center", marginTop: 22 }}>
-            <Link to="/notices" className="outline-btn site-btn-lg">
-              View All Notices <ArrowUpRight size={15} />
-            </Link>
+            <Link to="/achievements" className="outline-btn site-btn-lg">View All Achievements <ArrowUpRight size={15} /></Link>
+          </div>
+        </div>
+      </section>
+
+      <section className="site-section site-section-alt" id="notices-preview">
+        <div className="site-container">
+          <div className="lh-builder-grid">
+            <div>
+              <div style={{ marginBottom: 18 }}>
+                <div className="eyebrow">OFFICIAL BULLETIN</div>
+                <h2 style={{ margin: "6px 0 6px" }}>Latest Public Notices</h2>
+              </div>
+              {publicNotices.length ? (
+                <div className="home-notices-list" style={{ margin: 0, maxWidth: "none" }}>
+                  {publicNotices.map(item => (
+                    <Link key={item._id} to={`/notices/${item._id}`} className="home-notice-row">
+                      <span className="nbc-cat">{item.category || "General"}</span>
+                      <div className="hnr-main">
+                        <b>{item.title}</b>
+                        <small>{item.refNo || "SA/NOTICE"} · {new Date(item.publishedAt || item.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</small>
+                      </div>
+                      <ArrowUpRight size={16} />
+                    </Link>
+                  ))}
+                </div>
+              ) : (
+                <p style={{ color: "#64748b", fontSize: 13 }}>No public notices published yet.</p>
+              )}
+              <div style={{ marginTop: 16 }}>
+                <Link to="/notices" className="outline-btn">View All Notices <ArrowUpRight size={14} /></Link>
+              </div>
+            </div>
+            <div>
+              <div style={{ marginBottom: 18 }}>
+                <div className="eyebrow">CAMPUS CALENDAR</div>
+                <h2 style={{ margin: "6px 0 6px" }}>Upcoming PTMs & Events</h2>
+              </div>
+              <div className="home-notices-list" style={{ margin: 0, maxWidth: "none" }}>
+                {upcomingEvents.length ? upcomingEvents.map(ev => (
+                  <div key={ev._id} className="home-notice-row">
+                    <span className="nbc-pin">{ev.date}</span>
+                    <div className="hnr-main">
+                      <b>{ev.title}</b>
+                      <small>Class {ev.className} · {ev.startTime} · {ev.roomOrLink}</small>
+                    </div>
+                  </div>
+                )) : <p style={{ color: "#64748b", fontSize: 13 }}>Upcoming events will appear here.</p>}
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -578,9 +664,9 @@ function SchoolHomePage() {
           </div>
           <div>
             <h4>Quick Links</h4>
-            <a href="#about">About School</a>
-            <a href="#facilities">Facilities</a>
-            <a href="#academics">Academics</a>
+            <Link to="/faculty">Faculty Directory</Link>
+            <Link to="/achievements">Achievements</Link>
+            <Link to="/disclosure">Public Disclosure</Link>
             <Link to="/notices">Notice Board</Link>
             <Link to="/admission">Admissions</Link>
             <Link to="/login">Portal Sign In</Link>

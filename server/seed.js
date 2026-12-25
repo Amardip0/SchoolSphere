@@ -111,7 +111,7 @@ async function seed() {
     "admins", "users", "attendances", "marks", "notes", "timetables", "examschedules",
     "admissions", "fees", "announcements", "letterrecords", "busroutes", "librarybooks",
     "bookissues", "ptms", "grievances", "chatmessages", "activities", "notifications",
-    "notificationlogs", "promotionhistories",
+    "notificationlogs", "promotionhistories", "achievements", "schoolinfos",
   ];
 
   if (isFresh) {
@@ -540,10 +540,62 @@ async function seed() {
     message: `Hello ${s.name}, your portal (Class ${s.className}-${s.section}, Roll ${s.rollNo}) is ready.`, read: false,
   }));
 
+  const achievements = [
+    { _id: new ObjectId(), title: "District Science Exhibition — First Prize", category: "Academic", studentOrTeamName: "Solar Water Purifier Team", className: "9", year: "2026-27", position: "1st Place", description: "Won top honors among 48 participating schools for an affordable solar filtration prototype." },
+    { _id: new ObjectId(), title: "State Under-17 Football Championship", category: "Sports", studentOrTeamName: "Sunrise Strikers U-17", className: "10", year: "2026-27", position: "State Champions", description: "Undefeated streak through the state finals with 3–1 victory." },
+    { _id: new ObjectId(), title: "100% Board Result — Class 10 & 12", category: "Academic", studentOrTeamName: "Batch 2025–26", className: "10", year: "2025-26", position: "98.4% Avg Distinction", description: "All students passed with flying colors; 38 students scored above 95%." },
+    { _id: new ObjectId(), title: "National Robotics & Coding Olympiad", category: "Olympiad", studentOrTeamName: "Aarav Patel & Kabir Mehta", className: "8", year: "2026-27", position: "Gold Medalist", description: "Built an autonomous line-following rescue bot completing the arena in record time." },
+    { _id: new ObjectId(), title: "Best Green & Eco-Friendly Campus Award", category: "Award", studentOrTeamName: "Sunrise Academy", className: "School", year: "2025-26", position: "State Recognition", description: "Awarded for solar rooftop power, rainwater harvesting, and zero-plastic campus policy." },
+    { _id: new ObjectId(), title: "Inter-School Classical Dance Trophy", category: "Cultural", studentOrTeamName: "Nritya Ensemble", className: "7", year: "2026-27", position: "1st Runner-Up", description: "Captivating Bharatanatyam & Kathak fusion performance at the zonal cultural fest." },
+    { _id: new ObjectId(), title: "State-Level Kho-Kho Girls Trophy", category: "Sports", studentOrTeamName: "Sunrise Girls Team", className: "9", year: "2025-26", position: "Gold Trophy", description: "Demonstrated exceptional agility, teamwork, and sportsmanship." },
+    { _id: new ObjectId(), title: "Regional Spelling Bee Champion", category: "Academic", studentOrTeamName: "Diya Sharma", className: "6", year: "2026-27", position: "Champion", description: "Cleared 14 tie-breaker rounds among 200+ regional finalists." },
+    { _id: new ObjectId(), title: "Smart Digital Campus Excellence", category: "Infrastructure", studentOrTeamName: "SchoolSphere ERP Rollout", className: "School", year: "2026-27", position: "Excellence Award", description: "Recognized for paperless attendance, digital ID cards, and transparent parent connect." },
+  ];
+
+  const schoolinfos = [
+    {
+      _id: new ObjectId(),
+      key: "main",
+      schoolName: "Sunrise Academy",
+      tagline: "Where Curiosity Grows Into Lifelong Excellence",
+      board: "CBSE (Central Board of Secondary Education)",
+      affiliationNo: "430412 (Sample)",
+      schoolCode: "10842 (Sample)",
+      udiseCode: "24070108412",
+      affiliationStatus: "Senior Secondary · Affiliated",
+      validity: "01 Apr 2024 – 31 Mar 2029",
+      trustName: "Sunrise Education & Welfare Trust",
+      medium: "English",
+      streams: ["Science", "Commerce", "Arts"],
+      campusArea: "4.5 Acres",
+      classrooms: 42,
+      labs: ["Physics Lab", "Chemistry Lab", "Biology Lab", "Computer Lab", "Robotics & STEM Lab"],
+      libraryBooksCount: 15000,
+      smartClasses: 28,
+      sportsGround: "2.2 Acres Multi-Sport Complex",
+      admissionsOpen: true,
+      principalName: "Dr. Meera Patel",
+      principalMessage: "At Sunrise Academy, every child is known, encouraged, and guided to grow with confidence. Together with our dedicated faculty and connected parents through SchoolSphere ERP, we shape compassionate learners ready for tomorrow.",
+      contactEmail: "school@amardip.me",
+      contactPhone: "+91 98765 43210",
+      address: "Sunrise Academy Campus, Main Road, Education Enclave, Ahmedabad",
+      documents: [
+        { title: "CBSE Affiliation Letter", category: "Affiliation", refNo: "CBSE/AFF/430412", validTill: "31 Mar 2029", fileUrl: "/notices" },
+        { title: "Trust / Society Registration Certificate", category: "Legal", refNo: "TRUST/GJ/2001/114", validTill: "Permanent", fileUrl: "/notices" },
+        { title: "Fire Safety Compliance Certificate", category: "Safety", refNo: "FS/AMD/2026/089", validTill: "31 Mar 2027", fileUrl: "/notices" },
+        { title: "Building Safety Certificate", category: "Safety", refNo: "PWD/BLD/2026/210", validTill: "31 Mar 2028", fileUrl: "/notices" },
+        { title: "Safe Drinking Water & Sanitation Certificate", category: "Health", refNo: "PHED/2026/441", validTill: "31 Mar 2027", fileUrl: "/notices" },
+        { title: "Fee Structure (AY 2026–27)", category: "Finance", refNo: "SA/FEE/2026-27", validTill: "31 Mar 2027", fileUrl: "/notices" },
+        { title: "Annual Academic Calendar 2026–27", category: "Academic", refNo: "SA/CAL/2026-27", validTill: "31 Mar 2027", fileUrl: "/notices" },
+        { title: "Annual School Report 2025–26", category: "Report", refNo: "SA/RPT/2025-26", validTill: "Archived", fileUrl: "/notices" },
+      ],
+    },
+  ];
+
   const collections = {
     admins, users, busroutes, attendances, marks, notes, timetables, examschedules,
     admissions, fees, announcements, letterrecords, librarybooks, bookissues, ptms,
-    grievances, chatmessages, activities, notifications,
+    grievances, chatmessages, activities, notifications, achievements, schoolinfos,
   };
 
   for (const [name, records] of Object.entries(collections)) {

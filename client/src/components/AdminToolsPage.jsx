@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ArrowUpCircle, Download, Trash2, RotateCcw, Bell } from "lucide-react";
+import { ArrowUpCircle, Download, Trash2, RotateCcw, Bell, Trophy } from "lucide-react";
 import { api, apiBaseUrl } from "../api";
 
 const CLASSES = ["JKG", "SKG", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"];
@@ -13,15 +13,23 @@ export default function AdminToolsPage() {
   const [selectedIds, setSelectedIds] = useState([]);
   const [trash, setTrash] = useState({});
   const [logs, setLogs] = useState([]);
+  const [schoolInfo, setSchoolInfo] = useState({});
+  const [achievements, setAchievements] = useState([]);
+  const [achForm, setAchForm] = useState({ title: "", category: "Academic", studentOrTeamName: "", className: "School", year: "2026-27", position: "", description: "" });
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
   const loadTrash = () => api.get("/admin/trash").then(r => setTrash(r.data)).catch(() => {});
   const loadLogs = () => api.get("/admin/notification-logs").then(r => setLogs(Array.isArray(r.data) ? r.data : [])).catch(() => {});
+  const loadSchool = () => {
+    api.get("/school-info/public").then(r => setSchoolInfo(r.data?.info || {})).catch(() => {});
+    api.get("/achievements/public").then(r => setAchievements(Array.isArray(r.data) ? r.data : [])).catch(() => {});
+  };
 
   useEffect(() => {
     if (tab === "trash") loadTrash();
     if (tab === "logs") loadLogs();
+    if (tab === "school") loadSchool();
   }, [tab]);
 
   const loadPromotion = async () => {
@@ -98,6 +106,7 @@ export default function AdminToolsPage() {
           <button type="button" className={tab === "backup" ? "primary-btn" : "outline-btn"} onClick={() => setTab("backup")}><Download size={14} /> Backup</button>
           <button type="button" className={tab === "trash" ? "primary-btn" : "outline-btn"} onClick={() => setTab("trash")}><Trash2 size={14} /> Trash Bin</button>
           <button type="button" className={tab === "logs" ? "primary-btn" : "outline-btn"} onClick={() => setTab("logs")}><Bell size={14} /> Alert Logs</button>
+          <button type="button" className={tab === "school" ? "primary-btn" : "outline-btn"} onClick={() => setTab("school")}><Trophy size={14} /> School Info & Awards</button>
         </div>
       </div>
 
@@ -183,6 +192,84 @@ export default function AdminToolsPage() {
               </table>
             </div>
           ) : <div className="empty-state"><div><Trash2 size={22} /></div><b>Trash is empty</b><p>Soft-deleted users, fees, notices, bus routes, and books appear here.</p></div>}
+        </div>
+      )}
+
+      {tab === "school" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+          <form
+            className="panel form-panel"
+            style={{ marginBottom: 0 }}
+            onSubmit={async e => {
+              e.preventDefault();
+              try {
+                await api.put("/school-info", schoolInfo);
+                setNotice("School affiliation & disclosure info saved.");
+                loadSchool();
+              } catch (err) {
+                setError(err.response?.data?.message || "Save failed.");
+              }
+            }}
+          >
+            <div className="panel-heading"><h3>Board, Affiliation & Disclosure Info</h3></div>
+            <div className="form-grid">
+              <div className="field"><label>Board</label><input value={schoolInfo.board || ""} onChange={e => setSchoolInfo(p => ({ ...p, board: e.target.value }))} /></div>
+              <div className="field"><label>Affiliation No.</label><input value={schoolInfo.affiliationNo || ""} onChange={e => setSchoolInfo(p => ({ ...p, affiliationNo: e.target.value }))} /></div>
+              <div className="field"><label>School Code</label><input value={schoolInfo.schoolCode || ""} onChange={e => setSchoolInfo(p => ({ ...p, schoolCode: e.target.value }))} /></div>
+              <div className="field"><label>UDISE Code</label><input value={schoolInfo.udiseCode || ""} onChange={e => setSchoolInfo(p => ({ ...p, udiseCode: e.target.value }))} /></div>
+              <div className="field"><label>Admissions Status</label><select value={String(schoolInfo.admissionsOpen !== false)} onChange={e => setSchoolInfo(p => ({ ...p, admissionsOpen: e.target.value === "true" }))}><option value="true">Open</option><option value="false">Closed</option></select></div>
+              <div className="field"><label>Contact Email</label><input value={schoolInfo.contactEmail || ""} onChange={e => setSchoolInfo(p => ({ ...p, contactEmail: e.target.value }))} /></div>
+              <div className="field field-wide"><label>Principal Welcome Message</label><textarea rows="3" value={schoolInfo.principalMessage || ""} onChange={e => setSchoolInfo(p => ({ ...p, principalMessage: e.target.value }))} /></div>
+            </div>
+            <div className="form-actions"><button type="submit" className="primary-btn">Save School Info</button></div>
+          </form>
+
+          <form
+            className="panel form-panel"
+            style={{ marginBottom: 0 }}
+            onSubmit={async e => {
+              e.preventDefault();
+              try {
+                await api.post("/achievements", achForm);
+                setNotice("Achievement added.");
+                setAchForm({ title: "", category: "Academic", studentOrTeamName: "", className: "School", year: "2026-27", position: "", description: "" });
+                loadSchool();
+              } catch (err) {
+                setError(err.response?.data?.message || "Could not add achievement.");
+              }
+            }}
+          >
+            <div className="panel-heading"><h3>Add School Achievement / Award</h3></div>
+            <div className="form-grid">
+              <div className="field"><label>Title</label><input value={achForm.title} onChange={e => setAchForm(p => ({ ...p, title: e.target.value }))} required /></div>
+              <div className="field"><label>Category</label><select value={achForm.category} onChange={e => setAchForm(p => ({ ...p, category: e.target.value }))}>{["Academic", "Sports", "Cultural", "Olympiad", "Award", "Infrastructure"].map(c => <option key={c}>{c}</option>)}</select></div>
+              <div className="field"><label>Student / Team</label><input value={achForm.studentOrTeamName} onChange={e => setAchForm(p => ({ ...p, studentOrTeamName: e.target.value }))} /></div>
+              <div className="field"><label>Position / Honor</label><input value={achForm.position} onChange={e => setAchForm(p => ({ ...p, position: e.target.value }))} placeholder="1st Place / Gold Medalist" /></div>
+              <div className="field"><label>Year</label><input value={achForm.year} onChange={e => setAchForm(p => ({ ...p, year: e.target.value }))} /></div>
+              <div className="field field-wide"><label>Description</label><textarea rows="2" value={achForm.description} onChange={e => setAchForm(p => ({ ...p, description: e.target.value }))} /></div>
+            </div>
+            <div className="form-actions"><button type="submit" className="primary-btn">Add Achievement</button></div>
+          </form>
+
+          <div className="panel table-panel">
+            <div className="table-toolbar"><div><b>Achievements List</b><small>{achievements.length} items</small></div></div>
+            <div className="table-scroll">
+              <table>
+                <thead><tr><th>Title</th><th>Category</th><th>Winner</th><th>Year</th><th>Action</th></tr></thead>
+                <tbody>
+                  {achievements.map(a => (
+                    <tr key={a._id}>
+                      <td><b>{a.title}</b></td>
+                      <td><span className="nbc-cat">{a.category}</span></td>
+                      <td>{a.studentOrTeamName}</td>
+                      <td>{a.year}</td>
+                      <td><button type="button" className="row-action danger" onClick={async () => { await api.delete(`/achievements/${a._id}`); loadSchool(); }}><Trash2 size={12} /> Delete</button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
       )}
 

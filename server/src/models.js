@@ -454,6 +454,74 @@ export const PromotionHistory = model(
   ),
 );
 
+export const Achievement = model(
+  "Achievement",
+  new Schema(
+    {
+      title: { type: String, required: true, trim: true },
+      category: {
+        type: String,
+        enum: ["Academic", "Sports", "Cultural", "Olympiad", "Award", "Infrastructure"],
+        default: "Academic",
+      },
+      studentOrTeamName: { type: String, default: "Sunrise Academy" },
+      className: { type: String, default: "School" },
+      year: { type: String, default: "2026-27" },
+      position: { type: String, default: "Winner" },
+      description: { type: String, default: "" },
+      imageUrl: { type: String, default: "" },
+      createdBy: { type: Schema.Types.ObjectId },
+    },
+    { timestamps: true, collection: "achievements" },
+  ),
+);
+
+export const SchoolInfo = model(
+  "SchoolInfo",
+  new Schema(
+    {
+      key: { type: String, unique: true, default: "main" },
+      schoolName: { type: String, default: "Sunrise Academy" },
+      tagline: { type: String, default: "Where Curiosity Grows Into Lifelong Excellence" },
+      board: { type: String, default: "CBSE (Central Board of Secondary Education)" },
+      affiliationNo: { type: String, default: "430412 (Sample)" },
+      schoolCode: { type: String, default: "10842 (Sample)" },
+      udiseCode: { type: String, default: "24070108412" },
+      affiliationStatus: { type: String, default: "Senior Secondary · Provisional" },
+      validity: { type: String, default: "01 Apr 2024 – 31 Mar 2029" },
+      trustName: { type: String, default: "Sunrise Education & Welfare Trust" },
+      medium: { type: String, default: "English" },
+      streams: { type: [String], default: ["Science", "Commerce", "Arts"] },
+      campusArea: { type: String, default: "4.5 Acres" },
+      classrooms: { type: Number, default: 42 },
+      labs: { type: [String], default: ["Physics Lab", "Chemistry Lab", "Biology Lab", "Computer Lab", "Robotics & STEM Lab"] },
+      libraryBooksCount: { type: Number, default: 15000 },
+      smartClasses: { type: Number, default: 28 },
+      sportsGround: { type: String, default: "2.2 Acres Multi-Sport Complex" },
+      admissionsOpen: { type: Boolean, default: true },
+      principalName: { type: String, default: "Dr. Meera Patel" },
+      principalMessage: {
+        type: String,
+        default: "At Sunrise Academy, we believe every child carries unique potential. Our mission is to blend academic rigor with empathy, creativity, and real-world readiness — supported seamlessly by teachers, parents, and our connected SchoolSphere ERP.",
+      },
+      contactEmail: { type: String, default: "school@amardip.me" },
+      contactPhone: { type: String, default: "+91 98765 43210" },
+      address: { type: String, default: "Sunrise Academy Campus, Main Road, Education Enclave" },
+      documents: [
+        {
+          title: String,
+          category: String,
+          refNo: String,
+          validTill: String,
+          fileUrl: String,
+        },
+      ],
+    },
+    { timestamps: true, collection: "schoolinfos" },
+  ),
+);
+
 BookIssue.schema.index({ studentId: 1, status: 1 });
 LibraryBook.schema.index({ isDeleted: 1, title: 1 });
 BusRoute.schema.index({ isDeleted: 1, routeNumber: 1 });
+Achievement.schema.index({ category: 1, year: -1 });
