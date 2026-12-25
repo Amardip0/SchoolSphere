@@ -730,11 +730,12 @@ function PortalSelector() {
     ["student", GraduationCap, "Student Hub", "Timetables, results, notes and fees.", "/images/portal-student.png"],
     ["teacher", BookOpen, "Faculty Portal", "Attendance, grading and lesson resources.", "/images/portal-teacher.png"],
     ["parent", Users, "Parent Connect", "Follow attendance, progress and fees.", "/images/portal-parent.png"],
+    ["librarian", Library, "Librarian Desk", "Catalog, issue, renew, returns and fines.", "/images/portal-teacher.png"],
   ];
   return (
     <div className="public-page selector-page">
       <div className="public-nav">
-        <Link to="/login" className="brand-lockup brand-link">
+        <Link to="/" className="brand-lockup brand-link">
           <BrandLogo size={38} />
           <span>SchoolSphere<span className="brand-dot">.</span></span>
         </Link>
@@ -772,10 +773,10 @@ function PortalArt({ config, portal }) {
     <div className="auth-art">
       <div className="orb orb-one" /><div className="orb orb-two" />
       <div className="art-content">
-        <div className="brand-lockup">
+        <Link to="/" className="brand-lockup brand-link" style={{ color: "inherit" }}>
           <BrandLogo size={40} />
           <span>SchoolSphere<span className="brand-dot">.</span></span>
-        </div>
+        </Link>
         <div className="art-visual">
           <img src={config.image} alt={config.imageAlt} />
         </div>
@@ -1134,10 +1135,10 @@ function Workspace({ user, scope, onLogout, setUser }) {
     <div className="app-shell">
       <aside className={`sidebar ${mobileNav ? "open" : ""}`} aria-label="Workspace navigation">
         <div className="side-brand">
-          <button type="button" className="brand-home-btn" onClick={() => goToKey("dashboard")} title="Go to Dashboard">
+          <Link to="/" className="brand-home-btn" style={{ textDecoration: "none", color: "inherit" }} title="Go to Home Page">
             <BrandLogo size={38} />
             <div><b>SchoolSphere<span className="brand-dot">.</span></b><small>CAMPUS ERP</small></div>
-          </button>
+          </Link>
           <button type="button" className="mobile-close" onClick={() => setMobileNav(false)} aria-label="Close navigation"><X size={20} /></button>
         </div>
         <div className="school-switch">
@@ -2834,7 +2835,7 @@ function AdmissionPage() {
   return (
     <div className="public-page">
       <div className="public-nav">
-        <Link to="/login" className="brand-lockup brand-link">
+        <Link to="/" className="brand-lockup brand-link">
           <BrandLogo size={38} />
           <span>SchoolSphere<span className="brand-dot">.</span></span>
         </Link>

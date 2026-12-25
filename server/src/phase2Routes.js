@@ -520,7 +520,7 @@ router.get(
   allow("admin", "librarian"),
   asyncHandler(async (_, res) => {
     const users = await User.find({ role: { $in: ["student", "teacher"] }, isDeleted: { $ne: true } })
-      .select("name email role className section rollNo")
+      .select("name email role className section rollNo department")
       .sort({ role: 1, className: 1, name: 1 })
       .limit(1000)
       .lean();

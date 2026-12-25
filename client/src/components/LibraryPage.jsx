@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { BookOpen, Plus, Trash2, RotateCcw, RefreshCw, CheckCircle2, AlertTriangle } from "lucide-react";
 import { api } from "../api";
+import { TableFilterBar, CLASS_LIST, classRank, naturalCompare } from "./TableFilterBar";
 
 export default function LibraryPage({ user }) {
   const isLibrarian = ["admin", "librarian"].includes(user.role);
@@ -13,6 +14,11 @@ export default function LibraryPage({ user }) {
   const [issueForm, setIssueForm] = useState({ bookId: "", studentId: "", dueDate: new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10) });
   const [returnModal, setReturnModal] = useState(null);
   const [returnForm, setReturnForm] = useState({ condition: "Good", extraCharges: 0, notes: "" });
+  const [borrowerType, setBorrowerType] = useState("student");
+  const [borrowerClass, setBorrowerClass] = useState("6");
+  const [roleTab, setRoleTab] = useState("all");
+  const [classFilter, setClassFilter] = useState("All");
+  const [search, setSearch] = useState("");
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
@@ -86,9 +92,54 @@ export default function LibraryPage({ user }) {
     } catch (err) { setError(err.response?.data?.message || "Could not clear fine."); }
   };
 
-  const pendingOrOverdue = issues.filter(i => ["overdue", "due_soon"].includes(i.status) || i.fineStatus === "Unpaid");
-  const activeIssues = issues.filter(i => ["issued", "due_soon", "overdue", "renewed"].includes(i.status));
-  const historyIssues = issues.filter(i => ["returned", "damaged", "lost"].includes(i.status));
+  const filterAndSortIssues = list => {
+    const q = search.trim().toLowerCase();
+    return list
+      .filter(i => {
+        const bRole = i.studentId?.role || "student";
+        if (roleTab === "student" && bRole !== "student") return false;
+        if (roleTab === "teacher" && bRole !== "teacher") return false;
+        if (classFilter !== "All" && bRole === "student" && String(i.studentId?.className) !== String(classFilter)) return false;
+        if (classFilter !== "All" && bRole !== "student") return false;
+        if (q) {
+          const hay = `${i.studentId?.name || ""} ${i.studentId?.rollNo || ""} ${i.bookId?.title || ""} ${i.bookId?.isbn || ""}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        const ra = a.studentId?.role === "student" ? classRank(a.studentId?.className) : 998;
+        const rb = b.studentId?.role === "student" ? classRank(b.studentId?.className) : 998;
+        if (ra !== rb) return ra - rb;
+        const rr = naturalCompare(a.studentId?.rollNo, b.studentId?.rollNo);
+        if (rr !== 0) return rr;
+        return naturalCompare(a.studentId?.name, b.studentId?.name);
+      });
+  };
+  const borrowerBadge = st => {
+    if (!st) return "—";
+    if (st.role === "teacher") return <span className="role-pill teacher">Teacher</span>;
+    return (
+      <span className="role-pill student">
+        Class {st.className || "—"}{st.section ? `-${st.section}` : ""}{st.rollNo ? ` · ${st.rollNo}` : ""}
+      </span>
+    );
+  };
+  const filteredBorrowers = borrowers
+    .filter(u => u.role === borrowerType && (borrowerType !== "student" || String(u.className) === String(borrowerClass)))
+    .sort((a, b) => {
+      if (borrowerType === "student") {
+        const rr = naturalCompare(a.rollNo, b.rollNo);
+        if (rr !== 0) return rr;
+      } else {
+        const dr = naturalCompare(a.department, b.department);
+        if (dr !== 0) return dr;
+      }
+      return naturalCompare(a.name, b.name);
+    });
+  const pendingOrOverdue = filterAndSortIssues(issues.filter(i => ["overdue", "due_soon"].includes(i.status) || i.fineStatus === "Unpaid"));
+  const activeIssues = filterAndSortIssues(issues.filter(i => ["issued", "due_soon", "overdue", "renewed"].includes(i.status)));
+  const historyIssues = filterAndSortIssues(issues.filter(i => ["returned", "damaged", "lost"].includes(i.status)));
 
   return (
     <div className="content-wrap">
@@ -147,13 +198,30 @@ export default function LibraryPage({ user }) {
         </div>
       )}
 
+      {isLibrarian && ["issue", "fines", "history"].includes(tab) && (
+        <TableFilterBar
+          search={search}
+          onSearch={setSearch}
+          searchPlaceholder="Search by borrower name, roll no, book title or ISBN…"
+          classFilter={classFilter}
+          onClassChange={setClassFilter}
+          tabs={[["all", "All"], ["student", "Students"], ["teacher", "Teachers / Staff"]]}
+          activeTab={roleTab}
+          onTabChange={setRoleTab}
+        />
+      )}
+
       {isLibrarian && tab === "issue" && (
         <>
           <form className="panel form-panel" onSubmit={issueBook}>
             <div className="panel-heading"><h3>Issue Book (Max 3 Active / Borrower)</h3></div>
-            <div className="bulk-controls">
+            <div className="form-grid">
               <div className="field"><label>Book</label><select value={issueForm.bookId} onChange={e => setIssueForm(p => ({ ...p, bookId: e.target.value }))} required><option value="">Select book</option>{books.filter(b => b.availableCopies > 0).map(b => <option key={b._id} value={b._id}>{b.title} ({b.availableCopies} avail.)</option>)}</select></div>
-              <div className="field"><label>Borrower</label><select value={issueForm.studentId} onChange={e => setIssueForm(p => ({ ...p, studentId: e.target.value }))} required><option value="">Select student/staff</option>{borrowers.map(u => <option key={u._id} value={u._id}>{u.name} ({u.role}{u.className ? ` · C${u.className}` : ""})</option>)}</select></div>
+              <div className="field"><label>Borrower Type</label><select value={borrowerType} onChange={e => { setBorrowerType(e.target.value); setIssueForm(p => ({ ...p, studentId: "" })); }}><option value="student">Student</option><option value="teacher">Teacher / Staff</option></select></div>
+              {borrowerType === "student" && (
+                <div className="field"><label>Student Class</label><select value={borrowerClass} onChange={e => { setBorrowerClass(e.target.value); setIssueForm(p => ({ ...p, studentId: "" })); }}>{CLASS_LIST.map(c => <option key={c} value={c}>{c === "JKG" || c === "SKG" ? c : `Class ${c}`}</option>)}</select></div>
+              )}
+              <div className="field"><label>{borrowerType === "student" ? "Select Student (sorted by Roll No)" : "Select Teacher / Staff"}</label><select value={issueForm.studentId} onChange={e => setIssueForm(p => ({ ...p, studentId: e.target.value }))} required><option value="">Choose borrower</option>{filteredBorrowers.map(u => <option key={u._id} value={u._id}>{borrowerType === "student" ? `${u.rollNo || "—"} · ${u.name}` : `${u.department ? `[${u.department}] ` : ""}${u.name}`}</option>)}</select></div>
               <div className="field"><label>Due Date</label><input type="date" value={issueForm.dueDate} onChange={e => setIssueForm(p => ({ ...p, dueDate: e.target.value }))} required /></div>
             </div>
             <div className="form-actions"><button type="submit" className="primary-btn"><BookOpen size={15} /> Issue Book</button></div>
@@ -163,12 +231,13 @@ export default function LibraryPage({ user }) {
             <div className="table-toolbar"><div><b>Active Issued Books</b><small>{activeIssues.length} active</small></div></div>
             <div className="table-scroll">
               <table>
-                <thead><tr><th>Book</th><th>Borrower</th><th>Due Date</th><th>Renewals</th><th>Status</th><th>Actions</th></tr></thead>
+                <thead><tr><th>Book</th><th>Borrower</th><th>Role / Class</th><th>Due Date</th><th>Renewals</th><th>Status</th><th>Actions</th></tr></thead>
                 <tbody>
                   {activeIssues.map(i => (
                     <tr key={i._id}>
                       <td><b>{i.bookId?.title}</b></td>
-                      <td>{i.studentId?.name} ({i.studentId?.role})</td>
+                      <td>{i.studentId?.name}</td>
+                      <td>{borrowerBadge(i.studentId)}</td>
                       <td>{i.dueDate}</td>
                       <td>{i.renewCount || 0} / 2</td>
                       <td><span className={`status-pill ${i.status === "overdue" ? "pending" : "paid"}`}>{i.status}</span></td>
