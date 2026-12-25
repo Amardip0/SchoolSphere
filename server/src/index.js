@@ -52,8 +52,11 @@ const allowedOrigins = (process.env.ALLOWED_ORIGINS || clientUrl)
   .split(",")
   .map(origin => origin.trim())
   .filter(Boolean);
+const vercelPreviewPattern = /^https:\/\/school-sphere(-[a-z0-9-]+)?\.vercel\.app$/i;
 const corsOrigin = (origin, callback) => {
-  if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+  if (!origin || allowedOrigins.includes(origin) || vercelPreviewPattern.test(origin)) {
+    return callback(null, true);
+  }
   return callback(new Error("Not allowed by CORS"));
 };
 const io = new Server(server, {

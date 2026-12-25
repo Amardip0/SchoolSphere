@@ -208,8 +208,6 @@ export const Announcement = model(
     deletedBy: { type: Schema.Types.ObjectId, default: null },
   }),
 );
-Fee.schema.index({ student: 1, isDeleted: 1, status: 1 });
-Fee.schema.index({ isDeleted: 1, createdAt: -1 });
 
 export const LetterRecord = model(
   "LetterRecord",
@@ -277,9 +275,6 @@ export const Notification = model(
 Notification.schema.index({ user: 1, read: 1, createdAt: -1 });
 Announcement.schema.index({ isPublic: 1, published: 1, isDeleted: 1, pinned: -1, createdAt: -1 });
 Activity.schema.index({ createdAt: -1 });
-BookIssue.schema.index({ studentId: 1, status: 1 });
-LibraryBook.schema.index({ isDeleted: 1, title: 1 });
-BusRoute.schema.index({ isDeleted: 1, routeNumber: 1 });
 
 export const BusRoute = model(
   "BusRoute",
@@ -435,3 +430,7 @@ export const PromotionHistory = model(
     { timestamps: true, collection: "promotionhistories" },
   ),
 );
+
+BookIssue.schema.index({ studentId: 1, status: 1 });
+LibraryBook.schema.index({ isDeleted: 1, title: 1 });
+BusRoute.schema.index({ isDeleted: 1, routeNumber: 1 });
