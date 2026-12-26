@@ -723,3 +723,31 @@ button.top-profile:hover{background:#f6f7fb}
 .brand-logo-crest{border-radius:50%}
 .brand-logo-horizontal{border-radius:8px}
 
+
+/* ---- Dedicated Role Portal Selector & Dual Logo Sizing ---- */
+.portal-h-logo{width:76px;height:76px;object-fit:contain;border-radius:12px;background:#f7f3e8;padding:5px;box-shadow:0 8px 22px rgba(0,0,0,.22);display:block}
+.portal-h-logo-sm{width:46px;height:46px;object-fit:contain;border-radius:9px;background:#f7f3e8;padding:3px;border:1px solid #d4af37;display:block;flex-shrink:0}
+.nav-h-logo{width:42px;height:42px;object-fit:contain;border-radius:8px;background:#f7f3e8;padding:2px;border:1px solid #d4af37;display:block;flex-shrink:0}
+.side-h-logo{width:40px;height:40px;object-fit:contain;border-radius:8px;background:#f7f3e8;padding:2px;border:1px solid #d4af37;display:block;flex-shrink:0}
+.nav-brand-name{font:800 15px/1.15 Manrope,sans-serif;color:#0f2140}
+
+.portal-selector-card{max-width:560px!important}
+.role-portal-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.role-portal-card{display:flex;flex-direction:column;align-items:flex-start;gap:7px;padding:15px 13px;border:1px solid #e2e8f0;background:#f8fafc;border-radius:14px;text-decoration:none;color:#0f2140;transition:all .16s ease;box-sizing:border-box;min-width:0}
+.role-portal-card:hover{transform:translateY(-2px);background:#fff;border-color:#d4af37;box-shadow:0 10px 24px rgba(15,33,64,.09)}
+.role-portal-icon{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;margin-bottom:2px}
+.role-portal-card.accent-navy .role-portal-icon{background:#e8eef7;color:#0f2140}
+.role-portal-card.accent-gold .role-portal-icon{background:#fef6dc;color:#92400e}
+.role-portal-card.accent-maroon .role-portal-icon{background:#fbeaea;color:#7f1d1d}
+.role-portal-card b{font-size:13px;line-height:1.25;color:#0f2140}
+.role-portal-card small{font-size:10.5px;line-height:1.4;color:#64748b;flex:1}
+.role-portal-cta{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;color:#0f2140;margin-top:4px}
+.portal-selector-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:18px;padding-top:14px;border-top:1px solid #e2e8f0}
+.portal-back-link{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:#475569;text-decoration:none}
+.portal-back-link:hover{color:#0f2140}
+
+@media(max-width:640px){
+  .role-portal-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .role-portal-card{padding:13px 11px}
+  .portal-h-logo{width:64px;height:64px}
+}

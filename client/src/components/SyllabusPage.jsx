@@ -114,10 +114,10 @@ export default function SyllabusPage({ BrandLogo, user }) {
       <header className="public-header no-print">
         <div className="public-header-inner">
           <Link to="/" className="public-brand" style={{ textDecoration: "none", display: "flex", alignItems: "center", gap: 10 }}>
-            <LogoComp size={40} />
+            <img src="/logo-horizontal.png" alt="Chetwode Crest Academy" className="nav-h-logo" />
             <div>
-              <strong style={{ display: "block", fontSize: 16, lineHeight: 1.1 }}>Chetwode Crest Academy</strong>
-              <small style={{ opacity: 0.75, fontSize: 11 }}>Dehradun, Uttarakhand</small>
+              <strong style={{ display: "block", fontSize: 15, lineHeight: 1.15, color: "#0f2140" }}>Chetwode Crest Academy</strong>
+              <small style={{ color: "#7f1d1d", fontWeight: 700, fontSize: 10 }}>Vidya · Anushasan · Seva</small>
             </div>
           </Link>
           <nav className="public-nav" style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>

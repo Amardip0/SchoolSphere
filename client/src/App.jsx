@@ -382,15 +382,21 @@ function App() {
       <Suspense fallback={<div className="loader-screen"><BrandLogo size={48} /><div className="spinner" /><span>Loading module…</span></div>}>
         <Routes>
           <Route path="/" element={user ? <Workspace user={user} scope={scope} onLogout={logout} setUser={setUser} /> : <SchoolHomePage />} />
-          <Route path="/login" element={user ? <Navigate to="/dashboard" replace /> : <PortalSelector onLogin={login} />} />
-          <Route path="/admin/login" element={<Navigate to="/login" replace />} />
-          <Route path={adminPortalPath} element={user ? <Navigate to="/dashboard" replace /> : <AuthPage portal="admin" onLogin={login} />} />
-          <Route path="/teacher/login" element={user ? <Navigate to="/dashboard" replace /> : <AuthPage portal="teacher" onLogin={login} />} />
-          <Route path="/student/login" element={user ? <Navigate to="/dashboard" replace /> : <AuthPage portal="student" onLogin={login} />} />
-          <Route path="/student/register" element={user ? <Navigate to="/dashboard" replace /> : <AuthPage portal="student" initialMode="register" onLogin={login} />} />
-          <Route path="/parent/login" element={user ? <Navigate to="/dashboard" replace /> : <AuthPage portal="parent" onLogin={login} />} />
-          <Route path="/librarian/login" element={user ? <Navigate to="/dashboard" replace /> : <AuthPage portal="librarian" onLogin={login} />} />
-          <Route path="/accountant/login" element={user ? <Navigate to="/dashboard" replace /> : <AuthPage portal="accountant" onLogin={login} />} />
+          <Route path="/login" element={user ? <Navigate to="/dashboard" replace /> : <PortalSelector />} />
+          <Route path="/login/admin" element={user ? <Navigate to="/dashboard" replace /> : <AuthPage key="admin" portal="admin" onLogin={login} />} />
+          <Route path="/login/accountant" element={user ? <Navigate to="/dashboard" replace /> : <AuthPage key="accountant" portal="accountant" onLogin={login} />} />
+          <Route path="/login/librarian" element={user ? <Navigate to="/dashboard" replace /> : <AuthPage key="librarian" portal="librarian" onLogin={login} />} />
+          <Route path="/login/teacher" element={user ? <Navigate to="/dashboard" replace /> : <AuthPage key="teacher" portal="teacher" onLogin={login} />} />
+          <Route path="/login/student" element={user ? <Navigate to="/dashboard" replace /> : <AuthPage key="student" portal="student" onLogin={login} />} />
+          <Route path="/login/parent" element={user ? <Navigate to="/dashboard" replace /> : <AuthPage key="parent" portal="parent" onLogin={login} />} />
+          <Route path="/admin/login" element={<Navigate to="/login/admin" replace />} />
+          <Route path={adminPortalPath} element={user ? <Navigate to="/dashboard" replace /> : <AuthPage key="admin-gate" portal="admin" onLogin={login} />} />
+          <Route path="/teacher/login" element={<Navigate to="/login/teacher" replace />} />
+          <Route path="/student/login" element={<Navigate to="/login/student" replace />} />
+          <Route path="/student/register" element={user ? <Navigate to="/dashboard" replace /> : <AuthPage key="student-register" portal="student" initialMode="register" onLogin={login} />} />
+          <Route path="/parent/login" element={<Navigate to="/login/parent" replace />} />
+          <Route path="/librarian/login" element={<Navigate to="/login/librarian" replace />} />
+          <Route path="/accountant/login" element={<Navigate to="/login/accountant" replace />} />
           <Route path="/notices" element={<NoticeBoardPage BrandLogo={BrandLogo} />} />
           <Route path="/notices/:id" element={<NoticeBoardPage BrandLogo={BrandLogo} />} />
           <Route path="/faculty" element={<FacultyPage BrandLogo={BrandLogo} />} />
@@ -486,9 +492,9 @@ function SchoolHomePage() {
         </div>
       )}
       <header className="site-nav">
-        <Link to="/" className="brand-lockup brand-link">
-          <BrandLogo size={38} />
-          <span>SchoolSphere<span className="brand-dot">.</span></span>
+        <Link to="/" className="brand-lockup brand-link" title="Chetwode Crest Academy Home">
+          <img src="/logo-horizontal.png" alt="Chetwode Crest Academy" className="nav-h-logo" />
+          <span className="nav-brand-name">Chetwode Crest <em className="brand-dot" style={{ fontStyle: "normal" }}>Academy</em></span>
         </Link>
         <nav className="site-links">
           <a href="#about">About</a>
@@ -769,99 +775,41 @@ function SchoolHomePage() {
   );
 }
 
-function PortalSelector({ onLogin }) {
-  const navigate = useNavigate();
-  const [selectedRole, setSelectedRole] = useState("student");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPass, setShowPass] = useState(false);
-  const [remember, setRemember] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    const onKeyDown = event => {
-      if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === "a") {
-        event.preventDefault();
-        navigate(adminPortalPath);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [navigate]);
-
-  const demoRoles = [
-    { key: "admin", group: "staff", label: "Admin / Principal", hint: "principal@amardip.me", email: "principal@amardip.me", icon: ShieldCheck, endpoint: "/auth/admin/login" },
-    { key: "accountant", group: "staff", label: "Accountant", hint: "accountant@amardip.me", email: "accountant@amardip.me", icon: Wallet, endpoint: "/auth/login/accountant" },
-    { key: "librarian", group: "staff", label: "Librarian", hint: "librarian@amardip.me", email: "librarian@amardip.me", icon: Library, endpoint: "/auth/login/librarian" },
-    { key: "teacher", group: "academic", label: "Teacher", hint: "Priya Nair", email: "priya.nair@school.amardip.me", icon: BookOpen, endpoint: "/auth/login/teacher" },
-    { key: "student", group: "academic", label: "Student", hint: "Demo Student", email: "aarav.sharma.jkg@school.amardip.me", icon: GraduationCap, endpoint: "/auth/login/student" },
-    { key: "parent", group: "academic", label: "Parent", hint: "Demo Parent", email: "parent.aarav.sharma.jkg@school.amardip.me", icon: Users, endpoint: "/auth/login/parent" },
+function PortalSelector() {
+  const roleCards = [
+    { key: "admin", to: "/login/admin", label: "Admin / Principal", desc: "Executive oversight, approvals & school settings", icon: ShieldCheck, accent: "navy" },
+    { key: "accountant", to: "/login/accountant", label: "Accountant", desc: "Fee counter, receipts, ledger & staff payroll", icon: Wallet, accent: "gold" },
+    { key: "librarian", to: "/login/librarian", label: "Librarian", desc: "Catalog, issue/return, renewals & overdue fines", icon: Library, accent: "maroon" },
+    { key: "teacher", to: "/login/teacher", label: "Teacher", desc: "Attendance, grading, timetable & live classes", icon: BookOpen, accent: "navy" },
+    { key: "student", to: "/login/student", label: "Student", desc: "Timetable, results, quizzes, notes & fees", icon: GraduationCap, accent: "gold" },
+    { key: "parent", to: "/login/parent", label: "Parent", desc: "Child progress, teachers, fees & TC requests", icon: Users, accent: "maroon" },
   ];
-
-  const activeConfig = demoRoles.find(r => r.key === selectedRole) || demoRoles[4];
-
-  const handleLogin = async e => {
-    e.preventDefault();
-    if (!email.trim() || !password) {
-      setError("Please enter your email address and password.");
-      return;
-    }
-    setBusy(true);
-    setError("");
-    try {
-      const res = await api.post(activeConfig.endpoint, { email: email.trim(), password });
-      if (remember) localStorage.setItem("ss_remember_email", email.trim());
-      else localStorage.removeItem("ss_remember_email");
-      if (onLogin) onLogin(res.data);
-    } catch (err) {
-      setError(err.response?.data?.message || "Invalid email or password for the selected role.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const applyDemo = roleItem => {
-    setSelectedRole(roleItem.key);
-    setEmail(roleItem.email);
-    setPassword("SchoolSphere@123");
-    setError("");
-  };
-
-  useEffect(() => {
-    const saved = localStorage.getItem("ss_remember_email");
-    if (saved) setEmail(saved);
-  }, []);
 
   return (
     <div className="login-split-shell">
       <aside className="login-brand-panel">
         <div className="login-brand-top">
-          <Link to="/" className="brand-lockup brand-link login-logo-link">
-            <BrandLogo size={42} />
-            <span>SchoolSphere<span className="brand-dot">.</span></span>
+          <Link to="/" className="brand-lockup brand-link login-logo-link" title="Back to Chetwode Crest Academy Home">
+            <img
+              src="/logo-horizontal.png"
+              alt="Chetwode Crest Academy — Vidya · Anushasan · Seva"
+              className="portal-h-logo"
+            />
           </Link>
           <Link to="/" className="login-home-back">
-            <ArrowLeft size={14} /> Back to School Home
+            <ArrowLeft size={14} /> Back to Home
           </Link>
         </div>
 
         <div className="login-brand-hero">
-          <Link to="/" className="login-crest-showcase" title="Back to Chetwode Crest Academy Home">
-            <img
-              src="/logo-horizontal.png"
-              alt="Chetwode Crest Academy — Vidya · Anushasan · Seva"
-              style={{ width: 148, height: 148, objectFit: "contain", borderRadius: 14, background: "#f7f3e8", padding: 8, boxShadow: "0 12px 30px rgba(0,0,0,.28)" }}
-            />
-          </Link>
           <span className="login-ay-badge">Academic Year 2026–27 · Dehradun</span>
           <h1>Chetwode Crest Academy<br /><em>Vidya · Anushasan · Seva</em></h1>
-          <p>One secure, role-isolated workspace for Administration, Accounts, Library, Faculty, Students, and Families.</p>
+          <p>Select your dedicated campus portal to sign in securely with strict role-based isolation.</p>
 
           <div className="login-highlights">
+            <div><CheckCircle2 size={15} /><span>6 Isolated Portals</span></div>
             <div><CheckCircle2 size={15} /><span>CBSE Aligned</span></div>
             <div><CheckCircle2 size={15} /><span>KG–12 Full ERP</span></div>
-            <div><CheckCircle2 size={15} /><span>Strict Role Isolation</span></div>
           </div>
         </div>
 
@@ -872,88 +820,43 @@ function PortalSelector({ onLogin }) {
       </aside>
 
       <main className="login-form-panel">
-        <div className="login-card">
+        <div className="login-card portal-selector-card">
           <div className="login-mobile-nav">
             <Link to="/" className="login-mobile-brand" title="Back to Chetwode Crest Academy Home">
-              <BrandLogo size={38} variant="crest" />
-              <div>
-                <b>Chetwode Crest Academy</b>
-                <small>Vidya · Anushasan · Seva</small>
-              </div>
+              <img
+                src="/logo-horizontal.png"
+                alt="Chetwode Crest Academy"
+                className="portal-h-logo-sm"
+              />
             </Link>
             <Link to="/" className="login-mobile-home"><ArrowLeft size={13} /> Home</Link>
           </div>
 
-          <div className="eyebrow">SIGN IN</div>
-          <h2>Welcome back</h2>
-          <p className="muted" style={{ marginBottom: 16 }}>
-            Signing in as <b>{activeConfig.label}</b>. Tap a role card below to auto-fill demo credentials, or enter your own.
+          <div className="eyebrow">CAMPUS PORTALS</div>
+          <h2>Choose your portal</h2>
+          <p className="muted" style={{ marginBottom: 18 }}>
+            Each role has its own dedicated sign-in page for clean, secure access.
           </p>
 
-          {error && <div className="notice error" role="alert">{error}</div>}
-
-          <form onSubmit={handleLogin} className="auth-form">
-            <Field
-              label="Email address"
-              type="email"
-              value={email}
-              onChange={e => setEmail(e.target.value)}
-              placeholder="name@amardip.me"
-              autoComplete="email"
-              required
-            />
-            <PasswordField
-              label="Password"
-              name="password"
-              value={password}
-              onChange={e => setPassword(e.target.value)}
-              show={showPass}
-              toggle={() => setShowPass(s => !s)}
-              autoComplete="current-password"
-            />
-            <div className="login-form-meta">
-              <label className="login-remember">
-                <input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} />
-                <span>Remember me</span>
-              </label>
-              <Link to="/student/register" className="login-reg-link">New student?</Link>
-            </div>
-            <button type="submit" className="primary-btn full" disabled={busy}>
-              {busy ? <><span className="tiny-spinner" /> Signing in…</> : <>Sign in to {activeConfig.label} <ArrowUpRight size={16} /></>}
-            </button>
-          </form>
-
-          <div className="demo-switcher">
-            <div className="demo-switcher-head">
-              <span>Quick Demo Access</span>
-              <small>Pass: <code>SchoolSphere@123</code></small>
-            </div>
-
-            <div className="demo-grid" role="group" aria-label="Select demo role">
-              {demoRoles.map(item => {
-                const Icon = item.icon;
-                const isActive = selectedRole === item.key;
-                return (
-                  <button
-                    key={item.key}
-                    type="button"
-                    className={`demo-tile ${isActive ? "active" : ""}`}
-                    onClick={() => applyDemo(item)}
-                    aria-pressed={isActive}
-                    title={`Auto-fill ${item.label} (${item.email})`}
-                  >
-                    <span className="demo-tile-icon"><Icon size={16} /></span>
-                    <div className="demo-tile-text">
-                      <b>{item.label}</b>
-                      <small>{item.hint}</small>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
+          <div className="role-portal-grid">
+            {roleCards.map(item => {
+              const Icon = item.icon;
+              return (
+                <Link key={item.key} to={item.to} className={`role-portal-card accent-${item.accent}`}>
+                  <span className="role-portal-icon"><Icon size={20} /></span>
+                  <b>{item.label}</b>
+                  <small>{item.desc}</small>
+                  <span className="role-portal-cta">Sign in <ArrowUpRight size={13} /></span>
+                </Link>
+              );
+            })}
           </div>
 
-          <div className="security-note"><ShieldCheck size={14} /> Protected sign-in · Strict 6-role isolation</div>
+          <div className="portal-selector-foot">
+            <Link to="/" className="portal-back-link"><ArrowLeft size={14} /> Back to Home</Link>
+            <Link to="/student/register" className="login-reg-link">New student registration →</Link>
+          </div>
+          <div className="security-note"><ShieldCheck size={14} /> Strict 6-role isolation · Dedicated portal per role</div>
         </div>
       </main>
     </div>
@@ -966,9 +869,12 @@ function PortalArt({ config, portal }) {
     <div className="auth-art">
       <div className="orb orb-one" /><div className="orb orb-two" />
       <div className="art-content">
-        <Link to="/" className="brand-lockup brand-link" style={{ color: "inherit" }}>
-          <BrandLogo size={40} />
-          <span>SchoolSphere<span className="brand-dot">.</span></span>
+        <Link to="/" className="brand-lockup brand-link" style={{ color: "inherit", textDecoration: "none" }} title="Back to Chetwode Crest Academy Home">
+          <img
+            src="/logo-horizontal.png"
+            alt="Chetwode Crest Academy — Vidya · Anushasan · Seva"
+            className="portal-h-logo"
+          />
         </Link>
         <div className="art-visual">
           <img src={config.image} alt={config.imageAlt} />
@@ -1002,6 +908,7 @@ function AuthPage({ portal, onLogin, initialMode = "login" }) {
 
   useEffect(() => {
     setMode(initialMode);
+    setForm({ name: "", email: "", password: "", otp: "", accessKey: "" });
     setNotice("");
     setError("");
     setShow(false);
@@ -1017,27 +924,33 @@ function AuthPage({ portal, onLogin, initialMode = "login" }) {
     try {
       if (mode === "login") {
         const body = portal === "admin"
-          ? { email: form.email, password: form.password, accessKey: form.accessKey }
-          : { email: form.email, password: form.password };
+          ? { email: form.email.trim(), password: form.password, accessKey: form.accessKey }
+          : { email: form.email.trim(), password: form.password };
         const response = await api.post(config.endpoint, body);
+        const loggedRole = response.data?.scope === "admin" ? "admin" : response.data?.user?.role;
+        if (loggedRole && loggedRole !== portal) {
+          setError(`This account belongs to the ${loggedRole.toUpperCase()} role. Please sign in through the ${loggedRole} portal instead.`);
+          setBusy(false);
+          return;
+        }
         onLogin(response.data);
       }
       if (mode === "register") {
         const response = await api.post("/auth/register", {
           name: form.name,
-          email: form.email,
+          email: form.email.trim(),
           password: form.password,
         });
         onLogin(response.data);
       }
       if (mode === "forgot") {
-        const response = await api.post("/auth/forgot-password", { email: form.email });
+        const response = await api.post("/auth/forgot-password", { email: form.email.trim() });
         setNotice(response.data.message);
         setMode("reset");
       }
       if (mode === "reset") {
         const response = await api.post("/auth/reset-password", {
-          email: form.email,
+          email: form.email.trim(),
           otp: form.otp,
           password: form.password,
         });
@@ -1046,7 +959,7 @@ function AuthPage({ portal, onLogin, initialMode = "login" }) {
         setMode("login");
       }
     } catch (err) {
-      setError(err.response?.data?.message || "Something went wrong. Please try again.");
+      setError(err.response?.data?.message || "Invalid email or password for this role portal.");
     } finally {
       setBusy(false);
     }
@@ -1064,36 +977,36 @@ function AuthPage({ portal, onLogin, initialMode = "login" }) {
       return;
     }
     if (mode === "register" && portal === "student") {
-      navigate("/student/login");
+      navigate("/login/student");
       return;
     }
-    if (portal === "admin") {
-      navigate(config.backFallback, { replace: true });
-      return;
-    }
-    if (window.history.length > 1) {
-      navigate(-1);
-    } else {
-      navigate(config.backFallback, { replace: true });
-    }
+    navigate("/login");
   };
 
   const backLabel = mode === "forgot" || mode === "reset"
     ? "Back to sign in"
     : mode === "register"
       ? "Back to student sign in"
-      : config.backLabel;
+      : "Choose another role";
 
   return (
     <div className={`auth-shell portal-${portal}`}>
       <PortalArt config={config} portal={portal} />
       <div className="auth-panel">
         <div className="auth-top-bar">
-          <BackButton label={backLabel} fallback={config.backFallback} onClick={handleBack} />
-          <div className="mobile-brand brand-lockup">
-            <BrandLogo size={34} />
-            <span>SchoolSphere<span className="brand-dot">.</span></span>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            <BackButton label={backLabel} fallback="/login" onClick={handleBack} />
+            <Link to="/" className="back-btn" style={{ textDecoration: "none" }}>
+              <ArrowLeft size={14} /> Back to Home
+            </Link>
           </div>
+          <Link to="/" className="mobile-brand brand-lockup" style={{ textDecoration: "none" }} title="Back to Chetwode Crest Academy Home">
+            <img
+              src="/logo-horizontal.png"
+              alt="Chetwode Crest Academy"
+              className="portal-h-logo-sm"
+            />
+          </Link>
         </div>
         <div className="mobile-portal-banner">
           <img src={config.image} alt={config.imageAlt} />
@@ -1104,7 +1017,7 @@ function AuthPage({ portal, onLogin, initialMode = "login" }) {
           <p className="muted">{description}</p>
           {notice && <div className="notice success" role="status">{notice}</div>}
           {error && <div className="notice error" role="alert">{error}</div>}
-          <form onSubmit={submit} className="auth-form">
+          <form onSubmit={submit} className="auth-form" autoComplete="off">
             {mode === "register" && (
               <Field
                 label="Full name"
@@ -1122,7 +1035,7 @@ function AuthPage({ portal, onLogin, initialMode = "login" }) {
               type="email"
               value={form.email}
               onChange={change}
-              placeholder="you@school.edu"
+              placeholder="name@amardip.me"
               autoComplete="email"
               required
             />
@@ -1139,14 +1052,13 @@ function AuthPage({ portal, onLogin, initialMode = "login" }) {
             )}
             {portal === "admin" && mode === "login" && (
               <Field
-                label="Admin security key"
+                label="Admin security key (if configured)"
                 name="accessKey"
                 type="password"
                 value={form.accessKey}
                 onChange={change}
-                placeholder="Enter server security key"
+                placeholder="Leave blank if not set on server"
                 autoComplete="off"
-                required
               />
             )}
             {mode === "reset" && (
@@ -1330,8 +1242,8 @@ function Workspace({ user, scope, onLogout, setUser }) {
       <aside className={`sidebar ${mobileNav ? "open" : ""}`} aria-label="Workspace navigation">
         <div className="side-brand">
           <Link to="/" className="brand-home-btn" style={{ textDecoration: "none", color: "inherit" }} title="Go to Home Page">
-            <BrandLogo size={38} />
-            <div><b>SchoolSphere<span className="brand-dot">.</span></b><small>CAMPUS ERP</small></div>
+            <img src="/logo-horizontal.png" alt="Chetwode Crest Academy" className="side-h-logo" />
+            <div><b>Chetwode Crest</b><small>VIDYA · ANUSHASAN · SEVA</small></div>
           </Link>
           <button type="button" className="mobile-close" onClick={() => setMobileNav(false)} aria-label="Close navigation"><X size={20} /></button>
         </div>

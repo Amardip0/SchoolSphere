@@ -16,7 +16,7 @@ const rawAdminPath = (import.meta.env.VITE_ADMIN_PORTAL_PATH || "/console-gate")
 export const adminPortalPath = rawAdminPath.startsWith("/") ? rawAdminPath : `/${rawAdminPath}`;
 
 export const portalPath = role =>
-  ({ admin: adminPortalPath, accountant: "/accountant/login", teacher: "/teacher/login", student: "/student/login", parent: "/parent/login", librarian: "/librarian/login" })[role] || "/login";
+  ({ admin: "/login/admin", accountant: "/login/accountant", teacher: "/login/teacher", student: "/login/student", parent: "/login/parent", librarian: "/login/librarian" })[role] || "/login";
 
 api.interceptors.request.use(config => {
   const token = localStorage.getItem("ss_token");
