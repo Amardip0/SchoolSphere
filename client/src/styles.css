@@ -897,3 +897,129 @@ td b{color:#0F172A}
   .syllabus-struct-table th{background:#0F2140!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .lh-divider,.lh-doc-pill{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+
+/* ---- Smooth Micro-Interactions & Animations ---- */
+@keyframes ccaFadeSlideUp{
+  from{opacity:0;transform:translateY(12px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@keyframes ccaPopIn{
+  from{opacity:0;transform:scale(.96) translateY(8px)}
+  to{opacity:1;transform:scale(1) translateY(0)}
+}
+.content-wrap,.public-main{
+  animation:ccaFadeSlideUp .32s cubic-bezier(.22,1,.36,1) both;
+}
+.modal-card,.confirm-modal,.print-modal,.command-palette{
+  animation:ccaPopIn .22s cubic-bezier(.22,1,.36,1) both;
+}
+.stat-card,.syllabus-card,.role-portal-card,.vc-card,.selector-card,.card{
+  transition:transform .2s cubic-bezier(.22,1,.36,1),box-shadow .2s ease,border-color .2s ease;
+}
+.stat-card:hover,.syllabus-card:hover,.vc-card:hover{
+  transform:translateY(-3px);
+  box-shadow:0 14px 32px rgba(15,33,64,.1);
+  border-color:#D4AF37;
+}
+.stats-grid>*,.syllabus-grid>*,.role-portal-grid>*{
+  animation:ccaFadeSlideUp .36s cubic-bezier(.22,1,.36,1) both;
+}
+.stats-grid>*:nth-child(2),.syllabus-grid>*:nth-child(2),.role-portal-grid>*:nth-child(2){animation-delay:.04s}
+.stats-grid>*:nth-child(3),.syllabus-grid>*:nth-child(3),.role-portal-grid>*:nth-child(3){animation-delay:.08s}
+.stats-grid>*:nth-child(4),.syllabus-grid>*:nth-child(4),.role-portal-grid>*:nth-child(4){animation-delay:.12s}
+.stats-grid>*:nth-child(n+5),.syllabus-grid>*:nth-child(n+5),.role-portal-grid>*:nth-child(n+5){animation-delay:.16s}
+.primary-btn:active,.outline-btn:active,.btn-maroon:active{transform:scale(.98)}
+.sidebar{transition:transform .26s cubic-bezier(.22,1,.36,1),box-shadow .26s ease}
+
+/* ---- Prestigious Chetwode Crest Academy Split-Screen Login ---- */
+.cca-auth-art{
+  background:linear-gradient(155deg,#0B162C 0%,#0F2140 52%,#5C1414 100%)!important;
+  position:relative;
+  overflow:hidden;
+}
+.cca-auth-art:before{
+  background:radial-gradient(circle at 18% 12%,rgba(212,175,55,.22) 0,transparent 42%),radial-gradient(circle at 86% 84%,rgba(127,29,29,.42) 0,transparent 45%)!important;
+}
+.cca-art-watermark{
+  position:absolute;
+  right:-90px;
+  bottom:-70px;
+  width:420px;
+  height:420px;
+  object-fit:contain;
+  opacity:.08;
+  pointer-events:none;
+  user-select:none;
+}
+.cca-art-brand{
+  display:flex;
+  align-items:center;
+  gap:14px;
+  margin-bottom:26px;
+}
+.cca-art-brand-text strong{
+  display:block;
+  font:800 20px/1.15 Manrope,sans-serif;
+  color:#F8FAFC;
+  letter-spacing:-.4px;
+}
+.cca-art-brand-text span{
+  display:block;
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:#F3D27A;
+  margin-top:4px;
+}
+.cca-art-highlights{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin:0 0 22px;
+}
+.cca-pill{
+  display:inline-flex;
+  align-items:center;
+  padding:5px 12px;
+  border-radius:999px;
+  font-size:11px;
+  font-weight:700;
+  background:rgba(255,255,255,.1);
+  color:#F7E7B4;
+  border:1px solid rgba(212,175,55,.45);
+  backdrop-filter:blur(6px);
+}
+.cca-auth-art .eyebrow{color:#F3D27A!important;letter-spacing:1.8px;margin-bottom:12px}
+.cca-auth-art h1{color:#FFFFFF!important;text-shadow:0 2px 16px rgba(0,0,0,.25)}
+.cca-auth-art p{color:#E2E8F0!important}
+.cca-auth-art .art-stats{display:flex;gap:32px;flex-wrap:wrap;margin-top:auto;padding-top:26px;margin-bottom:26px}
+.cca-auth-art .art-stats strong{color:#F3D27A;font-size:20px}
+.cca-auth-art .art-stats span{color:#CBD5E1;font-size:11px}
+.auth-panel{
+  background:linear-gradient(180deg,#F8FAFC 0%,#FFFFFF 100%);
+  min-height:100vh;
+  min-height:100dvh;
+}
+.auth-card{
+  background:#FFFFFF;
+  border:1px solid #CBD5E1;
+  border-radius:18px;
+  padding:30px 28px;
+  box-shadow:0 20px 50px rgba(15,33,64,.08);
+}
+.auth-card h2{color:#0F172A}
+.auth-card .field input:focus{
+  border-color:#0F2140;
+  box-shadow:0 0 0 3px rgba(15,33,64,.14);
+}
+.portal-selector-card{
+  border:1px solid #CBD5E1!important;
+  box-shadow:0 22px 54px rgba(15,33,64,.1)!important;
+}
+@media(prefers-reduced-motion:reduce){
+  .content-wrap,.public-main,.modal-card,.confirm-modal,.print-modal,.command-palette,.stats-grid>*,.syllabus-grid>*,.role-portal-grid>*{
+    animation:none!important;
+    transition:none!important;
+  }
+}

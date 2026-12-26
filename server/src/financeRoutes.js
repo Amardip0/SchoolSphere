@@ -292,7 +292,7 @@ async function buildLedger() {
 router.get(
   "/finance/ledger",
   auth,
-  allow("admin"),
+  allow("admin", "accountant"),
   asyncHandler(async (req, res) => {
     let rows = await buildLedger();
     if (req.query.type && ["Income", "Expense"].includes(req.query.type)) {
@@ -312,7 +312,7 @@ router.get(
 router.get(
   "/finance/ledger/csv",
   auth,
-  allow("admin"),
+  allow("admin", "accountant"),
   asyncHandler(async (_, res) => {
     const rows = await buildLedger();
     const csv = toCsv(rows, ["date", "type", "category", "title", "amount", "paymentMode", "referenceNo"]);
@@ -325,7 +325,7 @@ router.get(
 router.post(
   "/finance/entries",
   auth,
-  allow("admin"),
+  allow("admin", "accountant"),
   asyncHandler(async (req, res) => {
     const { type, category, title, amount, date, paymentMode, referenceNo, notes } = req.body;
     if (!["Income", "Expense"].includes(type) || !category || !title || !Number.isFinite(Number(amount)) || Number(amount) <= 0) {
@@ -353,7 +353,7 @@ router.post(
 router.delete(
   "/finance/entries/:id",
   auth,
-  allow("admin"),
+  allow("admin", "accountant"),
   asyncHandler(async (req, res) => {
     await FinanceEntry.findByIdAndDelete(req.params.id);
     await audit(req, "deleted", "financeentry", req.params.id);
@@ -396,7 +396,7 @@ router.get(
 router.post(
   "/payroll/generate",
   auth,
-  allow("admin"),
+  allow("admin", "accountant"),
   asyncHandler(async (req, res) => {
     const month = String(req.body.month || "December 2026");
     const year = Number(req.body.year || 2026);
@@ -428,7 +428,7 @@ router.post(
 router.patch(
   "/payroll/:id",
   auth,
-  allow("admin"),
+  allow("admin", "accountant"),
   asyncHandler(async (req, res) => {
     const existing = await SalaryRecord.findById(req.params.id);
     if (!existing) return res.status(404).json({ message: "Salary record not found." });
@@ -448,7 +448,7 @@ router.patch(
 router.patch(
   "/payroll/:id/pay",
   auth,
-  allow("admin"),
+  allow("admin", "accountant"),
   asyncHandler(async (req, res) => {
     const existing = await SalaryRecord.findById(req.params.id).populate("staffId", "name");
     if (!existing) return res.status(404).json({ message: "Salary record not found." });

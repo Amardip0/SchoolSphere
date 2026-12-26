@@ -120,6 +120,7 @@ const navByRole = {
     ["Staff Payroll", "payroll"],
     ["TC Fee Clearance", "tc-clearance"],
     ["Bank Details", "bank"],
+    ["My Salary Slips", "finance"],
     ["Announcements", "announcements"],
     ["Live chat", "chat"],
     ["Profile", "profile"],
@@ -130,13 +131,6 @@ const navByRole = {
     ["My Salary Slips", "finance"],
     ["Announcements", "announcements"],
     ["Live chat", "chat"],
-    ["Profile", "profile"],
-  ],
-  accountant: [
-    ["Finance & Payroll", "finance"],
-    ["Fees", "fees"],
-    ["Live chat", "chat"],
-    ["Announcements", "announcements"],
     ["Profile", "profile"],
   ],
 };
@@ -269,20 +263,6 @@ const portals = {
     register: false,
     forgot: false,
     badge: "LIBRARIAN ACCESS",
-    backLabel: "Back to portals",
-    backFallback: "/login",
-  },
-  accountant: {
-    icon: Wallet,
-    image: "/images/portal-parent.png",
-    imageAlt: "Accounts and Finance workspace illustration",
-    title: "Accounts Desk — Revenue, Fees, Ledger & Payroll",
-    subtitle: "Manage Chetwode Crest Academy fee receipts, scholarships, income/expense ledger, and staff payroll.",
-    eyebrow: "FINANCE WORKSPACE",
-    endpoint: "/auth/login/accountant",
-    register: false,
-    forgot: false,
-    badge: "ACCOUNTS ACCESS",
     backLabel: "Back to portals",
     backFallback: "/login",
   },
@@ -893,29 +873,36 @@ function PortalSelector() {
 function PortalArt({ config, portal }) {
   const Icon = config.icon;
   return (
-    <div className="auth-art">
+    <div className="auth-art cca-auth-art">
       <div className="orb orb-one" /><div className="orb orb-two" />
+      <img src="/logo-crest.png" alt="" className="cca-art-watermark" aria-hidden="true" />
       <div className="art-content">
-        <Link to="/" className="brand-lockup brand-link" style={{ color: "inherit", textDecoration: "none" }} title="Back to Chetwode Crest Academy Home">
+        <Link to="/" className="brand-lockup brand-link cca-art-brand" style={{ color: "inherit", textDecoration: "none" }} title="Back to Chetwode Crest Academy Home">
           <img
             src="/logo-horizontal.png"
             alt="Chetwode Crest Academy — Vidya · Anushasan · Seva"
             className="portal-h-logo"
           />
+          <div className="cca-art-brand-text">
+            <strong>Chetwode Crest Academy</strong>
+            <span>Vidya · Anushasan · Seva</span>
+          </div>
         </Link>
-        <div className="art-visual">
-          <img src={config.image} alt={config.imageAlt} />
+        <div className="cca-art-highlights">
+          <span className="cca-pill">AY 2026–27 · Dehradun</span>
+          <span className="cca-pill">CBSE · ICSE · Cambridge</span>
         </div>
         <div className="eyebrow">{config.eyebrow}</div>
         <h1>{config.title}</h1>
         <p>{config.subtitle}</p>
         <div className="art-stats">
-          <div><strong>{portal === "admin" ? "01" : "24/7"}</strong><span>{portal === "admin" ? "Secure control" : "Campus in sync"}</span></div>
-          <div><strong>{portal === "parent" ? "100%" : "Live"}</strong><span>{portal === "parent" ? "Family visibility" : "Updates as they happen"}</span></div>
+          <div><strong>{portal === "admin" ? "01" : "JKG–12"}</strong><span>{portal === "admin" ? "Command Control" : "Academic Wings"}</span></div>
+          <div><strong>{portal === "accountant" ? "100%" : "24/7"}</strong><span>{portal === "accountant" ? "Ledger Synced" : "Campus Connected"}</span></div>
+          <div><strong>Live</strong><span>Real-Time ERP</span></div>
         </div>
         <div className={`floating-card floating-${portal}`}>
           <div className="floating-icon">{portal === "admin" ? <LockKeyhole size={17} /> : <Icon size={17} />}</div>
-          <div><b>{config.badge}</b><small>{portal === "admin" ? "Verified access only" : "Protected sign-in"}</small></div>
+          <div><b>{config.badge}</b><small>{portal === "admin" ? "Verified access only" : "Role-isolated sign-in"}</small></div>
           <span className="live-dot" />
         </div>
       </div>
@@ -1397,8 +1384,6 @@ function Workspace({ user, scope, onLogout, setUser }) {
                           : current
                   }
                 />
-              ) : current === "dashboard" && user.role === "accountant" ? (
-                <FinancePage user={user} />
               ) : current === "dashboard" ? (
                 <Dashboard user={user} setPage={goToLabel} goToKey={goToKey} />
               ) : current === "child-overview" ? (
