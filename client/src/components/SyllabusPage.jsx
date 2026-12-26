@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, BookOpen, Eye, Plus, Printer, Search, Trash2, X } from "lucide-react";
 import { api } from "../api";
@@ -56,6 +57,22 @@ export default function SyllabusPage({ BrandLogo, user }) {
   useEffect(() => {
     loadSyllabus();
   }, [wing, className, subject, boardReference, type]);
+
+  useEffect(() => {
+    if (!preview) return;
+    const onKeyDown = e => {
+      if (e.key === "Escape") setPreview(null);
+    };
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.body.classList.add("syllabus-modal-open");
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.body.classList.remove("syllabus-modal-open");
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [preview]);
 
   const subjects = useMemo(() => {
     const uniq = Array.from(new Set(items.map(i => i.subject).filter(Boolean))).sort();
@@ -285,17 +302,17 @@ export default function SyllabusPage({ BrandLogo, user }) {
           )}
         </div>
 
-        {preview && (
-          <div className="modal-backdrop" role="dialog" aria-modal="true" onClick={() => setPreview(null)}>
+        {preview && createPortal(
+          <div className="modal-backdrop syllabus-portal-backdrop" role="dialog" aria-modal="true" aria-label={preview.title} onClick={() => setPreview(null)}>
             <div className="modal-card syllabus-preview-modal" onClick={e => e.stopPropagation()}>
-              <div className="no-print" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-                <span className="pill">{preview.boardReference} · {preview.type}</span>
-                <div style={{ display: "flex", gap: 8 }}>
+              <div className="no-print" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginBottom: 14, flexWrap: "wrap" }}>
+                <span className="pill">{preview.courseCode || preview.boardReference} · {preview.type}</span>
+                <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                   <button type="button" className="btn btn-sm btn-primary" onClick={handlePrint}>
-                    <Printer size={14} /> Print / Save PDF
+                    <Printer size={14} /> Download / Print PDF
                   </button>
-                  <button type="button" className="btn btn-sm btn-ghost" onClick={() => setPreview(null)}>
-                    <X size={16} />
+                  <button type="button" className="btn btn-sm btn-ghost" onClick={() => setPreview(null)} aria-label="Close syllabus preview">
+                    <X size={16} /> Close
                   </button>
                 </div>
               </div>
@@ -449,7 +466,8 @@ export default function SyllabusPage({ BrandLogo, user }) {
                 </div>
               </LetterheadTemplate>
             </div>
-          </div>
+          </div>,
+          document.body,
         )}
       </main>
     </div>
