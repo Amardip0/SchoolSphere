@@ -372,56 +372,134 @@ async function seed() {
     }
   }
 
-  // Exam schedules (Mid Term 2026) for Classes 1-12
+  // Full 1-Year Exam Schedules: Term 1, Term 2 & Board-Style Pre-Board (Class 10 & 12)
   const examschedules = [];
+  const examBlueprints = [
+    { examName: "Unit Test 1", start: "2026-07-13", startTime: "09:30", endTime: "11:00", gap: 1 },
+    { examName: "Mid-Term / Semester 1 Exam", start: "2026-10-12", startTime: "09:30", endTime: "12:30", gap: 2 },
+    { examName: "Unit Test 2", start: "2026-12-07", startTime: "09:30", endTime: "11:00", gap: 1 },
+    { examName: "Final / Annual Exam", start: "2027-03-08", startTime: "09:30", endTime: "12:30", gap: 2 },
+  ];
   for (const cls of ALL_CLASSES.slice(2)) {
     const wing = wingForClass(cls);
     const examSubs = WING_SUBJECTS[wing].slice(0, 5);
-    for (let i = 0; i < examSubs.length; i++) {
-      const dateObj = new Date("2026-10-12");
-      dateObj.setDate(dateObj.getDate() + i * 2);
-      examschedules.push({
+    const plans = [...examBlueprints];
+    if (cls === "10" || cls === "12") {
+      plans.push({ examName: "Pre-Board Exam", start: "2027-01-18", startTime: "09:30", endTime: "12:30", gap: 2 });
+    }
+    for (const plan of plans) {
+      for (let i = 0; i < examSubs.length; i++) {
+        const dateObj = new Date(plan.start);
+        dateObj.setDate(dateObj.getDate() + i * plan.gap);
+        examschedules.push({
+          _id: new ObjectId(),
+          examName: plan.examName,
+          className: cls,
+          academicYear: "2026-27",
+          subject: examSubs[i],
+          date: dateObj.toISOString().slice(0, 10),
+          startTime: plan.startTime,
+          endTime: plan.endTime,
+          room: `Hall ${cls}`,
+          seatPrefix: `C${cls}`,
+          createdBy: admin._id,
+        });
+      }
+    }
+  }
+
+  // Multi-Month Attendance (April 2026 – December 2026, realistic school days for EVERY student)
+  const attendanceDates = [
+    "2026-04-08", "2026-04-21",
+    "2026-05-06", "2026-05-19",
+    "2026-06-15", "2026-06-25",
+    "2026-07-09", "2026-07-22",
+    "2026-08-11", "2026-08-24",
+    "2026-09-08", "2026-09-21",
+    "2026-10-06", "2026-10-20",
+    "2026-11-12", "2026-11-24",
+    "2026-12-08", "2026-12-18",
+  ];
+  const attendances = [];
+  for (let sIdx = 0; sIdx < students.length; sIdx++) {
+    const student = students[sIdx];
+    const wing = wingForClass(student.className);
+    const marker = teachers.find(t => t.department === wing && t.classTeacherOf === student.className)?._id
+      || teachers.find(t => t.department === wing)?._id
+      || teachers[0]._id;
+    for (let dIdx = 0; dIdx < attendanceDates.length; dIdx++) {
+      const roll = (sIdx * 7 + dIdx * 13) % 100;
+      const status = roll < 82 ? "present" : roll < 90 ? "absent" : roll < 96 ? "late" : "leave";
+      attendances.push({
         _id: new ObjectId(),
-        examName: "Mid Term 2026",
-        className: cls,
-        academicYear: "2026-27",
-        subject: examSubs[i],
-        date: dateObj.toISOString().slice(0, 10),
-        startTime: "09:30",
-        endTime: "12:30",
-        room: `Hall ${cls}`,
-        seatPrefix: `C${cls}`,
-        createdBy: admin._id,
+        student: student._id,
+        date: attendanceDates[dIdx],
+        status,
+        className: student.className,
+        markedBy: marker,
+        note: status === "absent" ? "Parent informed" : status === "leave" ? "Medical / Family leave" : status === "late" ? "Traffic delay" : "",
       });
     }
   }
 
-  // Sample Attendance (2 per class for today = 28) + sample full classes
-  const attendances = students.filter((_, i) => i % 2 === 0).map((student, i) => ({
-    _id: new ObjectId(),
-    student: student._id,
-    date: today,
-    status: i % 12 === 3 ? "absent" : i % 10 === 5 ? "late" : "present",
-    className: student.className,
-    markedBy: teachers.find(t => t.department === wingForClass(student.className))?._id || teachers[0]._id,
-    note: i % 12 === 3 ? "Parent informed" : "",
-  }));
-
-  const marks = students.filter((_, i) => i % 4 === 0).map((student, i) => {
+  // Full-Year Marks: Term 1 (UT1, Mid-Term), Term 2 (UT2, Final/Annual), plus Pre-Board for Class 10 & 12
+  // Keep ~8% students below 33% in Final Exam so Auto-Promote (Pass vs Detain) works out of the box!
+  const marks = [];
+  const PRACTICAL_SUBJECTS = new Set(["Physics", "Chemistry", "Biology", "Computer Science", "Science"]);
+  for (let sIdx = 0; sIdx < students.length; sIdx++) {
+    const student = students[sIdx];
     const wing = wingForClass(student.className);
-    return {
-      _id: new ObjectId(),
-      student: student._id,
-      subject: WING_SUBJECTS[wing][i % WING_SUBJECTS[wing].length],
-      exam: ["Unit Test 1", "Mid Term", "Final Exam"][i % 3],
-      score: 62 + (i % 36),
-      maxScore: 100,
-      published: true,
-      enteredBy: teachers.find(t => t.department === wing)?._id || teachers[0]._id,
-    };
-  });
+    const subs = WING_SUBJECTS[wing].slice(0, 4);
+    const teacherId = teachers.find(t => t.department === wing)?._id || teachers[0]._id;
+    const isBoardClass = student.className === "10" || student.className === "12";
+    const isStruggling = sIdx % 13 === 11; // ~8% below 33% for realistic auto-promotion demo
 
-  const notes = ALL_CLASSES.slice(2).map((cls, i) => {
+    const termConfigs = [
+      { exam: "Unit Test 1", term: "Term 1", maxScore: 25, practicalSplit: false },
+      { exam: "Mid-Term / Semester 1 Exam", term: "Term 1", maxScore: 100, practicalSplit: isBoardClass },
+      { exam: "Unit Test 2", term: "Term 2", maxScore: 25, practicalSplit: false },
+      { exam: "Final / Annual Exam", term: "Term 2", maxScore: 100, practicalSplit: isBoardClass },
+    ];
+    if (isBoardClass) {
+      termConfigs.push({ exam: "Pre-Board Exam", term: "Pre-Board", maxScore: 100, practicalSplit: true });
+    }
+
+    for (let tIdx = 0; tIdx < termConfigs.length; tIdx++) {
+      const cfg = termConfigs[tIdx];
+      for (let subIdx = 0; subIdx < subs.length; subIdx++) {
+        const subject = subs[subIdx];
+        const basePct = isStruggling
+          ? 20 + ((sIdx + tIdx * 3 + subIdx * 2) % 11) // 20–30%
+          : 54 + ((sIdx * 5 + tIdx * 7 + subIdx * 11) % 43); // 54–96%
+        const totalScore = Math.min(cfg.maxScore, Math.max(0, Math.round((cfg.maxScore * basePct) / 100)));
+        const hasSplit = cfg.practicalSplit && PRACTICAL_SUBJECTS.has(subject);
+        const maxTheory = hasSplit ? 70 : null;
+        const maxPractical = hasSplit ? 30 : null;
+        const practicalScore = hasSplit ? Math.min(30, Math.max(isStruggling ? 6 : 18, Math.round(totalScore * 0.32))) : null;
+        const theoryScore = hasSplit ? Math.min(70, Math.max(0, totalScore - practicalScore)) : null;
+        const finalScore = hasSplit ? theoryScore + practicalScore : totalScore;
+
+        marks.push({
+          _id: new ObjectId(),
+          student: student._id,
+          subject,
+          exam: cfg.exam,
+          term: cfg.term,
+          academicYear: "2026-27",
+          score: finalScore,
+          maxScore: cfg.maxScore,
+          theoryScore,
+          practicalScore,
+          maxTheory,
+          maxPractical,
+          published: true,
+          enteredBy: teacherId,
+        });
+      }
+    }
+  }
+
+  const notes = ALL_CLASSES.slice(2).map((cls) => {
     const wing = wingForClass(cls);
     const subject = WING_SUBJECTS[wing][0];
     return {
@@ -435,28 +513,43 @@ async function seed() {
     };
   });
 
-  const PAYMENT_MODES = ["UPI / Online", "Net Banking", "Card", "Cash"];
-  const fees = students.map((student, i) => {
-    const status = ["paid", "paid", "partial", "due", "overdue"][i % 5];
-    const amount = [8500, 3200, 3600][i % 3];
-    const hasPayment = status === "paid" || status === "partial";
-    const paidAmount = status === "paid" ? amount : status === "partial" ? Math.round(amount / 2) : 0;
-    return {
-      _id: new ObjectId(),
-      student: student._id,
-      title: ["Term 1 Tuition Fee", "Annual Lab & Library Fee", "Transport Fee (Q1)"][i % 3],
-      amount,
-      dueDate: new Date(Date.now() + (i % 2 === 0 ? 14 : -5) * 86400000).toISOString().slice(0, 10),
-      status,
-      receiptNo: hasPayment ? `SA/RCP/2026-27/${String(i + 1).padStart(4, "0")}` : "",
-      paidAmount,
-      paidAt: hasPayment ? new Date(Date.now() - (i % 20) * 86400000) : null,
-      paymentMode: hasPayment ? PAYMENT_MODES[i % PAYMENT_MODES.length] : "",
-      transactionRef: hasPayment ? `TXN26${String(100000 + i).padStart(6, "0")}` : "",
-      recordedBy: admin._id,
-      isDeleted: false,
-    };
-  });
+  // Quarterly / Term-Wise Fees across AY 2026–27
+  const PAYMENT_MODES = ["UPI", "Bank Transfer", "Card"];
+  const fees = [];
+  let rcpCounter = 1;
+  const termFeeSpecs = [
+    { title: "Term 1 Tuition Fee (Apr–Jul)", amount: 8500, dueDate: "2026-04-15", paidDate: "2026-04-12" },
+    { title: "Term 2 Tuition Fee (Aug–Nov)", amount: 8500, dueDate: "2026-08-15", paidDate: "2026-08-11" },
+    { title: "Term 3 Tuition Fee (Dec–Mar)", amount: 8500, dueDate: "2026-12-15", paidDate: "2026-12-10" },
+    { title: "Exam & Transport Fee (AY 2026-27)", amount: 3600, dueDate: "2027-01-15", paidDate: "2026-12-20" },
+  ];
+  for (let i = 0; i < students.length; i++) {
+    const student = students[i];
+    termFeeSpecs.forEach((spec, termIdx) => {
+      let status = "paid";
+      if (termIdx === 1 && i % 7 === 0) status = "partial";
+      else if (termIdx === 2) status = ["paid", "paid", "partial", "due", "overdue"][i % 5];
+      else if (termIdx === 3) status = ["paid", "due", "partial", "due", "overdue"][(i + 1) % 5];
+      const hasPayment = status === "paid" || status === "partial";
+      const paidAmount = status === "paid" ? spec.amount : status === "partial" ? Math.round(spec.amount / 2) : 0;
+      const receiptNo = hasPayment ? `SA/RCP/2026-27/${String(rcpCounter++).padStart(4, "0")}` : "";
+      fees.push({
+        _id: new ObjectId(),
+        student: student._id,
+        title: spec.title,
+        amount: spec.amount,
+        dueDate: spec.dueDate,
+        status,
+        receiptNo,
+        paidAmount,
+        paidAt: hasPayment ? new Date(spec.paidDate) : null,
+        paymentMode: hasPayment ? PAYMENT_MODES[(i + termIdx) % PAYMENT_MODES.length] : "",
+        transactionRef: hasPayment ? `TXN26${termIdx}${String(10000 + i).padStart(5, "0")}` : "",
+        recordedBy: admin._id,
+        isDeleted: false,
+      });
+    });
+  }
 
   const admissions = [
     ["Aarush Mehta", "Nitin Mehta", "nitin.mehta@example.com", "9824011001", "JKG", "new"],
@@ -719,11 +812,30 @@ async function seed() {
     { _id: new ObjectId(), type: "Income", category: "Uniform & Books", title: "School Uniform & Diary Sales", amount: 42000, date: "2026-11-15", month: "November 2026", year: 2026, paymentMode: "UPI", referenceNo: "UNI-NOV-26", notes: "", createdBy: admin._id },
   ];
 
+  const academicevents = [
+    { _id: new ObjectId(), title: "Academic Year 2026–27 Begins (Term 1)", type: "Term", startDate: "2026-04-06", endDate: "2026-10-25", academicYear: "2026-27", classes: "All Classes", description: "First day of school for JKG – Class 12." },
+    { _id: new ObjectId(), title: "Summer Vacation", type: "Vacation", startDate: "2026-05-04", endDate: "2026-06-07", academicYear: "2026-27", classes: "All Classes", description: "School closed for summer break; holiday homework posted in Notes." },
+    { _id: new ObjectId(), title: "Unit Test 1 (Term 1)", type: "Exam", startDate: "2026-07-13", endDate: "2026-07-18", academicYear: "2026-27", classes: "Class 1–12", description: "First periodic assessment of Term 1." },
+    { _id: new ObjectId(), title: "Independence Day Celebration", type: "Event", startDate: "2026-08-15", endDate: "2026-08-15", academicYear: "2026-27", classes: "All Classes", description: "Flag hoisting and cultural programme on campus ground." },
+    { _id: new ObjectId(), title: "Mid-Term / Semester 1 Examinations", type: "Exam", startDate: "2026-10-12", endDate: "2026-10-22", academicYear: "2026-27", classes: "Class 1–12", description: "Half-yearly examinations across all wings." },
+    { _id: new ObjectId(), title: "Term 1 Parent–Teacher Meeting (PTM)", type: "PTM", startDate: "2026-10-24", endDate: "2026-10-30", academicYear: "2026-27", classes: "All Classes", description: "Report card discussion and Term 2 roadmap." },
+    { _id: new ObjectId(), title: "Diwali Vacation", type: "Vacation", startDate: "2026-11-04", endDate: "2026-11-18", academicYear: "2026-27", classes: "All Classes", description: "Festive break for students and faculty." },
+    { _id: new ObjectId(), title: "Term 2 / Semester 2 Begins", type: "Term", startDate: "2026-11-19", endDate: "2027-03-31", academicYear: "2026-27", classes: "All Classes", description: "Second semester academic sessions." },
+    { _id: new ObjectId(), title: "Unit Test 2 (Term 2)", type: "Exam", startDate: "2026-12-07", endDate: "2026-12-12", academicYear: "2026-27", classes: "Class 1–12", description: "Second periodic assessment of Term 2." },
+    { _id: new ObjectId(), title: "Annual Sports Day", type: "Event", startDate: "2026-12-19", endDate: "2026-12-19", academicYear: "2026-27", classes: "All Classes", description: "Track, field, and inter-house championship finals." },
+    { _id: new ObjectId(), title: "Winter Vacation", type: "Vacation", startDate: "2026-12-24", endDate: "2027-01-01", academicYear: "2026-27", classes: "All Classes", description: "School closed for winter break." },
+    { _id: new ObjectId(), title: "Pre-Board Examinations (Board Classes)", type: "Board", startDate: "2027-01-18", endDate: "2027-01-29", academicYear: "2026-27", classes: "Class 10 & 12", description: "Board-pattern mock exams including theory & practicals." },
+    { _id: new ObjectId(), title: "Annual Cultural Day", type: "Event", startDate: "2027-02-06", endDate: "2027-02-06", academicYear: "2026-27", classes: "All Classes", description: "Music, drama, dance, and prize distribution ceremony." },
+    { _id: new ObjectId(), title: "Board Practical & Theory Window", type: "Board", startDate: "2027-02-15", endDate: "2027-03-20", academicYear: "2026-27", classes: "Class 10 & 12", description: "CBSE Board examination window." },
+    { _id: new ObjectId(), title: "Final / Annual Examinations", type: "Exam", startDate: "2027-03-08", endDate: "2027-03-19", academicYear: "2026-27", classes: "JKG – Class 11", description: "Year-end examinations for promotion to AY 2027–28." },
+    { _id: new ObjectId(), title: "Final Result Declaration & Promotion Day", type: "PTM", startDate: "2027-03-28", endDate: "2027-03-28", academicYear: "2026-27", classes: "All Classes", description: "Annual report cards and automatic Pass-based promotion." },
+  ];
+
   const collections = {
     admins, users, busroutes, attendances, marks, notes, timetables, examschedules,
     admissions, fees, announcements, letterrecords, librarybooks, bookissues, ptms,
     grievances, chatmessages, activities, notifications, achievements, schoolinfos, quizzes, quizattempts,
-    salaryrecords, financeentries,
+    salaryrecords, financeentries, academicevents,
   };
 
   for (const [name, records] of Object.entries(collections)) {

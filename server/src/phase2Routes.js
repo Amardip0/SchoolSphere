@@ -25,6 +25,8 @@ import {
   SchoolInfo,
   Quiz,
   QuizAttempt,
+  TcRequest,
+  AcademicEvent,
 } from "./models.js";
 import { auth, allow, audit, asyncHandler, roleOf, childIds, getTeacherScope } from "./middleware.js";
 import { uploadAsset, getStorageMode } from "./services/storageService.js";
@@ -722,7 +724,39 @@ router.patch(
   }),
 );
 
-/* ---------------- Year-End Promotion & Full Backup ---------------- */
+/* ---------------- Year-End Promotion (Manual & Pass-Based Auto) ---------------- */
+async function evaluateStudentMarks(studentIds, passThreshold = 33) {
+  const allMarks = await Mark.find({ student: { $in: studentIds }, published: true }).lean();
+  const byStudent = new Map();
+  for (const m of allMarks) {
+    const key = String(m.student);
+    if (!byStudent.has(key)) byStudent.set(key, []);
+    byStudent.get(key).push(m);
+  }
+  const results = new Map();
+  for (const sid of studentIds) {
+    const key = String(sid);
+    const list = byStudent.get(key) || [];
+    if (!list.length) {
+      results.set(key, { percentage: null, resultStatus: "No Marks", recommendedAction: "Promote", examBasis: "None" });
+      continue;
+    }
+    const finalRows = list.filter(m => /final|annual/i.test(m.exam || ""));
+    const basisRows = finalRows.length ? finalRows : list;
+    const totalScore = basisRows.reduce((sum, m) => sum + Number(m.score || 0), 0);
+    const totalMax = basisRows.reduce((sum, m) => sum + Number(m.maxScore || 0), 0);
+    const percentage = totalMax > 0 ? Math.round((totalScore / totalMax) * 1000) / 10 : 0;
+    const passed = percentage >= passThreshold;
+    results.set(key, {
+      percentage,
+      resultStatus: passed ? "Pass" : "Fail",
+      recommendedAction: passed ? "Promote" : "Detain",
+      examBasis: finalRows.length ? "Final / Annual Exam" : "Overall Published Marks",
+    });
+  }
+  return results;
+}
+
 router.get(
   "/admin/promotion/preview",
   auth,
@@ -730,17 +764,33 @@ router.get(
   asyncHandler(async (req, res) => {
     const fromClass = String(req.query.fromClass || "");
     const sourceYear = String(req.query.sourceYear || "2026-27");
+    const passThreshold = Math.min(100, Math.max(0, Number(req.query.passThreshold ?? 33)));
     if (!fromClass) return res.status(400).json({ message: "Select a source class." });
     const students = await User.find({
       role: "student",
       className: fromClass,
       isDeleted: { $ne: true },
-      status: { $ne: "alumni" },
+      status: { $nin: ["alumni", "left", "inactive"] },
     })
-      .select("name email className section rollNo academicYear")
-      .sort({ name: 1 })
+      .select("name email className section rollNo cardCode academicYear")
+      .sort({ section: 1, rollNo: 1, name: 1 })
       .lean();
-    return res.json({ fromClass, toClass: nextClass(fromClass), sourceYear, students });
+    const evalMap = await evaluateStudentMarks(students.map(s => s._id), passThreshold);
+    const enriched = students.map(s => ({
+      ...s,
+      ...(evalMap.get(String(s._id)) || { percentage: null, resultStatus: "No Marks", recommendedAction: "Promote", examBasis: "None" }),
+    }));
+    const passCount = enriched.filter(s => s.recommendedAction === "Promote").length;
+    const detainCount = enriched.filter(s => s.recommendedAction === "Detain").length;
+    return res.json({
+      fromClass,
+      toClass: nextClass(fromClass),
+      sourceYear,
+      passThreshold,
+      passCount,
+      detainCount,
+      students: enriched,
+    });
   }),
 );
 
@@ -749,31 +799,97 @@ router.post(
   auth,
   allow("admin"),
   asyncHandler(async (req, res) => {
-    const { sourceYear = "2026-27", targetYear = "2027-28", fromClass, promoteIds = [], totalCount = 0 } = req.body;
-    if (!fromClass || !Array.isArray(promoteIds) || !promoteIds.length) {
-      return res.status(400).json({ message: "Select class and at least one student to promote." });
+    const {
+      sourceYear = "2026-27",
+      targetYear = "2027-28",
+      fromClass,
+      promoteIds = [],
+      totalCount = 0,
+      passThreshold = 33,
+      mode = "manual",
+    } = req.body;
+    if (!fromClass || !Array.isArray(promoteIds)) {
+      return res.status(400).json({ message: "Select a source class to run promotion." });
     }
     const toClass = nextClass(fromClass);
-    const update =
-      toClass === "Alumni"
-        ? { status: "alumni", academicYear: targetYear }
-        : { className: toClass, academicYear: targetYear };
-    const result = await User.updateMany(
-      { _id: { $in: promoteIds }, role: "student", className: fromClass },
-      { $set: update },
-    );
+    const yearShort = String(targetYear).slice(2, 4) || "27";
+    const studentsToPromote = promoteIds.length
+      ? await User.find({ _id: { $in: promoteIds }, role: "student", className: fromClass, isDeleted: { $ne: true } })
+          .sort({ section: 1, rollNo: 1, name: 1 })
+      : [];
+    const evalMap = await evaluateStudentMarks(studentsToPromote.map(s => s._id), Number(passThreshold || 33));
+
+    // Start sequential roll numbering after any existing students in destination class
+    const existingDest = toClass === "Alumni"
+      ? []
+      : await User.find({ role: "student", className: toClass, isDeleted: { $ne: true } }, "section").lean();
+    const rollCounters = {};
+    for (const d of existingDest) {
+      const sec = d.section || "A";
+      rollCounters[sec] = (rollCounters[sec] || 0) + 1;
+    }
+
+    let promotedCount = 0;
+    for (const student of studentsToPromote) {
+      const ev = evalMap.get(String(student._id)) || { percentage: null, resultStatus: "Pass" };
+      const sec = student.section || "A";
+      const nextRoll = toClass === "Alumni"
+        ? student.rollNo
+        : String((rollCounters[sec] = (rollCounters[sec] || 0) + 1)).padStart(2, "0");
+      const clsTag = String(toClass).replace(/[^a-zA-Z0-9]/g, "");
+      const nextCardCode = toClass === "Alumni"
+        ? student.cardCode
+        : `SA-${yearShort}-C${clsTag}-${sec}${nextRoll}-${String(student._id).slice(-3).toUpperCase()}`;
+
+      student.academicHistory = Array.isArray(student.academicHistory) ? student.academicHistory : [];
+      student.academicHistory.push({
+        academicYear: student.academicYear || sourceYear,
+        className: student.className,
+        section: sec,
+        rollNo: student.rollNo || "",
+        cardCode: student.cardCode || "",
+        percentage: ev.percentage,
+        resultStatus: ev.resultStatus,
+        promotedTo: toClass,
+        promotedAt: new Date(),
+      });
+
+      if (toClass === "Alumni") {
+        student.status = "alumni";
+        student.academicYear = targetYear;
+      } else {
+        student.className = toClass;
+        student.academicYear = targetYear;
+        student.rollNo = nextRoll;
+        student.cardCode = nextCardCode;
+      }
+      await student.save();
+      promotedCount += 1;
+    }
+
+    const heldBackCount = Math.max(0, Number(totalCount) - promotedCount);
     const history = await PromotionHistory.create({
       sourceYear,
       targetYear,
       fromClass,
       toClass,
-      promotedCount: result.modifiedCount,
-      heldBackCount: Math.max(0, Number(totalCount) - result.modifiedCount),
-      studentIds: promoteIds,
+      promotedCount,
+      heldBackCount,
+      studentIds: studentsToPromote.map(s => s._id),
       promotedBy: req.user._id,
     });
-    await audit(req, "promoted", "students", `${fromClass} -> ${toClass} (${result.modifiedCount})`);
-    return res.json({ message: `${result.modifiedCount} students promoted to ${toClass}.`, history });
+    await audit(
+      req,
+      "promoted",
+      "students",
+      `${mode === "auto" ? "Auto-Promote" : "Bulk Promote"}: Class ${fromClass} → ${toClass} (${promotedCount} promoted, ${heldBackCount} detained, threshold ${passThreshold}%)`,
+    );
+    return res.json({
+      message: `${promotedCount} student(s) promoted to ${toClass === "Alumni" ? "Alumni" : `Class ${toClass}`} with archived history, new roll numbers & automatic class teacher mapping. (${heldBackCount} held back.)`,
+      history,
+      promotedCount,
+      heldBackCount,
+    });
   }),
 );
 
@@ -1407,14 +1523,17 @@ router.get(
       };
     });
 
-    // Build deduplicated teacher directory for child's class
+    // Build deduplicated teacher directory dynamically by matching student's className + section
+    const sec = String(active.section || "").trim();
     const teacherMap = new Map();
     const upsertTeacher = (t, extraSubject = "", markClassTeacher = false) => {
       if (!t?._id) return;
       const tid = String(t._id);
-      const assignedMatch = (t.assignedClasses || []).find(a => String(a.className) === cls);
+      const assignedMatch = (t.assignedClasses || []).find(
+        a => String(a.className) === cls && (!a.section || !sec || String(a.section) === sec),
+      );
       const isCT = markClassTeacher
-        || String(t.classTeacherOf || "") === cls
+        || (String(t.classTeacherOf || "") === cls && (!t.classTeacherSection || !sec || String(t.classTeacherSection) === sec))
         || Boolean(assignedMatch?.isClassTeacher);
       if (!teacherMap.has(tid)) {
         const subSet = new Set(
@@ -1512,6 +1631,161 @@ router.get(
       classTeacher,
       subjectTeachers,
     });
+  }),
+);
+
+/* ---------------- Transfer Certificate (TC) / Withdrawal Workflow ---------------- */
+async function computeClearance(studentId) {
+  const [feeRows, issueRows] = await Promise.all([
+    Fee.find({ student: studentId, isDeleted: { $ne: true } }, "amount paidAmount status").lean(),
+    BookIssue.find({ studentId }, "status fineStatus totalDue fineAmount extraCharges lateFine").lean(),
+  ]);
+  let pendingFeeAmount = 0;
+  for (const f of feeRows) {
+    const amt = Number(f.amount || 0);
+    const paid = f.status === "paid" ? amt : f.status === "partial" ? Number(f.paidAmount || 0) : 0;
+    pendingFeeAmount += Math.max(0, amt - paid);
+  }
+  const activeBookStatuses = new Set(["issued", "due_soon", "overdue", "renewed"]);
+  const unreturnedBooks = issueRows.filter(i => activeBookStatuses.has(i.status)).length;
+  const unpaidLibraryFines = issueRows
+    .filter(i => i.fineStatus === "Unpaid")
+    .reduce((sum, i) => sum + Number(i.totalDue || (i.fineAmount || 0) + (i.extraCharges || 0) || i.lateFine || 0), 0);
+
+  return {
+    feeCleared: pendingFeeAmount <= 0,
+    pendingFeeAmount,
+    libraryCleared: unreturnedBooks === 0 && unpaidLibraryFines <= 0,
+    unreturnedBooks,
+    unpaidLibraryFines,
+  };
+}
+
+router.get(
+  "/tc-requests",
+  auth,
+  allow("parent", "admin"),
+  asyncHandler(async (req, res) => {
+    const role = roleOf(req);
+    const filter = role === "parent" ? { student: { $in: childIds(req.user) } } : {};
+    const requests = await TcRequest.find(filter)
+      .populate("student", "name className section rollNo admissionNo academicYear status dob")
+      .populate("requestedBy", "name email phone")
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const enriched = await Promise.all(
+      requests.map(async r => {
+        const sid = r.student?._id || r.student;
+        const live = sid ? await computeClearance(sid) : { feeCleared: false, pendingFeeAmount: 0, libraryCleared: false, unreturnedBooks: 0, unpaidLibraryFines: 0 };
+        return { ...r, ...live };
+      }),
+    );
+    return res.json(enriched);
+  }),
+);
+
+router.post(
+  "/tc-requests",
+  auth,
+  allow("parent"),
+  asyncHandler(async (req, res) => {
+    const { studentId, reason = "Relocation", preferredLastDate = "", remarks = "" } = req.body;
+    const allowedIds = childIds(req.user);
+    const sid = studentId && allowedIds.includes(String(studentId)) ? String(studentId) : allowedIds[0];
+    if (!sid || !allowedIds.includes(sid)) {
+      return res.status(403).json({ message: "You can only request a TC for your linked child." });
+    }
+    const student = await User.findOne({ _id: sid, role: "student", isDeleted: { $ne: true } }).lean();
+    if (!student) return res.status(404).json({ message: "Student not found." });
+
+    const existing = await TcRequest.findOne({
+      student: sid,
+      status: { $in: ["Requested", "Pending Visit & Clearance"] },
+    });
+    if (existing) {
+      return res.status(409).json({ message: "A TC request is already active for this student." });
+    }
+
+    const clearance = await computeClearance(sid);
+    const doc = await TcRequest.create({
+      student: sid,
+      requestedBy: req.user._id,
+      requestedByName: req.user.name || "Parent",
+      reason,
+      preferredLastDate,
+      remarks: String(remarks || "").trim(),
+      ...clearance,
+      inPersonVisitStatus: "Pending",
+      status: clearance.feeCleared && clearance.libraryCleared ? "Pending Visit & Clearance" : "Requested",
+    });
+
+    await audit(req, "requested-tc", "tcrequest", `${student.name} (Class ${student.className}) — ${reason}`);
+    const populated = await TcRequest.findById(doc._id)
+      .populate("student", "name className section rollNo admissionNo academicYear status dob")
+      .populate("requestedBy", "name email phone")
+      .lean();
+    return res.status(201).json(populated);
+  }),
+);
+
+router.patch(
+  "/tc-requests/:id",
+  auth,
+  allow("admin"),
+  asyncHandler(async (req, res) => {
+    const existing = await TcRequest.findById(req.params.id).populate("student", "name className section rollNo admissionNo academicYear status dob");
+    if (!existing) return res.status(404).json({ message: "TC request not found." });
+
+    const clearance = await computeClearance(existing.student?._id || existing.student);
+    const nextVisit = req.body.inPersonVisitStatus || existing.inPersonVisitStatus;
+    const nextStatus = req.body.status || existing.status;
+
+    let tcRefNo = existing.tcRefNo || "";
+    let issuedAt = existing.issuedAt || null;
+
+    if (nextStatus === "Approved & Issued" && !tcRefNo) {
+      const tcCount = await TcRequest.countDocuments({ tcRefNo: { $exists: true, $ne: "" } });
+      tcRefNo = `SA/TC/2026-27/${String(tcCount + 1).padStart(4, "0")}`;
+      issuedAt = new Date();
+      await User.findByIdAndUpdate(existing.student?._id || existing.student, {
+        status: "left",
+      });
+    }
+
+    const updated = await TcRequest.findByIdAndUpdate(
+      req.params.id,
+      {
+        ...clearance,
+        inPersonVisitStatus: nextVisit,
+        visitDate: req.body.visitDate ?? existing.visitDate,
+        visitNotes: req.body.visitNotes ?? existing.visitNotes,
+        adminRemarks: req.body.adminRemarks ?? existing.adminRemarks,
+        status: nextStatus,
+        tcRefNo,
+        issuedAt,
+        processedBy: req.user._id,
+      },
+      { new: true, runValidators: true },
+    )
+      .populate("student", "name className section rollNo admissionNo academicYear status dob")
+      .populate("requestedBy", "name email phone")
+      .lean();
+
+    await audit(req, "updated-tc", "tcrequest", `${existing.student?.name || "Student"} → ${nextStatus}${tcRefNo ? ` (${tcRefNo})` : ""}`);
+    return res.json(updated);
+  }),
+);
+
+/* ---------------- Full-Year Academic Calendar ---------------- */
+router.get(
+  "/academic-calendar",
+  auth,
+  asyncHandler(async (req, res) => {
+    const filter = {};
+    if (req.query.academicYear) filter.academicYear = req.query.academicYear;
+    const events = await AcademicEvent.find(filter).sort({ startDate: 1 }).lean();
+    return res.json(events);
   }),
 );
 

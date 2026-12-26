@@ -112,8 +112,14 @@ export const Mark = model(
     student: { type: Schema.Types.ObjectId, ref: "User", required: true },
     subject: { type: String, required: true },
     exam: { type: String, required: true },
+    term: { type: String, default: "" },
+    academicYear: { type: String, default: "2026-27" },
     score: { type: Number, required: true, min: 0 },
     maxScore: { type: Number, required: true, min: 1 },
+    theoryScore: { type: Number, default: null },
+    practicalScore: { type: Number, default: null },
+    maxTheory: { type: Number, default: null },
+    maxPractical: { type: Number, default: null },
     published: { type: Boolean, default: false },
     enteredBy: { type: Schema.Types.ObjectId, ref: "User" },
   }),
@@ -656,6 +662,66 @@ export const PaymentTransaction = model(
   ),
 );
 
+export const TcRequest = model(
+  "TcRequest",
+  new Schema(
+    {
+      student: { type: Schema.Types.ObjectId, ref: "User", required: true },
+      requestedBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
+      requestedByName: { type: String, default: "" },
+      reason: {
+        type: String,
+        enum: ["Relocation", "Higher Studies", "Personal", "Other"],
+        default: "Relocation",
+      },
+      preferredLastDate: { type: String, default: "" },
+      remarks: { type: String, default: "" },
+      feeCleared: { type: Boolean, default: false },
+      pendingFeeAmount: { type: Number, default: 0 },
+      libraryCleared: { type: Boolean, default: false },
+      unreturnedBooks: { type: Number, default: 0 },
+      unpaidLibraryFines: { type: Number, default: 0 },
+      inPersonVisitStatus: {
+        type: String,
+        enum: ["Pending", "Scheduled", "Completed"],
+        default: "Pending",
+      },
+      visitDate: { type: String, default: "" },
+      visitNotes: { type: String, default: "" },
+      status: {
+        type: String,
+        enum: ["Requested", "Pending Visit & Clearance", "Approved & Issued", "Rejected"],
+        default: "Requested",
+      },
+      tcRefNo: { type: String, default: "", trim: true },
+      adminRemarks: { type: String, default: "" },
+      issuedAt: { type: Date, default: null },
+      processedBy: { type: Schema.Types.ObjectId, default: null },
+    },
+    { timestamps: true, collection: "tcrequests" },
+  ),
+);
+
+export const AcademicEvent = model(
+  "AcademicEvent",
+  new Schema(
+    {
+      title: { type: String, required: true, trim: true },
+      type: {
+        type: String,
+        enum: ["Term", "Exam", "Board", "Vacation", "Holiday", "Event", "PTM"],
+        default: "Event",
+      },
+      startDate: { type: String, required: true },
+      endDate: { type: String, default: "" },
+      academicYear: { type: String, default: "2026-27" },
+      classes: { type: String, default: "All Classes" },
+      description: { type: String, default: "" },
+    },
+    { timestamps: true, collection: "academicevents" },
+  ),
+);
+
 BookIssue.schema.index({ studentId: 1, status: 1 });
 LibraryBook.schema.index({ isDeleted: 1, title: 1 });
 BusRoute.schema.index({ isDeleted: 1, routeNumber: 1 });
@@ -666,3 +732,5 @@ SalaryRecord.schema.index({ staffId: 1, month: 1, year: 1 }, { unique: true });
 FinanceEntry.schema.index({ type: 1, date: -1 });
 PaymentTransaction.schema.index({ feeId: 1, createdAt: -1 });
 PaymentTransaction.schema.index({ student: 1, createdAt: -1 });
+TcRequest.schema.index({ student: 1, status: 1 });
+AcademicEvent.schema.index({ academicYear: 1, startDate: 1 });

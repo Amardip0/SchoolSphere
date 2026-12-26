@@ -1,10 +1,14 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowUpRight,
   BookOpen,
   Bus,
+  CheckCircle2,
   ClipboardCheck,
+  Clock3,
+  FileText,
   GraduationCap,
   Mail,
   Phone,
@@ -13,6 +17,7 @@ import {
   TrendingUp,
   UserRoundCheck,
   Wallet,
+  XCircle,
 } from "lucide-react";
 import { api, fileUrl } from "../api";
 
@@ -375,6 +380,9 @@ export default function ChildOverviewPage({ goToKey }) {
             )}
           </section>
 
+          {/* 4. Transfer Certificate (TC) / Withdrawal Request */}
+          <TcRequestSection student={child} goToKey={goToKey} />
+
           <div className="bottom-note">
             <div className="note-icon"><ShieldCheck size={18} /></div>
             <div>
@@ -386,5 +394,176 @@ export default function ChildOverviewPage({ goToKey }) {
         </>
       )}
     </div>
+  );
+}
+
+function TcRequestSection({ student, goToKey }) {
+  const [requests, setRequests] = useState([]);
+  const [reason, setReason] = useState("Relocation");
+  const [preferredLastDate, setPreferredLastDate] = useState("");
+  const [remarks, setRemarks] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [err, setErr] = useState("");
+
+  const load = useCallback(() => {
+    api.get("/tc-requests")
+      .then(r => {
+        const list = Array.isArray(r.data) ? r.data : [];
+        setRequests(list.filter(req => String(req.student?._id || req.student) === String(student._id)));
+      })
+      .catch(() => {});
+  }, [student._id]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const activeRequest = requests.find(r => ["Requested", "Pending Visit & Clearance"].includes(r.status)) || requests[0] || null;
+
+  const submit = async e => {
+    e.preventDefault();
+    setSubmitting(true);
+    setMsg("");
+    setErr("");
+    try {
+      await api.post("/tc-requests", {
+        studentId: student._id,
+        reason,
+        preferredLastDate,
+        remarks,
+      });
+      setMsg("Transfer Certificate (TC) request submitted. Please complete clearance and visit the school office.");
+      setRemarks("");
+      setPreferredLastDate("");
+      load();
+    } catch (error) {
+      setErr(error.response?.data?.message || "Could not submit TC request.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <section className="panel co-section-card" style={{ marginTop: 18 }}>
+      <div className="panel-heading">
+        <div>
+          <h3>Transfer Certificate (TC) / Withdrawal Request</h3>
+          <p>Submit a formal school leaving request and track live clearance status</p>
+        </div>
+        <span className="role-pill parent"><FileText size={12} style={{ marginRight: 4 }} /> Official Process</span>
+      </div>
+
+      <div className="tc-rule-notice">
+        <AlertTriangle size={18} />
+        <div>
+          <b>Important School Policy</b>
+          <p>
+            Final Transfer Certificate (TC) approval requires clearing all pending fees/library books and an in-person verification visit to the school office by a parent/guardian.
+          </p>
+        </div>
+      </div>
+
+      {msg && <div className="notice success" role="status">{msg}</div>}
+      {err && <div className="notice error" role="alert">{err}</div>}
+
+      {activeRequest && (
+        <div className="tc-status-box">
+          <div className="tc-status-head">
+            <div>
+              <b>Current Request — {activeRequest.reason}</b>
+              <small>
+                Submitted {new Date(activeRequest.createdAt).toLocaleDateString("en-IN")}
+                {activeRequest.preferredLastDate ? ` · Preferred Last Date: ${activeRequest.preferredLastDate}` : ""}
+                {activeRequest.tcRefNo ? ` · Ref: ${activeRequest.tcRefNo}` : ""}
+              </small>
+            </div>
+            <span className={`status-pill ${activeRequest.status === "Approved & Issued" ? "paid" : activeRequest.status === "Rejected" ? "overdue" : "pending"}`}>
+              {activeRequest.status}
+            </span>
+          </div>
+
+          <div className="tc-checklist">
+            <div className={`tc-check-item ${activeRequest.feeCleared ? "done" : "warn"}`}>
+              {activeRequest.feeCleared ? <CheckCircle2 size={16} /> : <XCircle size={16} />}
+              <div>
+                <b>1. Fee Dues Cleared</b>
+                <small>
+                  {activeRequest.feeCleared
+                    ? "All tuition & school fees cleared"
+                    : `₹${Number(activeRequest.pendingFeeAmount || 0).toLocaleString("en-IN")} pending`}
+                </small>
+              </div>
+              {!activeRequest.feeCleared && (
+                <button type="button" className="row-action" onClick={() => goToKey("fees")}>Pay Fees</button>
+              )}
+            </div>
+
+            <div className={`tc-check-item ${activeRequest.libraryCleared ? "done" : "warn"}`}>
+              {activeRequest.libraryCleared ? <CheckCircle2 size={16} /> : <XCircle size={16} />}
+              <div>
+                <b>2. Library Books Returned &amp; Fines Cleared</b>
+                <small>
+                  {activeRequest.libraryCleared
+                    ? "No pending books or library fines"
+                    : `${activeRequest.unreturnedBooks} unreturned book(s) · ₹${activeRequest.unpaidLibraryFines} fine`}
+                </small>
+              </div>
+            </div>
+
+            <div className={`tc-check-item ${activeRequest.inPersonVisitStatus === "Completed" ? "done" : "wait"}`}>
+              {activeRequest.inPersonVisitStatus === "Completed" ? <CheckCircle2 size={16} /> : <Clock3 size={16} />}
+              <div>
+                <b>3. In-Person School Visit</b>
+                <small>
+                  {activeRequest.inPersonVisitStatus === "Completed"
+                    ? "Verification visit completed at school office"
+                    : activeRequest.visitDate
+                      ? `Scheduled for ${activeRequest.visitDate}`
+                      : "Pending parent/guardian visit to school office"}
+                </small>
+              </div>
+            </div>
+
+            <div className={`tc-check-item ${activeRequest.status === "Approved & Issued" ? "done" : activeRequest.status === "Rejected" ? "warn" : "wait"}`}>
+              {activeRequest.status === "Approved & Issued" ? <CheckCircle2 size={16} /> : activeRequest.status === "Rejected" ? <XCircle size={16} /> : <Clock3 size={16} />}
+              <div>
+                <b>4. TC Approval Status</b>
+                <small>{activeRequest.status}{activeRequest.tcRefNo ? ` (${activeRequest.tcRefNo})` : ""}</small>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {(!activeRequest || ["Approved & Issued", "Rejected"].includes(activeRequest.status)) && (
+        <form onSubmit={submit} className="tc-form">
+          <div className="form-grid">
+            <div className="field">
+              <label htmlFor="tc-reason">Reason for Leaving</label>
+              <select id="tc-reason" value={reason} onChange={e => setReason(e.target.value)}>
+                <option value="Relocation">Relocation</option>
+                <option value="Higher Studies">Higher Studies</option>
+                <option value="Personal">Personal</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="tc-last-date">Preferred Last Date</label>
+              <input id="tc-last-date" type="date" value={preferredLastDate} onChange={e => setPreferredLastDate(e.target.value)} />
+            </div>
+            <div className="field field-wide">
+              <label htmlFor="tc-remarks">Additional Remarks (Optional)</label>
+              <textarea id="tc-remarks" rows="2" value={remarks} onChange={e => setRemarks(e.target.value)} placeholder="Share any details for the school office…" />
+            </div>
+          </div>
+          <div className="form-actions">
+            <button type="submit" className="primary-btn" disabled={submitting}>
+              {submitting ? <><span className="tiny-spinner" /> Submitting…</> : <><FileText size={15} /> Submit TC Request</>}
+            </button>
+          </div>
+        </form>
+      )}
+    </section>
   );
 }

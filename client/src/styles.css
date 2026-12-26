@@ -503,4 +503,29 @@ button.top-profile:hover{background:#f6f7fb}
   .fee-mode-grid{grid-template-columns:1fr}
 }
 
+/* ---- TC / Withdrawal Request Workflow ---- */
+.tc-rule-notice{display:flex;align-items:flex-start;gap:12px;padding:13px 15px;background:#fff8eb;border:1px solid #f6d9a0;border-radius:12px;margin-bottom:16px;color:#92400e}
+.tc-rule-notice svg{flex-shrink:0;margin-top:2px;color:#d97706}
+.tc-rule-notice b{display:block;font-size:11px;margin-bottom:3px;color:#78350f}
+.tc-rule-notice p{margin:0;font-size:11px;line-height:1.55;color:#92400e}
+.tc-status-box{border:1px solid #e2e8f0;background:#f8fafc;border-radius:12px;padding:16px;margin-bottom:16px}
+.tc-status-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid #e2e8f0;flex-wrap:wrap}
+.tc-status-head b{display:block;font-size:13px;color:#1e293b}
+.tc-status-head small{display:block;font-size:10px;color:#64748b;margin-top:2px}
+.tc-checklist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tc-check-item{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:10px;border:1px solid #e2e8f0;background:#fff}
+.tc-check-item>div{flex:1;min-width:0}
+.tc-check-item b{display:block;font-size:11px;color:#1e293b}
+.tc-check-item small{display:block;font-size:10px;color:#64748b;margin-top:2px}
+.tc-check-item.done{border-color:#bbf7d0;background:#f0fdf4}
+.tc-check-item.done svg{color:#16a34a;flex-shrink:0}
+.tc-check-item.warn{border-color:#fecaca;background:#fef2f2}
+.tc-check-item.warn svg{color:#dc2626;flex-shrink:0}
+.tc-check-item.wait{border-color:#fde68a;background:#fffbeb}
+.tc-check-item.wait svg{color:#d97706;flex-shrink:0}
+.tc-form{margin-top:6px}
+@media(max-width:720px){
+  .tc-checklist{grid-template-columns:1fr}
+}
+
 

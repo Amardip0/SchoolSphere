@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { ArrowUpCircle, Download, Trash2, RotateCcw, Bell, Trophy } from "lucide-react";
+import { ArrowUpCircle, Download, Trash2, RotateCcw, Bell, Trophy, FileText, CheckCircle2, XCircle, Printer, AlertTriangle } from "lucide-react";
 import { api, apiBaseUrl } from "../api";
+import LetterheadTemplate from "./LetterheadTemplate";
 
 const CLASSES = ["JKG", "SKG", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"];
 
@@ -9,8 +10,12 @@ export default function AdminToolsPage() {
   const [fromClass, setFromClass] = useState("10");
   const [sourceYear, setSourceYear] = useState("2026-27");
   const [targetYear, setTargetYear] = useState("2027-28");
+  const [promoMode, setPromoMode] = useState("auto");
+  const [passThreshold, setPassThreshold] = useState(33);
   const [preview, setPreview] = useState(null);
   const [selectedIds, setSelectedIds] = useState([]);
+  const [tcRequests, setTcRequests] = useState([]);
+  const [printTc, setPrintTc] = useState(null);
   const [trash, setTrash] = useState({});
   const [logs, setLogs] = useState([]);
   const [schoolInfo, setSchoolInfo] = useState({});
@@ -21,6 +26,7 @@ export default function AdminToolsPage() {
 
   const loadTrash = () => api.get("/admin/trash").then(r => setTrash(r.data)).catch(() => {});
   const loadLogs = () => api.get("/admin/notification-logs").then(r => setLogs(Array.isArray(r.data) ? r.data : [])).catch(() => {});
+  const loadTcRequests = () => api.get("/tc-requests").then(r => setTcRequests(Array.isArray(r.data) ? r.data : [])).catch(() => {});
   const loadSchool = () => {
     api.get("/school-info/public").then(r => setSchoolInfo(r.data?.info || {})).catch(() => {});
     api.get("/achievements/public").then(r => setAchievements(Array.isArray(r.data) ? r.data : [])).catch(() => {});
@@ -30,23 +36,33 @@ export default function AdminToolsPage() {
     if (tab === "trash") loadTrash();
     if (tab === "logs") loadLogs();
     if (tab === "school") loadSchool();
+    if (tab === "tc") loadTcRequests();
   }, [tab]);
 
   const loadPromotion = async () => {
     setError("");
     setNotice("");
     try {
-      const res = await api.get("/admin/promotion/preview", { params: { fromClass, sourceYear } });
+      const res = await api.get("/admin/promotion/preview", {
+        params: { fromClass, sourceYear, passThreshold },
+      });
       setPreview(res.data);
-      setSelectedIds(res.data.students.map(s => s._id));
+      if (promoMode === "auto") {
+        setSelectedIds(res.data.students.filter(s => s.recommendedAction === "Promote").map(s => s._id));
+      } else {
+        setSelectedIds(res.data.students.map(s => s._id));
+      }
     } catch (err) {
       setError(err.response?.data?.message || "Could not load preview.");
     }
   };
 
   const runPromotion = async () => {
-    if (!preview || !selectedIds.length) return;
-    if (!window.confirm(`Promote ${selectedIds.length} student(s) from Class ${preview.fromClass} to ${preview.toClass}?`)) return;
+    if (!preview) return;
+    const detained = preview.students.length - selectedIds.length;
+    if (!window.confirm(`Run ${promoMode === "auto" ? "Result-Based Auto-Promotion" : "Bulk Promotion"} for Class ${preview.fromClass} → ${preview.toClass}?\n\n• Promote: ${selectedIds.length}\n• Hold Back / Detain: ${detained}`)) return;
+    setError("");
+    setNotice("");
     try {
       const res = await api.post("/admin/promotion/run", {
         sourceYear,
@@ -54,11 +70,27 @@ export default function AdminToolsPage() {
         fromClass: preview.fromClass,
         promoteIds: selectedIds,
         totalCount: preview.students.length,
+        passThreshold: Number(passThreshold || 33),
+        mode: promoMode,
       });
       setNotice(res.data.message);
       setPreview(null);
+      setSelectedIds([]);
     } catch (err) {
       setError(err.response?.data?.message || "Promotion failed.");
+    }
+  };
+
+  const updateTc = async (id, payload, openPrintAfter = false) => {
+    setError("");
+    setNotice("");
+    try {
+      const res = await api.patch(`/tc-requests/${id}`, payload);
+      setNotice(`TC request updated: ${res.data.status}${res.data.tcRefNo ? ` (${res.data.tcRefNo})` : ""}`);
+      loadTcRequests();
+      if (openPrintAfter) setPrintTc(res.data);
+    } catch (err) {
+      setError(err.response?.data?.message || "Could not update TC request.");
     }
   };
 
@@ -95,14 +127,15 @@ export default function AdminToolsPage() {
 
   return (
     <div className="content-wrap">
-      <div className="page-heading">
+      <div className="page-heading no-print">
         <div>
           <div className="eyebrow">ADMINISTRATION & GOVERNANCE</div>
           <h1>Admin Tools & System Utilities</h1>
-          <p>Year-end student promotion, full JSON/CSV backups, soft-delete Trash bin, and alert delivery logs.</p>
+          <p>Auto-promotion by result, TC/withdrawal clearance, full JSON/CSV backups, Trash bin, and alert logs.</p>
         </div>
         <div className="heading-actions">
           <button type="button" className={tab === "promotion" ? "primary-btn" : "outline-btn"} onClick={() => setTab("promotion")}><ArrowUpCircle size={14} /> Promotion</button>
+          <button type="button" className={tab === "tc" ? "primary-btn" : "outline-btn"} onClick={() => setTab("tc")}><FileText size={14} /> TC Requests</button>
           <button type="button" className={tab === "backup" ? "primary-btn" : "outline-btn"} onClick={() => setTab("backup")}><Download size={14} /> Backup</button>
           <button type="button" className={tab === "trash" ? "primary-btn" : "outline-btn"} onClick={() => setTab("trash")}><Trash2 size={14} /> Trash Bin</button>
           <button type="button" className={tab === "logs" ? "primary-btn" : "outline-btn"} onClick={() => setTab("logs")}><Bell size={14} /> Alert Logs</button>
@@ -110,43 +143,223 @@ export default function AdminToolsPage() {
         </div>
       </div>
 
-      {notice && <div className="notice success">{notice}</div>}
-      {error && <div className="notice error">{error}</div>}
+      {notice && <div className="notice success no-print">{notice}</div>}
+      {error && <div className="notice error no-print">{error}</div>}
 
       {tab === "promotion" && (
         <div className="panel" style={{ padding: 20 }}>
-          <h3 style={{ margin: "0 0 12px" }}>Year-End Bulk Student Promotion</h3>
-          <div className="bulk-controls">
+          <div className="panel-heading" style={{ marginBottom: 14 }}>
+            <div>
+              <h3 style={{ margin: 0 }}>Year-End Student Promotion &amp; Rollover</h3>
+              <p>Automatically archives academic history, assigns new sequential roll numbers &amp; ID card codes, and maps students to their new class teachers.</p>
+            </div>
+            <div className="tfb-tabs">
+              <button
+                type="button"
+                className={`tfb-tab ${promoMode === "auto" ? "active" : ""}`}
+                onClick={() => {
+                  setPromoMode("auto");
+                  if (preview) setSelectedIds(preview.students.filter(s => s.recommendedAction === "Promote").map(s => s._id));
+                }}
+              >
+                Check Result &amp; Auto-Promote
+              </button>
+              <button
+                type="button"
+                className={`tfb-tab ${promoMode === "manual" ? "active" : ""}`}
+                onClick={() => {
+                  setPromoMode("manual");
+                  if (preview) setSelectedIds(preview.students.map(s => s._id));
+                }}
+              >
+                Manual Bulk
+              </button>
+            </div>
+          </div>
+          <div className="bulk-controls" style={{ gridTemplateColumns: "1fr 1fr 1fr 140px" }}>
             <div className="field"><label>Source Academic Year</label><input value={sourceYear} onChange={e => setSourceYear(e.target.value)} /></div>
             <div className="field"><label>From Class</label><select value={fromClass} onChange={e => setFromClass(e.target.value)}>{CLASSES.map(c => <option key={c} value={c}>Class {c}</option>)}</select></div>
             <div className="field"><label>Target Academic Year</label><input value={targetYear} onChange={e => setTargetYear(e.target.value)} /></div>
+            <div className="field"><label>Pass Threshold %</label><input type="number" min="0" max="100" value={passThreshold} onChange={e => setPassThreshold(e.target.value)} /></div>
           </div>
-          <button type="button" className="outline-btn" onClick={loadPromotion}>Load Students Preview</button>
+          <button type="button" className="outline-btn" onClick={loadPromotion}>
+            {promoMode === "auto" ? "Check Results & Load Preview" : "Load Students Preview"}
+          </button>
 
           {preview && (
             <div style={{ marginTop: 18 }}>
-              <div className="bulk-toolbar">
-                <b>Promoting {preview.fromClass} → {preview.toClass} ({selectedIds.length}/{preview.students.length} selected)</b>
-                <button type="button" className="primary-btn" onClick={runPromotion}>Run Bulk Promotion</button>
+              <div className="bulk-toolbar" style={{ flexWrap: "wrap", gap: 10 }}>
+                <div>
+                  <b>Class {preview.fromClass} → {preview.toClass}</b>{" "}
+                  <small style={{ color: "#64748b", marginLeft: 8 }}>
+                    Pass: {preview.passCount} · Hold Back: {preview.detainCount} · Selected to Promote: {selectedIds.length}/{preview.students.length}
+                  </small>
+                </div>
+                <button type="button" className="primary-btn" onClick={runPromotion}>
+                  <ArrowUpCircle size={15} /> {promoMode === "auto" ? "Run Auto-Promotion" : "Run Bulk Promotion"}
+                </button>
               </div>
               <div className="bulk-list">
-                {preview.students.map(s => (
-                  <label key={s._id} className="bulk-row" style={{ cursor: "pointer" }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                      <input
-                        type="checkbox"
-                        checked={selectedIds.includes(s._id)}
-                        onChange={e =>
-                          setSelectedIds(prev => (e.target.checked ? [...prev, s._id] : prev.filter(id => id !== s._id)))
-                        }
-                      />
-                      <div><b>{s.name}</b><small>{s.email} · {s.academicYear || sourceYear}</small></div>
-                    </div>
-                  </label>
-                ))}
+                {preview.students.map(s => {
+                  const willPromote = selectedIds.includes(s._id);
+                  return (
+                    <label key={s._id} className="bulk-row" style={{ cursor: "pointer" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                        <input
+                          type="checkbox"
+                          checked={willPromote}
+                          onChange={e =>
+                            setSelectedIds(prev => (e.target.checked ? [...prev, s._id] : prev.filter(id => id !== s._id)))
+                          }
+                        />
+                        <div>
+                          <b>{s.name}</b>
+                          <small>
+                            Section {s.section || "A"} · Roll {s.rollNo || "—"} · {s.email}
+                          </small>
+                        </div>
+                      </div>
+                      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                        {s.percentage !== null && s.percentage !== undefined ? (
+                          <span className={`status-pill ${s.resultStatus === "Pass" ? "paid" : "overdue"}`}>
+                            {s.percentage}% · {s.resultStatus}
+                          </span>
+                        ) : (
+                          <span className="status-pill pending">No Marks</span>
+                        )}
+                        <span className={`role-pill ${willPromote ? "student" : "parent"}`}>
+                          {willPromote ? "Promote" : "Detain / Repeat"}
+                        </span>
+                      </div>
+                    </label>
+                  );
+                })}
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {tab === "tc" && (
+        <div>
+          {printTc && (
+            <div className="modal-backdrop" onMouseDown={() => setPrintTc(null)}>
+              <div className="print-modal print-modal-lh panel" role="dialog" aria-modal="true" onMouseDown={e => e.stopPropagation()}>
+                <div className="print-modal-head no-print">
+                  <button type="button" className="outline-btn" onClick={() => setPrintTc(null)}>Close</button>
+                  <button type="button" className="primary-btn" onClick={() => window.print()}><Printer size={15} /> Print Official TC</button>
+                </div>
+                <LetterheadTemplate
+                  refNo={printTc.tcRefNo || "SA/TC/2026-27/DRAFT"}
+                  date={printTc.issuedAt || new Date().toISOString().slice(0, 10)}
+                  docType="Transfer Certificate (TC)"
+                  recipient="To Whom It May Concern"
+                  subject={`School Leaving / Transfer Certificate — ${printTc.student?.name || "Student"}`}
+                >
+                  <div className="print-meta lh-inline-meta">
+                    <div><span>Student Name</span><b>{printTc.student?.name || "—"}</b></div>
+                    <div><span>Class / Section</span><b>Class {printTc.student?.className || "—"} - {printTc.student?.section || "A"}</b></div>
+                    <div><span>Admission No.</span><b>{printTc.student?.admissionNo || "—"}</b></div>
+                    <div><span>Date of Birth</span><b>{printTc.student?.dob || "—"}</b></div>
+                    <div><span>Reason for Leaving</span><b>{printTc.reason}</b></div>
+                    <div><span>TC Reference No.</span><b>{printTc.tcRefNo || "Pending"}</b></div>
+                  </div>
+                  <p style={{ fontSize: 12, lineHeight: 1.8, color: "#1e293b", marginTop: 14 }}>
+                    This is to certify that <b>{printTc.student?.name}</b> (Admission No. <b>{printTc.student?.admissionNo || "—"}</b>) was a bonafide student of Sunrise Academy studying in <b>Class {printTc.student?.className || "—"} ({printTc.student?.academicYear || "2026-27"})</b>.
+                    All school fees and library dues have been verified and cleared, and in-person guardian verification has been completed. We wish the student every success in future endeavours.
+                  </p>
+                </LetterheadTemplate>
+              </div>
+            </div>
+          )}
+
+          <div className="panel table-panel no-print">
+            <div className="table-toolbar">
+              <div><b>Transfer Certificate (TC) / Withdrawal Requests</b><small>{tcRequests.length} request(s)</small></div>
+              <button type="button" className="outline-btn" onClick={loadTcRequests}>Refresh</button>
+            </div>
+            {tcRequests.length ? (
+              <div className="table-scroll">
+                <table>
+                  <thead>
+                    <tr><th>Student</th><th>Parent &amp; Reason</th><th>Clearance Status</th><th>In-Person Visit</th><th>TC Status</th><th>Actions</th></tr>
+                  </thead>
+                  <tbody>
+                    {tcRequests.map(r => (
+                      <tr key={r._id}>
+                        <td>
+                          <b>{r.student?.name || "Student"}</b>
+                          <p className="cell-sub">Class {r.student?.className || "—"}-{r.student?.section || "A"} · {r.student?.admissionNo || "—"}</p>
+                        </td>
+                        <td>
+                          <b>{r.requestedByName || r.requestedBy?.name || "Parent"}</b>
+                          <p className="cell-sub">{r.reason}{r.preferredLastDate ? ` · Last Date: ${r.preferredLastDate}` : ""}</p>
+                        </td>
+                        <td>
+                          <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                            <span className={`status-pill ${r.feeCleared ? "paid" : "overdue"}`}>
+                              {r.feeCleared ? "Fees Cleared" : `₹${r.pendingFeeAmount} Due`}
+                            </span>
+                            <span className={`status-pill ${r.libraryCleared ? "paid" : "overdue"}`}>
+                              {r.libraryCleared ? "Library Cleared" : `${r.unreturnedBooks} Book(s) / ₹${r.unpaidLibraryFines}`}
+                            </span>
+                          </div>
+                        </td>
+                        <td>
+                          <span className={`status-pill ${r.inPersonVisitStatus === "Completed" ? "paid" : "pending"}`}>
+                            {r.inPersonVisitStatus}
+                          </span>
+                        </td>
+                        <td>
+                          <span className={`status-pill ${r.status === "Approved & Issued" ? "paid" : r.status === "Rejected" ? "overdue" : "pending"}`}>
+                            {r.status}
+                          </span>
+                          {r.tcRefNo && <p className="cell-sub">{r.tcRefNo}</p>}
+                        </td>
+                        <td>
+                          <div className="row-actions" style={{ flexWrap: "wrap" }}>
+                            {r.inPersonVisitStatus !== "Completed" && r.status !== "Approved & Issued" && (
+                              <button type="button" className="row-action" onClick={() => updateTc(r._id, { inPersonVisitStatus: "Completed", status: "Pending Visit & Clearance" })}>
+                                <CheckCircle2 size={12} /> Visit Completed
+                              </button>
+                            )}
+                            {r.status !== "Approved & Issued" && r.status !== "Rejected" && (
+                              <>
+                                <button
+                                  type="button"
+                                  className="primary-btn pay-now-btn"
+                                  onClick={() => {
+                                    if (!window.confirm(`Approve & Issue official TC for ${r.student?.name}? This will mark the student as Left/Inactive.`)) return;
+                                    updateTc(r._id, { status: "Approved & Issued", inPersonVisitStatus: "Completed" }, true);
+                                  }}
+                                >
+                                  Approve &amp; Issue TC
+                                </button>
+                                <button type="button" className="row-action danger" onClick={() => updateTc(r._id, { status: "Rejected" })}>
+                                  <XCircle size={12} /> Reject
+                                </button>
+                              </>
+                            )}
+                            {r.status === "Approved & Issued" && (
+                              <button type="button" className="row-action" onClick={() => setPrintTc(r)}>
+                                <Printer size={12} /> Print TC
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="empty-state">
+                <div><AlertTriangle size={22} /></div>
+                <b>No TC requests yet</b>
+                <p>Parent withdrawal / Transfer Certificate requests will appear here with live fee &amp; library clearance checks.</p>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
