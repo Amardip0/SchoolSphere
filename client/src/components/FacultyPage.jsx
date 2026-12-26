@@ -67,7 +67,7 @@ export default function FacultyPage({ BrandLogo }) {
           <Link to="/" className="back-btn" style={{ color: "#c4b5fd", background: "rgba(255,255,255,0.08)", borderColor: "rgba(255,255,255,0.16)", marginBottom: 18 }}>
             <ArrowLeft size={14} /> Back to Home
           </Link>
-          <div className="eyebrow" style={{ color: "#a7f3d0" }}>SUNRISE ACADEMY · FACULTY DIRECTORY</div>
+          <div className="eyebrow" style={{ color: "#f7e7b4" }}>CHETWODE CREST ACADEMY · FACULTY DIRECTORY</div>
           <h1>Our Teaching Faculty</h1>
           <p>Organized wing-wise from Pre-Primary to Senior Secondary. Filter by wing or class to see assigned educators and class teachers.</p>
         </div>

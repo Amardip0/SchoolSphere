@@ -12,12 +12,12 @@ export function BankDetailsCard({ compact = false }) {
   }, []);
 
   const bank = info?.bankDetails || {
-    accountHolderName: "Sunrise Academy Education Trust",
+    accountHolderName: "Chetwode Crest Academy Education Trust",
     bankName: "State Bank of India (Sample)",
     branchName: "Sahastradhara Road Branch, Dehradun",
     accountNumber: "00001234567890",
     ifscCode: "SBIN0004500",
-    upiId: "sunriseacademy.ddn@sbi",
+    upiId: "chetwodecrest.ddn@sbi",
     accountType: "Current Account",
   };
 

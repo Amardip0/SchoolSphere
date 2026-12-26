@@ -267,7 +267,7 @@ export const LetterRecord = model(
       subject: { type: String, required: true, trim: true },
       body: { type: String, required: true },
       signatoryName: { type: String, default: "Dr. Meera Patel" },
-      signatoryTitle: { type: String, default: "Principal, Sunrise Academy" },
+      signatoryTitle: { type: String, default: "Principal, Chetwode Crest Academy" },
       academicYear: { type: String, default: "2026-27" },
       createdBy: { type: Schema.Types.ObjectId },
     },
@@ -488,7 +488,7 @@ export const Achievement = model(
         enum: ["Academic", "Sports", "Cultural", "Olympiad", "Award", "Infrastructure"],
         default: "Academic",
       },
-      studentOrTeamName: { type: String, default: "Sunrise Academy" },
+      studentOrTeamName: { type: String, default: "Chetwode Crest Academy" },
       className: { type: String, default: "School" },
       year: { type: String, default: "2026-27" },
       position: { type: String, default: "Winner" },
@@ -505,7 +505,7 @@ export const SchoolInfo = model(
   new Schema(
     {
       key: { type: String, unique: true, default: "main" },
-      schoolName: { type: String, default: "Sunrise Academy" },
+      schoolName: { type: String, default: "Chetwode Crest Academy" },
       tagline: { type: String, default: "Where Curiosity Grows Into Lifelong Excellence" },
       board: { type: String, default: "CBSE (Central Board of Secondary Education)" },
       affiliationNo: { type: String, default: "430412 (Sample)" },
@@ -513,7 +513,7 @@ export const SchoolInfo = model(
       udiseCode: { type: String, default: "05050108412" },
       affiliationStatus: { type: String, default: "Senior Secondary · Provisional" },
       validity: { type: String, default: "01 Apr 2024 – 31 Mar 2029" },
-      trustName: { type: String, default: "Sunrise Education & Welfare Trust" },
+      trustName: { type: String, default: "Chetwode Crest Education & Welfare Trust" },
       medium: { type: String, default: "English" },
       streams: { type: [String], default: ["Science", "Commerce", "Arts"] },
       campusArea: { type: String, default: "4.5 Acres" },
@@ -527,11 +527,11 @@ export const SchoolInfo = model(
       principalName: { type: String, default: "Dr. Meera Patel" },
       principalMessage: {
         type: String,
-        default: "At Sunrise Academy, Dehradun, we believe every child carries unique potential. Our mission is to blend academic rigor with empathy, creativity, and real-world readiness — supported seamlessly by teachers, parents, and our connected SchoolSphere ERP.",
+        default: "At Chetwode Crest Academy, Dehradun, we believe every child carries unique potential. Our mission is to blend academic rigor with empathy, creativity, and real-world readiness — supported seamlessly by teachers, parents, and our connected SchoolSphere ERP.",
       },
       contactEmail: { type: String, default: "school@amardip.me" },
       contactPhone: { type: String, default: "+91 135 278 4500" },
-      address: { type: String, default: "Sunrise Academy, Sahastradhara Road, Near Kulhan, Dehradun, Uttarakhand – 248001, India" },
+      address: { type: String, default: "Chetwode Crest Academy, Sahastradhara Road, Near Kulhan, Dehradun, Uttarakhand – 248001, India" },
       documents: [
         {
           title: String,
@@ -542,12 +542,12 @@ export const SchoolInfo = model(
         },
       ],
       bankDetails: {
-        accountHolderName: { type: String, default: "Sunrise Academy Education Trust" },
+        accountHolderName: { type: String, default: "Chetwode Crest Academy Education Trust" },
         bankName: { type: String, default: "State Bank of India (Sample)" },
         branchName: { type: String, default: "Sahastradhara Road Branch, Dehradun" },
         accountNumber: { type: String, default: "00001234567890" },
         ifscCode: { type: String, default: "SBIN0004500" },
-        upiId: { type: String, default: "sunriseacademy.ddn@sbi" },
+        upiId: { type: String, default: "chetwodecrest.ddn@sbi" },
         accountType: { type: String, default: "Current Account" },
       },
       officialBranding: {

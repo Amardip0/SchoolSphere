@@ -14,7 +14,7 @@ import { auth, allow, audit, asyncHandler, roleOf, childIds, getTeacherScope } f
 const router = express.Router();
 
 const DEFAULT_RULES = [
-  { title: "Sunrise Gold Scholar", minPct: 95, maxPct: 100, waiverPercent: 50, description: "50% Tuition Fee Waiver for 95%–100% scorers." },
+  { title: "Chetwode Gold Scholar", minPct: 95, maxPct: 100, waiverPercent: 50, description: "50% Tuition Fee Waiver for 95%–100% scorers." },
   { title: "Academic Excellence", minPct: 90, maxPct: 94.99, waiverPercent: 25, description: "25% Tuition Fee Waiver for 90%–94.99% scorers." },
   { title: "Merit Scholar", minPct: 85, maxPct: 89.99, waiverPercent: 15, description: "15% Tuition Fee Waiver for 85%–89.99% scorers." },
   { title: "Appreciation Grant", minPct: 75, maxPct: 84.99, waiverPercent: 5, description: "5% Tuition Fee Waiver for 75%–84.99% scorers." },

@@ -100,7 +100,7 @@ export async function triggerAlert({
   }
 
   if (channels.includes("email") && email) {
-    const ok = await sendMail({ to: email, subject: `Sunrise Academy · ${title}`, text: message, role });
+    const ok = await sendMail({ to: email, subject: `Chetwode Crest Academy · ${title}`, text: message, role });
     await logDelivery({
       channel: "email",
       recipient: email,
@@ -112,13 +112,13 @@ export async function triggerAlert({
   }
 
   if (channels.includes("sms") && phone) {
-    const res = await sendSmsGateway(phone, `Sunrise Academy: ${message}`, "sms");
+    const res = await sendSmsGateway(phone, `Chetwode Crest Academy: ${message}`, "sms");
     await logDelivery({ channel: "sms", recipient: phone, message, status: res.status, event, meta: res });
     results.push({ channel: "sms", status: res.status });
   }
 
   if (channels.includes("whatsapp") && phone) {
-    const res = await sendSmsGateway(phone, `Sunrise Academy: ${message}`, "whatsapp");
+    const res = await sendSmsGateway(phone, `Chetwode Crest Academy: ${message}`, "whatsapp");
     await logDelivery({ channel: "whatsapp", recipient: phone, message, status: res.status, event, meta: res });
     results.push({ channel: "whatsapp", status: res.status });
   }

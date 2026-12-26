@@ -116,7 +116,7 @@ export default function SyllabusPage({ BrandLogo, user }) {
           <Link to="/" className="public-brand" style={{ textDecoration: "none", display: "flex", alignItems: "center", gap: 10 }}>
             <LogoComp size={40} />
             <div>
-              <strong style={{ display: "block", fontSize: 16, lineHeight: 1.1 }}>Sunrise Academy</strong>
+              <strong style={{ display: "block", fontSize: 16, lineHeight: 1.1 }}>Chetwode Crest Academy</strong>
               <small style={{ opacity: 0.75, fontSize: 11 }}>Dehradun, Uttarakhand</small>
             </div>
           </Link>

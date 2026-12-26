@@ -2,14 +2,15 @@ import React from "react";
 import OfficialSignAndStamp from "./OfficialSignAndStamp";
 
 export const SCHOOL_INFO = {
-  name: "Sunrise Academy",
-  tagline: "Where Curiosity Grows Into Lifelong Excellence",
-  affiliation: "Affiliation No.: CBSE/SA/2026-0412 · Reg. No.: EDU-2001-8841",
-  address: "Sunrise Academy, Sahastradhara Road, Near Kulhan, Dehradun, Uttarakhand – 248001, India",
+  name: "Chetwode Crest Academy",
+  motto: "Vidya · Anushasan · Seva",
+  tagline: "Vidya · Anushasan · Seva — Excellence in Knowledge, Discipline & Service",
+  affiliation: "Affiliation No.: CBSE/CCA/2026-0412 · Reg. No.: EDU-2001-8841",
+  address: "Chetwode Crest Academy, Sahastradhara Road, Near Kulhan, Dehradun, Uttarakhand – 248001, India",
   phone: "+91 135 278 4500",
   email: "school@amardip.me",
   website: "https://school.amardip.me",
-  logo: "/logo.svg",
+  logo: "/logo-crest.png",
 };
 
 export function formatPrintDate(value) {
@@ -20,7 +21,7 @@ export function formatPrintDate(value) {
 }
 
 export default function LetterheadTemplate({
-  refNo = "SA/2026-27/001",
+  refNo = "CCA/2026-27/001",
   date,
   docType = "Official Document",
   recipient,
@@ -28,19 +29,19 @@ export default function LetterheadTemplate({
   body,
   children,
   signatoryName = "Dr. Meera Patel",
-  signatoryTitle = "Principal, Sunrise Academy",
+  signatoryTitle = "Principal, Chetwode Crest Academy",
   className = "",
 }) {
   return (
     <article className={`letterhead-sheet ${className}`}>
-      <img src={SCHOOL_INFO.logo} alt="" className="lh-watermark" aria-hidden="true" />
+      <img src={SCHOOL_INFO.logo} alt="" className="lh-watermark" aria-hidden="true" style={{ objectFit: "contain" }} />
 
       <header className="lh-header">
         <div className="lh-brand-row">
-          <img src={SCHOOL_INFO.logo} alt={SCHOOL_INFO.name} className="lh-logo" />
+          <img src={SCHOOL_INFO.logo} alt={SCHOOL_INFO.name} className="lh-logo" style={{ objectFit: "contain" }} />
           <div className="lh-brand-text">
-            <h1>{SCHOOL_INFO.name}</h1>
-            <p className="lh-tagline">{SCHOOL_INFO.tagline}</p>
+            <h1 style={{ color: "#0f2140" }}>{SCHOOL_INFO.name}</h1>
+            <p className="lh-tagline" style={{ color: "#7f1d1d", fontWeight: 700, letterSpacing: "0.08em" }}>{SCHOOL_INFO.motto}</p>
             <p className="lh-affiliation">{SCHOOL_INFO.affiliation}</p>
           </div>
         </div>

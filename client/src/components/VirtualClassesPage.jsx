@@ -1,9 +1,16 @@
 import React, { useEffect, useState } from "react";
-import { Calendar, Clock, ExternalLink, Plus, Trash2, Video } from "lucide-react";
+import { Calendar, Clock, ExternalLink, Plus, Radio, Trash2, Video, X } from "lucide-react";
 import { api } from "../api";
 
 const PLATFORMS = ["Google Meet", "Zoom", "Jitsi Meet", "Other"];
 const STATUSES = ["Scheduled", "Live Now", "Completed", "Cancelled"];
+
+const statusClass = status => {
+  if (status === "Live Now") return "vc-status-live";
+  if (status === "Completed") return "vc-status-completed";
+  if (status === "Cancelled") return "vc-status-cancelled";
+  return "vc-status-scheduled";
+};
 
 export default function VirtualClassesPage({ user }) {
   const [sessions, setSessions] = useState([]);
@@ -87,13 +94,14 @@ export default function VirtualClassesPage({ user }) {
   };
 
   return (
-    <div className="page-stack">
-      <div className="page-head" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+    <div className="vc-page">
+      <div className="page-heading vc-heading">
         <div>
-          <h2 style={{ margin: 0, display: "flex", alignItems: "center", gap: 8 }}>
-            <Video size={22} /> Virtual Classes
-          </h2>
-          <p className="muted" style={{ margin: "4px 0 0" }}>
+          <div className="eyebrow">ONLINE LEARNING</div>
+          <h1 style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <Video size={24} style={{ color: "#0f2140", flexShrink: 0 }} /> Virtual Classes
+          </h1>
+          <p>
             {user?.role === "admin"
               ? "All scheduled live online sessions across classes."
               : user?.role === "teacher"
@@ -102,98 +110,197 @@ export default function VirtualClassesPage({ user }) {
           </p>
         </div>
         {canManage && (
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => setShowForm(v => !v)}>
-            <Plus size={15} /> {showForm ? "Close Form" : "Schedule Live Class"}
+          <button
+            type="button"
+            className={showForm ? "outline-btn" : "primary-btn"}
+            onClick={() => setShowForm(v => !v)}
+          >
+            {showForm ? <><X size={15} /> Close Form</> : <><Plus size={15} /> Schedule Live Class</>}
           </button>
         )}
       </div>
 
-      {msg && <div className="alert success">{msg}</div>}
-      {error && <div className="alert error">{error}</div>}
+      {msg && <div className="notice success" role="status">{msg}</div>}
+      {error && <div className="notice error" role="alert">{error}</div>}
 
       {showForm && canManage && (
-        <form className="card" style={{ padding: 18 }} onSubmit={handleCreate}>
-          <h3 style={{ marginTop: 0 }}>New Virtual Class Session</h3>
-          <div style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))" }}>
-            <label>Session Title
-              <input required value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="e.g. Algebra Doubt Clearing" />
-            </label>
-            <label>Class
+        <form className="panel vc-form-panel" onSubmit={handleCreate}>
+          <div className="vc-form-head">
+            <h3>New Virtual Class Session</h3>
+            <button type="button" className="icon-button" onClick={() => setShowForm(false)} aria-label="Close form">
+              <X size={16} />
+            </button>
+          </div>
+
+          <div className="vc-form-grid">
+            <div className="field">
+              <label htmlFor="vc-title">Session Title</label>
+              <input
+                id="vc-title"
+                required
+                value={form.title}
+                onChange={e => setForm({ ...form, title: e.target.value })}
+                placeholder="e.g. Algebra Doubt Clearing"
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="vc-class">Class</label>
               {user?.role === "teacher" && teacherClasses.length > 0 ? (
-                <select value={form.className} onChange={e => setForm({ ...form, className: e.target.value })}>
+                <select id="vc-class" value={form.className} onChange={e => setForm({ ...form, className: e.target.value })}>
                   {Array.from(new Set(teacherClasses)).map(c => <option key={c} value={c}>Class {c}</option>)}
                 </select>
               ) : (
-                <select value={form.className} onChange={e => setForm({ ...form, className: e.target.value })}>
+                <select id="vc-class" value={form.className} onChange={e => setForm({ ...form, className: e.target.value })}>
                   {["JKG", "SKG", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"].map(c => <option key={c} value={c}>Class {c}</option>)}
                 </select>
               )}
-            </label>
-            <label>Section
-              <input value={form.section} onChange={e => setForm({ ...form, section: e.target.value })} placeholder="A / B / blank for all" />
-            </label>
-            <label>Subject
-              <input required value={form.subject} onChange={e => setForm({ ...form, subject: e.target.value })} />
-            </label>
-            <label>Date
-              <input type="date" required value={form.date} onChange={e => setForm({ ...form, date: e.target.value })} />
-            </label>
-            <label>Start Time
-              <input type="time" required value={form.startTime} onChange={e => setForm({ ...form, startTime: e.target.value })} />
-            </label>
-            <label>End Time
-              <input type="time" required value={form.endTime} onChange={e => setForm({ ...form, endTime: e.target.value })} />
-            </label>
-            <label>Platform
-              <select value={form.platform} onChange={e => setForm({ ...form, platform: e.target.value })}>
+            </div>
+
+            <div className="field">
+              <label htmlFor="vc-section">Section</label>
+              <input
+                id="vc-section"
+                value={form.section}
+                onChange={e => setForm({ ...form, section: e.target.value })}
+                placeholder="A / B (blank for all)"
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="vc-subject">Subject</label>
+              <input
+                id="vc-subject"
+                required
+                value={form.subject}
+                onChange={e => setForm({ ...form, subject: e.target.value })}
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="vc-date">Date</label>
+              <input
+                id="vc-date"
+                type="date"
+                required
+                value={form.date}
+                onChange={e => setForm({ ...form, date: e.target.value })}
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="vc-start">Start Time</label>
+              <input
+                id="vc-start"
+                type="time"
+                required
+                value={form.startTime}
+                onChange={e => setForm({ ...form, startTime: e.target.value })}
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="vc-end">End Time</label>
+              <input
+                id="vc-end"
+                type="time"
+                required
+                value={form.endTime}
+                onChange={e => setForm({ ...form, endTime: e.target.value })}
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="vc-platform">Platform</label>
+              <select
+                id="vc-platform"
+                value={form.platform}
+                onChange={e => setForm({ ...form, platform: e.target.value })}
+              >
                 {PLATFORMS.map(p => <option key={p} value={p}>{p}</option>)}
               </select>
-            </label>
-            <label style={{ gridColumn: "1 / -1" }}>Meeting Link
-              <input type="url" required value={form.meetingUrl} onChange={e => setForm({ ...form, meetingUrl: e.target.value })} placeholder="https://meet.google.com/..." />
-            </label>
+            </div>
+
+            <div className="field vc-field-wide">
+              <label htmlFor="vc-url">Meeting Link</label>
+              <input
+                id="vc-url"
+                type="url"
+                required
+                value={form.meetingUrl}
+                onChange={e => setForm({ ...form, meetingUrl: e.target.value })}
+                placeholder="https://meet.google.com/..."
+              />
+            </div>
           </div>
-          <div style={{ marginTop: 14, display: "flex", gap: 10 }}>
-            <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? "Scheduling..." : "Schedule Class"}</button>
-            <button type="button" className="btn btn-ghost" onClick={() => setShowForm(false)}>Cancel</button>
+
+          <div className="vc-form-actions">
+            <button type="submit" className="primary-btn" disabled={saving}>
+              {saving ? "Scheduling…" : "Schedule Class"}
+            </button>
+            <button type="button" className="outline-btn" onClick={() => setShowForm(false)}>
+              Cancel
+            </button>
           </div>
         </form>
       )}
 
       {loading ? (
-        <div className="card" style={{ padding: 28, textAlign: "center" }}>Loading virtual classes...</div>
+        <div className="panel vc-empty">Loading virtual classes…</div>
       ) : sessions.length === 0 ? (
-        <div className="card" style={{ padding: 36, textAlign: "center" }}>
-          <Video size={34} style={{ opacity: 0.4, marginBottom: 8 }} />
-          <p className="muted">No virtual classes scheduled yet.</p>
+        <div className="panel vc-empty">
+          <Video size={36} style={{ opacity: 0.4, marginBottom: 8 }} />
+          <b>No virtual classes scheduled yet</b>
+          <p>Upcoming live sessions for your classes will appear here.</p>
         </div>
       ) : (
         <div className="vc-grid">
           {sessions.map(s => {
             const isOwner = user?.role === "admin" || String(s.teacherId?._id || s.teacherId) === String(user?.id);
             const live = s.status === "Live Now";
+            const cancelled = s.status === "Cancelled";
             return (
-              <article key={s._id} className={`card vc-card ${live ? "vc-live" : ""}`}>
+              <article key={s._id} className={`panel vc-card ${live ? "vc-live" : ""} ${cancelled ? "vc-cancelled" : ""}`}>
                 <div className="vc-card-head">
-                  <span className={`pill ${live ? "pill-live" : ""}`}>{s.status}</span>
-                  <span className="pill">{s.platform}</span>
+                  <span className={`vc-badge ${statusClass(s.status)}`}>
+                    {live && <Radio size={12} className="vc-pulse-dot" />}
+                    {s.status}
+                  </span>
+                  <span className="vc-chip vc-chip-platform">{s.platform}</span>
                 </div>
-                <h3>{s.title}</h3>
-                <p className="muted" style={{ margin: "2px 0 10px", fontSize: 13 }}>
-                  Class {s.className}{s.section ? `-${s.section}` : ""} · <strong>{s.subject}</strong> · {s.teacherName || s.teacherId?.name || "Faculty"}
-                </p>
+
+                <h3 className="vc-title">{s.title}</h3>
+
+                <div className="vc-chips">
+                  <span className="vc-chip vc-chip-class">Class {s.className}{s.section ? `-${s.section}` : ""}</span>
+                  <span className="vc-chip vc-chip-subject">{s.subject}</span>
+                </div>
+
+                <div className="vc-teacher">
+                  By <b>{s.teacherName || s.teacherId?.name || "Faculty"}</b>
+                </div>
+
                 <div className="vc-meta">
                   <span><Calendar size={14} /> {s.date}</span>
                   <span><Clock size={14} /> {s.startTime} – {s.endTime}</span>
                 </div>
+
                 <div className="vc-actions">
-                  {s.status !== "Cancelled" && (
-                    <a href={s.meetingUrl} target="_blank" rel="noreferrer" className="btn btn-sm btn-primary">
+                  {!cancelled ? (
+                    <a
+                      href={s.meetingUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={`vc-join-btn ${live ? "is-live" : ""}`}
+                    >
                       <ExternalLink size={14} /> {live ? "Join Live Class" : "Open Meeting Link"}
                     </a>
+                  ) : (
+                    <span className="vc-cancelled-note">Session cancelled</span>
                   )}
+
                   {canManage && isOwner && (
-                    <>
+                    <div className="vc-owner-controls">
                       <select
                         value={s.status}
                         aria-label="Update class status"
@@ -202,10 +309,16 @@ export default function VirtualClassesPage({ user }) {
                       >
                         {STATUSES.map(st => <option key={st} value={st}>{st}</option>)}
                       </select>
-                      <button type="button" className="btn btn-sm btn-ghost" title="Delete" onClick={() => handleDelete(s._id)}>
+                      <button
+                        type="button"
+                        className="vc-delete-btn"
+                        title="Delete session"
+                        aria-label="Delete session"
+                        onClick={() => handleDelete(s._id)}
+                      >
                         <Trash2 size={14} />
                       </button>
-                    </>
+                    </div>
                   )}
                 </div>
               </article>

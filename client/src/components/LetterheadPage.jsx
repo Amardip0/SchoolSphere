@@ -17,7 +17,7 @@ const TEMPLATES = {
   "General Notice": {
     recipient: "All Students, Parents & Staff",
     subject: "Important Campus Notice",
-    body: "Dear Students and Parents,\n\nThis is to inform you about an important upcoming schedule update at Sunrise Academy. All students are requested to follow the revised timings strictly.\n\nFor any queries, please contact the school administrative office during working hours.",
+    body: "Dear Students and Parents,\n\nThis is to inform you about an important upcoming schedule update at Chetwode Crest Academy. All students are requested to follow the revised timings strictly.\n\nFor any queries, please contact the school administrative office during working hours.",
   },
   "Official Circular": {
     recipient: "All Teaching & Non-Teaching Staff",
@@ -27,12 +27,12 @@ const TEMPLATES = {
   Bonafide: {
     recipient: "To Whom It May Concern",
     subject: "Bonafide Student Certificate",
-    body: "This is to certify that [Student Name], son/daughter of [Parent Name], is a bonafide student of Sunrise Academy currently studying in Class [Grade] for the academic session 2026–27.\n\nTo the best of our knowledge, their conduct and character are good. This certificate is issued upon request for official purpose.",
+    body: "This is to certify that [Student Name], son/daughter of [Parent Name], is a bonafide student of Chetwode Crest Academy currently studying in Class [Grade] for the academic session 2026–27.\n\nTo the best of our knowledge, their conduct and character are good. This certificate is issued upon request for official purpose.",
   },
   "TC Certificate": {
     recipient: "To Whom It May Concern",
     subject: "Transfer Certificate Confirmation",
-    body: "This is to certify that [Student Name] (Admission No. [SS-2026-XXXX]) was enrolled at Sunrise Academy in Class [Grade] during the academic year 2026–27 and has cleared all school dues.\n\nWe wish them continued success in all future academic endeavors.",
+    body: "This is to certify that [Student Name] (Admission No. [SS-2026-XXXX]) was enrolled at Chetwode Crest Academy in Class [Grade] during the academic year 2026–27 and has cleared all school dues.\n\nWe wish them continued success in all future academic endeavors.",
   },
   "Warning/Memo": {
     recipient: "Parent / Guardian of [Student Name]",
@@ -42,7 +42,7 @@ const TEMPLATES = {
   Invitation: {
     recipient: "Esteemed Parents & Well-Wishers",
     subject: "Invitation — Annual Day Celebration 2026",
-    body: "We warmly invite you and your family to join us for the Annual Day Celebration at the Sunrise Academy Auditorium.\n\nYour encouraging presence will inspire our students as they showcase their talent in academics, culture, and sports.",
+    body: "We warmly invite you and your family to join us for the Annual Day Celebration at the Chetwode Crest Academy Auditorium.\n\nYour encouraging presence will inspire our students as they showcase their talent in academics, culture, and sports.",
   },
   "Custom Letter": {
     recipient: "To Whom It May Concern",
@@ -60,7 +60,7 @@ export default function LetterheadPage({ user }) {
     subject: TEMPLATES["Official Circular"].subject,
     body: TEMPLATES["Official Circular"].body,
     signatoryName: "Dr. Meera Patel",
-    signatoryTitle: "Principal, Sunrise Academy",
+    signatoryTitle: "Principal, Chetwode Crest Academy",
     academicYear: "2026-27",
   });
   const [refNo, setRefNo] = useState("SA/2026-27/001");
@@ -138,7 +138,7 @@ export default function LetterheadPage({ user }) {
       subject: item.subject || "",
       body: item.body || "",
       signatoryName: item.signatoryName || "Dr. Meera Patel",
-      signatoryTitle: item.signatoryTitle || "Principal, Sunrise Academy",
+      signatoryTitle: item.signatoryTitle || "Principal, Chetwode Crest Academy",
       academicYear: item.academicYear || "2026-27",
     });
     setNotice(`Loaded ${item.refNo} for viewing or re-printing.`);
@@ -151,7 +151,7 @@ export default function LetterheadPage({ user }) {
         <div>
           <div className="eyebrow">OFFICIAL DOCUMENTS · {user?.name?.toUpperCase() || "ADMIN"}</div>
           <h1>School Letterhead & Letter Pad</h1>
-          <p>Draft, issue, save, and print official Sunrise Academy letters on a clean A4 letterhead.</p>
+          <p>Draft, issue, save, and print official Chetwode Crest Academy letters on a clean A4 letterhead.</p>
         </div>
         <div className="heading-actions">
           <button type="button" className="outline-btn" onClick={loadData}>

@@ -1470,7 +1470,7 @@ app.post(
       subject: subject.trim(),
       body: body.trim(),
       signatoryName: signatoryName?.trim() || "Dr. Meera Patel",
-      signatoryTitle: signatoryTitle?.trim() || "Principal, Sunrise Academy",
+      signatoryTitle: signatoryTitle?.trim() || "Principal, Chetwode Crest Academy",
       academicYear: year,
       createdBy: req.user._id,
     });

@@ -1105,7 +1105,7 @@ router.post(
     const item = await Achievement.create({
       title: title.trim(),
       category: category || "Academic",
-      studentOrTeamName: studentOrTeamName || "Sunrise Academy",
+      studentOrTeamName: studentOrTeamName || "Chetwode Crest Academy",
       className: className || "School",
       year: year || "2026-27",
       position: position || "Winner",

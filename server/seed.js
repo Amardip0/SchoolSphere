@@ -192,7 +192,7 @@ async function seed() {
         { stopName: "Panditwari", pickupTime: "07:22 AM", dropTime: "02:32 PM" },
         { stopName: "Ballupur Chowk", pickupTime: "07:34 AM", dropTime: "02:20 PM" },
         { stopName: "Clock Tower", pickupTime: "07:46 AM", dropTime: "02:08 PM" },
-        { stopName: "Sunrise Academy Campus", pickupTime: "08:00 AM", dropTime: "01:55 PM" },
+        { stopName: "Chetwode Crest Academy Campus", pickupTime: "08:00 AM", dropTime: "01:55 PM" },
       ],
       monthlyFee: 1200, status: "active", isDeleted: false,
     },
@@ -208,7 +208,7 @@ async function seed() {
         { stopName: "Jakhan", pickupTime: "07:28 AM", dropTime: "02:28 PM" },
         { stopName: "Kishanpur", pickupTime: "07:40 AM", dropTime: "02:16 PM" },
         { stopName: "IT Park", pickupTime: "07:50 AM", dropTime: "02:05 PM" },
-        { stopName: "Sunrise Academy Campus", pickupTime: "08:00 AM", dropTime: "01:55 PM" },
+        { stopName: "Chetwode Crest Academy Campus", pickupTime: "08:00 AM", dropTime: "01:55 PM" },
       ],
       monthlyFee: 1350, status: "active", isDeleted: false,
     },
@@ -224,7 +224,7 @@ async function seed() {
         { stopName: "ISBT Dehradun", pickupTime: "07:26 AM", dropTime: "02:28 PM" },
         { stopName: "GMS Road", pickupTime: "07:38 AM", dropTime: "02:16 PM" },
         { stopName: "Race Course", pickupTime: "07:49 AM", dropTime: "02:06 PM" },
-        { stopName: "Sunrise Academy Campus", pickupTime: "08:00 AM", dropTime: "01:55 PM" },
+        { stopName: "Chetwode Crest Academy Campus", pickupTime: "08:00 AM", dropTime: "01:55 PM" },
       ],
       monthlyFee: 1150, status: "active", isDeleted: false,
     },
@@ -240,7 +240,7 @@ async function seed() {
         { stopName: "EC Road", pickupTime: "07:30 AM", dropTime: "02:26 PM" },
         { stopName: "Dalanwala", pickupTime: "07:42 AM", dropTime: "02:14 PM" },
         { stopName: "Survey Chowk", pickupTime: "07:50 AM", dropTime: "02:05 PM" },
-        { stopName: "Sunrise Academy Campus", pickupTime: "08:00 AM", dropTime: "01:55 PM" },
+        { stopName: "Chetwode Crest Academy Campus", pickupTime: "08:00 AM", dropTime: "01:55 PM" },
       ],
       monthlyFee: 1500, status: "active", isDeleted: false,
     },
@@ -339,7 +339,7 @@ async function seed() {
     qualification: "M.Lib.Sc",
     experienceYears: 9,
     joiningDate: "2018-06-15",
-    bio: "Manages Sunrise Academy's 15,000+ book catalog, digital resources, and reading programs.",
+    bio: "Manages Chetwode Crest Academy's 15,000+ book catalog, digital resources, and reading programs.",
     academicYear: "2026-27",
     status: "active",
     emailVerified: true,
@@ -614,7 +614,7 @@ async function seed() {
     _id: new ObjectId(),
     refNo, title,
     summary: `${title}. Please review details inside the official circular.`,
-    message: `Dear Students and Parents,\n\n${title}. All concerned are requested to follow the schedule shared by Sunrise Academy.\n\nFor assistance, contact school@amardip.me.\n\nWarm regards,\nDr. Meera Patel\nPrincipal, Sunrise Academy`,
+    message: `Dear Students and Parents,\n\n${title}. All concerned are requested to follow the schedule shared by Chetwode Crest Academy.\n\nFor assistance, contact school@amardip.me.\n\nWarm regards,\nDr. Meera Patel\nPrincipal, Chetwode Crest Academy`,
     category, academicYear: "2026-27", className, audience: "all",
     isPublic, pinned, published: true, publishedAt: now,
     attachmentUrl: "", attachmentName: "", createdBy: admin._id, isDeleted: false,
@@ -721,32 +721,32 @@ async function seed() {
   ];
 
   const letterrecords = [
-    { _id: new ObjectId(), refNo: "SA/2026-27/001", date: today, type: "Official Circular", recipient: "All Teaching & Non-Teaching Staff", subject: "Mid-Term Exam Duty Roster 2026", body: "All faculty members are requested to review their invigilation duties for Mid Term 2026 and report 20 minutes prior to the examination bell.", signatoryName: "Dr. Meera Patel", signatoryTitle: "Principal, Sunrise Academy", academicYear: "2026-27", createdBy: admin._id },
-    { _id: new ObjectId(), refNo: "SA/2026-27/002", date: today, type: "General Notice", recipient: "All Students & Parents", subject: "Annual Sports Day Celebration", body: "Sunrise Academy is pleased to announce Annual Sports Day 2026. Students wishing to participate may register with their PE teacher.", signatoryName: "Dr. Meera Patel", signatoryTitle: "Principal, Sunrise Academy", academicYear: "2026-27", createdBy: admin._id },
+    { _id: new ObjectId(), refNo: "SA/2026-27/001", date: today, type: "Official Circular", recipient: "All Teaching & Non-Teaching Staff", subject: "Mid-Term Exam Duty Roster 2026", body: "All faculty members are requested to review their invigilation duties for Mid Term 2026 and report 20 minutes prior to the examination bell.", signatoryName: "Dr. Meera Patel", signatoryTitle: "Principal, Chetwode Crest Academy", academicYear: "2026-27", createdBy: admin._id },
+    { _id: new ObjectId(), refNo: "SA/2026-27/002", date: today, type: "General Notice", recipient: "All Students & Parents", subject: "Annual Sports Day Celebration", body: "Chetwode Crest Academy is pleased to announce Annual Sports Day 2026. Students wishing to participate may register with their PE teacher.", signatoryName: "Dr. Meera Patel", signatoryTitle: "Principal, Chetwode Crest Academy", academicYear: "2026-27", createdBy: admin._id },
   ];
 
   const chatmessages = [
-    { _id: new ObjectId(), room: "campus-general", sender: admin._id, senderName: admin.name, message: "Welcome to Sunrise Academy AY 2026–27! Mid-Term schedules are now live." },
+    { _id: new ObjectId(), room: "campus-general", sender: admin._id, senderName: admin.name, message: "Welcome to Chetwode Crest Academy AY 2026–27! Mid-Term schedules are now live." },
     { _id: new ObjectId(), room: "teachers-room", sender: teachers[10]._id, senderName: teachers[10].name, message: "Middle school Maths worksheets are ready." },
   ];
 
   const activities = [
-    { _id: new ObjectId(), actor: admin._id, actorName: admin.name, scope: "admin", action: "seeded", entity: "System", details: "Full 14-class (JKG–12) Sunrise Academy dataset loaded", ip: "127.0.0.1" },
+    { _id: new ObjectId(), actor: admin._id, actorName: admin.name, scope: "admin", action: "seeded", entity: "System", details: "Full 14-class (JKG–12) Chetwode Crest Academy dataset loaded", ip: "127.0.0.1" },
   ];
 
   const notifications = students.slice(0, 10).map(s => ({
-    _id: new ObjectId(), user: s._id, title: "Welcome to Sunrise Academy",
+    _id: new ObjectId(), user: s._id, title: "Welcome to Chetwode Crest Academy",
     message: `Hello ${s.name}, your portal (Class ${s.className}-${s.section}, Roll ${s.rollNo}) is ready.`, read: false,
   }));
 
   const achievements = [
     { _id: new ObjectId(), title: "District Science Exhibition — First Prize", category: "Academic", studentOrTeamName: "Solar Water Purifier Team", className: "9", year: "2026-27", position: "1st Place", description: "Won top honors among 48 participating schools for an affordable solar filtration prototype." },
-    { _id: new ObjectId(), title: "State Under-17 Football Championship", category: "Sports", studentOrTeamName: "Sunrise Strikers U-17", className: "10", year: "2026-27", position: "State Champions", description: "Undefeated streak through the state finals with 3–1 victory." },
+    { _id: new ObjectId(), title: "State Under-17 Football Championship", category: "Sports", studentOrTeamName: "Chetwode Strikers U-17", className: "10", year: "2026-27", position: "State Champions", description: "Undefeated streak through the state finals with 3–1 victory." },
     { _id: new ObjectId(), title: "100% Board Result — Class 10 & 12", category: "Academic", studentOrTeamName: "Batch 2025–26", className: "10", year: "2025-26", position: "98.4% Avg Distinction", description: "All students passed with flying colors; 38 students scored above 95%." },
     { _id: new ObjectId(), title: "National Robotics & Coding Olympiad", category: "Olympiad", studentOrTeamName: "Aarav Patel & Kabir Mehta", className: "8", year: "2026-27", position: "Gold Medalist", description: "Built an autonomous line-following rescue bot completing the arena in record time." },
-    { _id: new ObjectId(), title: "Best Green & Eco-Friendly Campus Award", category: "Award", studentOrTeamName: "Sunrise Academy", className: "School", year: "2025-26", position: "State Recognition", description: "Awarded for solar rooftop power, rainwater harvesting, and zero-plastic campus policy." },
+    { _id: new ObjectId(), title: "Best Green & Eco-Friendly Campus Award", category: "Award", studentOrTeamName: "Chetwode Crest Academy", className: "School", year: "2025-26", position: "State Recognition", description: "Awarded for solar rooftop power, rainwater harvesting, and zero-plastic campus policy." },
     { _id: new ObjectId(), title: "Inter-School Classical Dance Trophy", category: "Cultural", studentOrTeamName: "Nritya Ensemble", className: "7", year: "2026-27", position: "1st Runner-Up", description: "Captivating Bharatanatyam & Kathak fusion performance at the zonal cultural fest." },
-    { _id: new ObjectId(), title: "State-Level Kho-Kho Girls Trophy", category: "Sports", studentOrTeamName: "Sunrise Girls Team", className: "9", year: "2025-26", position: "Gold Trophy", description: "Demonstrated exceptional agility, teamwork, and sportsmanship." },
+    { _id: new ObjectId(), title: "State-Level Kho-Kho Girls Trophy", category: "Sports", studentOrTeamName: "Chetwode Girls Team", className: "9", year: "2025-26", position: "Gold Trophy", description: "Demonstrated exceptional agility, teamwork, and sportsmanship." },
     { _id: new ObjectId(), title: "Regional Spelling Bee Champion", category: "Academic", studentOrTeamName: "Diya Sharma", className: "6", year: "2026-27", position: "Champion", description: "Cleared 14 tie-breaker rounds among 200+ regional finalists." },
     { _id: new ObjectId(), title: "Smart Digital Campus Excellence", category: "Infrastructure", studentOrTeamName: "SchoolSphere ERP Rollout", className: "School", year: "2026-27", position: "Excellence Award", description: "Recognized for paperless attendance, digital ID cards, and transparent parent connect." },
   ];
@@ -755,7 +755,7 @@ async function seed() {
     {
       _id: new ObjectId(),
       key: "main",
-      schoolName: "Sunrise Academy",
+      schoolName: "Chetwode Crest Academy",
       tagline: "Where Curiosity Grows Into Lifelong Excellence",
       board: "CBSE (Central Board of Secondary Education)",
       affiliationNo: "430412 (Sample)",
@@ -763,7 +763,7 @@ async function seed() {
       udiseCode: "05050108412",
       affiliationStatus: "Senior Secondary · Affiliated",
       validity: "01 Apr 2024 – 31 Mar 2029",
-      trustName: "Sunrise Education & Welfare Trust",
+      trustName: "Chetwode Crest Education & Welfare Trust",
       medium: "English",
       streams: ["Science", "Commerce", "Arts"],
       campusArea: "4.5 Acres",
@@ -775,10 +775,10 @@ async function seed() {
       admissionsOpen: true,
       annualFeeHikePercent: 5,
       principalName: "Dr. Meera Patel",
-      principalMessage: "Nestled along the peaceful foothills of Sahastradhara Road, Dehradun, Sunrise Academy nurtures every child with academic rigor, discipline, and compassion. Together with our dedicated faculty and connected parents through SchoolSphere ERP, we shape learners ready for tomorrow.",
+      principalMessage: "Nestled along the peaceful foothills of Sahastradhara Road, Dehradun, Chetwode Crest Academy nurtures every child with academic rigor, discipline, and compassion. Together with our dedicated faculty and connected parents through SchoolSphere ERP, we shape learners ready for tomorrow.",
       contactEmail: "school@amardip.me",
       contactPhone: "+91 135 278 4500",
-      address: "Sunrise Academy, Sahastradhara Road, Near Kulhan, Dehradun, Uttarakhand – 248001, India",
+      address: "Chetwode Crest Academy, Sahastradhara Road, Near Kulhan, Dehradun, Uttarakhand – 248001, India",
       documents: [
         { title: "CBSE Affiliation Letter", category: "Affiliation", refNo: "CBSE/AFF/430412", validTill: "31 Mar 2029", fileUrl: "/notices" },
         { title: "Trust / Society Registration Certificate", category: "Legal", refNo: "TRUST/UK/2001/114", validTill: "Permanent", fileUrl: "/notices" },
@@ -790,12 +790,12 @@ async function seed() {
         { title: "Annual School Report 2025–26", category: "Report", refNo: "SA/RPT/2025-26", validTill: "Archived", fileUrl: "/notices" },
       ],
       bankDetails: {
-        accountHolderName: "Sunrise Academy Education Trust",
+        accountHolderName: "Chetwode Crest Academy Education Trust",
         bankName: "State Bank of India (Sample)",
         branchName: "Sahastradhara Road Branch, Dehradun",
         accountNumber: "00001234567890",
         ifscCode: "SBIN0004500",
-        upiId: "sunriseacademy.ddn@sbi",
+        upiId: "chetwodecrest.ddn@sbi",
         accountType: "Current Account",
       },
       officialBranding: {
@@ -871,7 +871,7 @@ async function seed() {
   ];
 
   const scholarshiprules = [
-    { _id: new ObjectId(), title: "Sunrise Gold Scholar", minPct: 95, maxPct: 100, waiverPercent: 50, description: "Awarded to exceptional scholars scoring 95% – 100% in Final/Annual exams.", isActive: true },
+    { _id: new ObjectId(), title: "Chetwode Gold Scholar", minPct: 95, maxPct: 100, waiverPercent: 50, description: "Awarded to exceptional scholars scoring 95% – 100% in Final/Annual exams.", isActive: true },
     { _id: new ObjectId(), title: "Academic Excellence", minPct: 90, maxPct: 94.99, waiverPercent: 25, description: "Merit tuition waiver for students scoring 90% – 94.99%.", isActive: true },
     { _id: new ObjectId(), title: "Merit Scholar", minPct: 85, maxPct: 89.99, waiverPercent: 15, description: "Merit recognition for students scoring 85% – 89.99%.", isActive: true },
     { _id: new ObjectId(), title: "Appreciation Grant", minPct: 75, maxPct: 84.99, waiverPercent: 5, description: "Encouragement grant for consistent achievers scoring 75% – 84.99%.", isActive: true },
@@ -886,7 +886,7 @@ async function seed() {
     { _id: new ObjectId(), name: "Meera Nautiyal", photoUrl: "", year: "2025-26", category: "NEET", className: "12", percentage: 99.1, rank: "690 / 720", achievementNote: "Secured MBBS seat in Government Medical College, Dehradun.", isFeatured: false },
     { _id: new ObjectId(), name: "Pranav Chauhan", photoUrl: "", year: "2025-26", category: "IIT-JEE", className: "12", percentage: 99.15, rank: "AIR 3,210", achievementNote: "99.15 percentile in JEE Main Session 2.", isFeatured: false },
     { _id: new ObjectId(), name: "Anvi Kulkarni", photoUrl: "", year: "2025-26", category: "NEET", className: "12", percentage: 98.5, rank: "672 / 720", achievementNote: "355/360 in Biology — State Merit List.", isFeatured: false },
-    { _id: new ObjectId(), name: "Aarav Gusain", photoUrl: "", year: "2025-26", category: "School Academic Topper", className: "9", percentage: 96.4, rank: "Class 9 Topper", achievementNote: "Sunrise Gold Scholar recipient (50% tuition waiver).", isFeatured: false },
+    { _id: new ObjectId(), name: "Aarav Gusain", photoUrl: "", year: "2025-26", category: "School Academic Topper", className: "9", percentage: 96.4, rank: "Class 9 Topper", achievementNote: "Chetwode Gold Scholar recipient (50% tuition waiver).", isFeatured: false },
     { _id: new ObjectId(), name: "Diya Bhandari", photoUrl: "", year: "2025-26", category: "School Academic Topper", className: "8", percentage: 95.8, rank: "Class 8 Topper", achievementNote: "Consistent Rank 1 across Term 1 & Term 2.", isFeatured: false },
     { _id: new ObjectId(), name: "Reyansh Verma", photoUrl: "", year: "2025-26", category: "Olympiad", className: "10", percentage: 98.0, rank: "IMO Gold Medalist", achievementNote: "Zonal Rank 1 in SOF International Mathematics Olympiad.", isFeatured: false },
     { _id: new ObjectId(), name: "Kavya Pant", photoUrl: "", year: "2024-25", category: "Board Topper Class 12", className: "12", percentage: 97.4, rank: "Batch 2024-25 Topper", achievementNote: "Honored by District Education Officer, Dehradun.", isFeatured: false },
@@ -914,7 +914,7 @@ async function seed() {
     { _id: new ObjectId(), title: "Linear Equations Doubt Clearing", className: "7", section: "A", subject: "Mathematics", teacherId: teachers[10]._id, teacherName: teachers[10].name, date: new Date(Date.now() + 86400000).toISOString().slice(0, 10), startTime: "16:00", endTime: "16:45", platform: "Google Meet", meetingUrl: "https://meet.google.com/sa-math-7a", status: "Scheduled" },
     { _id: new ObjectId(), title: "Board Revision: Trigonometry & Heights", className: "10", section: "A", subject: "Mathematics", teacherId: teachers[16]._id, teacherName: teachers[16].name, date: today, startTime: "17:00", endTime: "18:00", platform: "Zoom", meetingUrl: "https://zoom.us/j/10002000300", status: "Live Now" },
     { _id: new ObjectId(), title: "Electrostatics Numericals Workshop", className: "12", section: "A", subject: "Physics", teacherId: teachers[21]._id, teacherName: teachers[21].name, date: new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10), startTime: "15:30", endTime: "16:30", platform: "Google Meet", meetingUrl: "https://meet.google.com/sa-phy-12a", status: "Scheduled" },
-    { _id: new ObjectId(), title: "Light, Shadows & Reflections Lab Demo", className: "6", section: "A", subject: "Science", teacherId: teachers[11]._id, teacherName: teachers[11].name, date: new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10), startTime: "16:00", endTime: "16:45", platform: "Jitsi Meet", meetingUrl: "https://meet.jit.si/SunriseAcademy-6A-Science", status: "Scheduled" },
+    { _id: new ObjectId(), title: "Light, Shadows & Reflections Lab Demo", className: "6", section: "A", subject: "Science", teacherId: teachers[11]._id, teacherName: teachers[11].name, date: new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10), startTime: "16:00", endTime: "16:45", platform: "Jitsi Meet", meetingUrl: "https://meet.jit.si/ChetwodeCrestAcademy-6A-Science", status: "Scheduled" },
     { _id: new ObjectId(), title: "Python Functions & Lists Practice", className: "10", section: "B", subject: "Computer Science", teacherId: teachers[20]._id, teacherName: teachers[20].name, date: new Date(Date.now() + 4 * 86400000).toISOString().slice(0, 10), startTime: "14:30", endTime: "15:15", platform: "Google Meet", meetingUrl: "https://meet.google.com/sa-cs-10b", status: "Scheduled" },
     { _id: new ObjectId(), title: "Organic Chemistry Mechanisms Recap", className: "12", section: "B", subject: "Chemistry", teacherId: teachers[22]._id, teacherName: teachers[22].name, date: new Date(Date.now() - 86400000).toISOString().slice(0, 10), startTime: "17:00", endTime: "18:00", platform: "Zoom", meetingUrl: "https://zoom.us/j/10002000399", status: "Completed" },
   ];

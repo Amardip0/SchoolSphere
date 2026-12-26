@@ -100,7 +100,7 @@ export default function NoticeBoardPage({ BrandLogo }) {
           <Link to="/" className="back-btn" style={{ color: "#c4b5fd", background: "rgba(255,255,255,0.08)", borderColor: "rgba(255,255,255,0.16)", marginBottom: 18 }}>
             <ArrowLeft size={14} /> Back to Home
           </Link>
-          <div className="eyebrow" style={{ color: "#a7f3d0" }}>SUNRISE ACADEMY · OFFICIAL BULLETIN</div>
+          <div className="eyebrow" style={{ color: "#a7f3d0" }}>CHETWODE CREST ACADEMY · OFFICIAL BULLETIN</div>
           <h1>General Notice Board</h1>
           <p>Browse official school circulars, exam schedules, holiday announcements, fee notices, and campus updates — view or print any notice on the official letterhead.</p>
         </div>
@@ -217,14 +217,14 @@ export default function NoticeBoardPage({ BrandLogo }) {
               subject={activeNotice.title}
               body={activeNotice.message}
               signatoryName="Dr. Meera Patel"
-              signatoryTitle="Principal, Sunrise Academy"
+              signatoryTitle="Principal, Chetwode Crest Academy"
             />
           </div>
         )}
       </main>
 
       <footer className="site-footer-bottom no-print" style={{ padding: "28px 16px", borderTop: "1px solid #e7eaf2", marginTop: 48 }}>
-        © {new Date().getFullYear()} Sunrise Academy · SchoolSphere ERP · Official Public Notice Board
+        © {new Date().getFullYear()} Chetwode Crest Academy · SchoolSphere ERP · Official Public Notice Board
       </footer>
     </div>
   );

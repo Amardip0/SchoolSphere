@@ -82,7 +82,7 @@ export default function ToppersPage({ BrandLogo, user }) {
           <Link to="/" className="public-brand" style={{ textDecoration: "none", display: "flex", alignItems: "center", gap: 10 }}>
             <LogoComp size={40} />
             <div>
-              <strong style={{ display: "block", fontSize: 16, lineHeight: 1.1 }}>Sunrise Academy</strong>
+              <strong style={{ display: "block", fontSize: 16, lineHeight: 1.1 }}>Chetwode Crest Academy</strong>
               <small style={{ opacity: 0.75, fontSize: 11 }}>Dehradun, Uttarakhand</small>
             </div>
           </Link>
@@ -113,7 +113,7 @@ export default function ToppersPage({ BrandLogo, user }) {
           </div>
           <h1>Our Toppers &amp; Achievers</h1>
           <p>
-            Celebrating Sunrise Academy Dehradun&apos;s Board Toppers, IIT-JEE &amp; NEET rankers,
+            Celebrating Chetwode Crest Academy Dehradun&apos;s Board Toppers, IIT-JEE &amp; NEET rankers,
             Olympiad medalists, and Merit Scholarship recipients.
           </p>
           <div className="toppers-filters">

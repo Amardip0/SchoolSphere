@@ -256,7 +256,7 @@ const portals = {
     image: "/images/portal-teacher.png",
     imageAlt: "Librarian workspace illustration",
     title: "Librarian Desk — Catalog, Issue, Renew & Fine Management",
-    subtitle: "Manage Sunrise Academy's book inventory, active issues, renewals, damage charges, and overdue fines.",
+    subtitle: "Manage Chetwode Crest Academy's book inventory, active issues, renewals, damage charges, and overdue fines.",
     eyebrow: "LIBRARY WORKSPACE",
     endpoint: "/auth/login/librarian",
     register: false,
@@ -275,8 +275,8 @@ function getId(item) {
   return item?.id || item?._id || "";
 }
 
-function BrandLogo({ size = 39 }) {
-  return <SchoolLogo size={size} />;
+function BrandLogo({ size = 39, variant = "crest", className = "", style = {} }) {
+  return <SchoolLogo size={size} variant={variant} className={className} style={style} />;
 }
 
 function BackButton({ label = "Back", fallback = "/", onClick, className = "" }) {
@@ -510,7 +510,7 @@ function SchoolHomePage() {
       <section className="site-hero">
         <div className="site-hero-inner">
           <div className="site-hero-copy">
-            <div className="site-badge"><Award size={14} /> {info.admissionsOpen === false ? "ADMISSIONS CLOSED" : "ADMISSIONS OPEN 2026–27"} · SUNRISE ACADEMY</div>
+            <div className="site-badge"><Award size={14} /> {info.admissionsOpen === false ? "ADMISSIONS CLOSED" : "ADMISSIONS OPEN 2026–27"} · CHETWODE CREST ACADEMY</div>
             <h1>Where curiosity grows into <em>lifelong excellence.</em></h1>
             <p>
               A modern K–12 campus powered by SchoolSphere ERP — blending strong academics, world-class facilities,
@@ -530,7 +530,7 @@ function SchoolHomePage() {
             </div>
           </div>
           <div className="site-hero-card">
-            <img src="/images/portal-teacher.png" alt="Sunrise Academy campus" loading="lazy" />
+            <img src="/images/portal-teacher.png" alt="Chetwode Crest Academy campus" loading="lazy" />
             <div className="site-hero-float">
               <div className="site-float-icon"><ShieldCheck size={18} /></div>
               <div>
@@ -558,7 +558,7 @@ function SchoolHomePage() {
           <div className="site-sec-head">
             <div className="eyebrow">ABOUT OUR SCHOOL</div>
             <h2>Built for confident learners and caring families.</h2>
-            <p>Sunrise Academy provides a safe, inclusive, and future-ready environment where every child is known, challenged, and supported.</p>
+            <p>Chetwode Crest Academy provides a safe, inclusive, and future-ready environment where every child is known, challenged, and supported.</p>
           </div>
           <div className="site-about-grid">
             <div className="site-about-card">
@@ -721,7 +721,7 @@ function SchoolHomePage() {
         <div className="site-container site-cta-inner">
           <div>
             <div className="eyebrow" style={{ color: "#c4b5fd" }}>ADMISSIONS 2026–27</div>
-            <h2>Ready to join Sunrise Academy?</h2>
+            <h2>Ready to join Chetwode Crest Academy?</h2>
             <p>Submit a quick enquiry online and our admissions desk will reach out with campus tour dates and fee details.</p>
           </div>
           <div className="site-hero-ctas">
@@ -739,7 +739,7 @@ function SchoolHomePage() {
               <span>SchoolSphere<span className="brand-dot">.</span></span>
             </div>
             <p className="site-footer-desc">
-              Sunrise Academy — powered by SchoolSphere ERP. A unified digital campus for students, faculty, and parents.
+              Chetwode Crest Academy — powered by SchoolSphere ERP. A unified digital campus for students, faculty, and parents.
             </p>
           </div>
           <div>
@@ -762,7 +762,7 @@ function SchoolHomePage() {
           </div>
         </div>
         <div className="site-footer-bottom">
-          © {new Date().getFullYear()} Sunrise Academy · SchoolSphere ERP · One connected <Link to={adminPortalPath} style={{ color: "inherit", textDecoration: "none" }}>campus</Link>
+          © {new Date().getFullYear()} Chetwode Crest Academy · SchoolSphere ERP · One connected <Link to={adminPortalPath} style={{ color: "inherit", textDecoration: "none" }}>campus</Link>
         </div>
       </footer>
     </div>
@@ -847,8 +847,15 @@ function PortalSelector({ onLogin }) {
         </div>
 
         <div className="login-brand-hero">
-          <span className="login-ay-badge">Academic Year 2026–27</span>
-          <h1>Sunrise Academy<br /><em>Connected Campus ERP</em></h1>
+          <Link to="/" className="login-crest-showcase" title="Back to Chetwode Crest Academy Home">
+            <img
+              src="/logo-horizontal.png"
+              alt="Chetwode Crest Academy — Vidya · Anushasan · Seva"
+              style={{ width: 148, height: 148, objectFit: "contain", borderRadius: 14, background: "#f7f3e8", padding: 8, boxShadow: "0 12px 30px rgba(0,0,0,.28)" }}
+            />
+          </Link>
+          <span className="login-ay-badge">Academic Year 2026–27 · Dehradun</span>
+          <h1>Chetwode Crest Academy<br /><em>Vidya · Anushasan · Seva</em></h1>
           <p>One secure, role-isolated workspace for Administration, Accounts, Library, Faculty, Students, and Families.</p>
 
           <div className="login-highlights">
@@ -859,7 +866,7 @@ function PortalSelector({ onLogin }) {
         </div>
 
         <div className="login-brand-foot">
-          <span>© {new Date().getFullYear()} Sunrise Academy · SchoolSphere ERP</span>
+          <span>© {new Date().getFullYear()} Chetwode Crest Academy · SchoolSphere ERP</span>
           <Link to="/admission">Admission Enquiry →</Link>
         </div>
       </aside>
@@ -867,9 +874,12 @@ function PortalSelector({ onLogin }) {
       <main className="login-form-panel">
         <div className="login-card">
           <div className="login-mobile-nav">
-            <Link to="/" className="brand-lockup brand-link">
-              <BrandLogo size={34} />
-              <span>SchoolSphere<span className="brand-dot">.</span></span>
+            <Link to="/" className="login-mobile-brand" title="Back to Chetwode Crest Academy Home">
+              <BrandLogo size={38} variant="crest" />
+              <div>
+                <b>Chetwode Crest Academy</b>
+                <small>Vidya · Anushasan · Seva</small>
+              </div>
             </Link>
             <Link to="/" className="login-mobile-home"><ArrowLeft size={13} /> Home</Link>
           </div>
@@ -877,7 +887,7 @@ function PortalSelector({ onLogin }) {
           <div className="eyebrow">SIGN IN</div>
           <h2>Welcome back</h2>
           <p className="muted" style={{ marginBottom: 16 }}>
-            Signing in as <b>{activeConfig.label}</b>. Choose a role below or enter your school credentials.
+            Signing in as <b>{activeConfig.label}</b>. Tap a role card below to auto-fill demo credentials, or enter your own.
           </p>
 
           {error && <div className="notice error" role="alert">{error}</div>}
@@ -916,40 +926,27 @@ function PortalSelector({ onLogin }) {
           <div className="demo-switcher">
             <div className="demo-switcher-head">
               <span>Quick Demo Access</span>
-              <small>Password: <code>SchoolSphere@123</code></small>
+              <small>Pass: <code>SchoolSphere@123</code></small>
             </div>
 
-            <div className="demo-group-label">Staff &amp; Administration</div>
-            <div className="demo-grid">
-              {demoRoles.filter(r => r.group === "staff").map(item => {
+            <div className="demo-grid" role="group" aria-label="Select demo role">
+              {demoRoles.map(item => {
                 const Icon = item.icon;
+                const isActive = selectedRole === item.key;
                 return (
                   <button
                     key={item.key}
                     type="button"
-                    className={`demo-tile ${selectedRole === item.key ? "active" : ""}`}
+                    className={`demo-tile ${isActive ? "active" : ""}`}
                     onClick={() => applyDemo(item)}
+                    aria-pressed={isActive}
+                    title={`Auto-fill ${item.label} (${item.email})`}
                   >
-                    <Icon size={15} />
-                    <div><b>{item.label}</b><small>{item.hint}</small></div>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="demo-group-label">Academics &amp; Families</div>
-            <div className="demo-grid">
-              {demoRoles.filter(r => r.group === "academic").map(item => {
-                const Icon = item.icon;
-                return (
-                  <button
-                    key={item.key}
-                    type="button"
-                    className={`demo-tile ${selectedRole === item.key ? "active" : ""}`}
-                    onClick={() => applyDemo(item)}
-                  >
-                    <Icon size={15} />
-                    <div><b>{item.label}</b><small>{item.hint}</small></div>
+                    <span className="demo-tile-icon"><Icon size={16} /></span>
+                    <div className="demo-tile-text">
+                      <b>{item.label}</b>
+                      <small>{item.hint}</small>
+                    </div>
                   </button>
                 );
               })}
@@ -1339,8 +1336,8 @@ function Workspace({ user, scope, onLogout, setUser }) {
           <button type="button" className="mobile-close" onClick={() => setMobileNav(false)} aria-label="Close navigation"><X size={20} /></button>
         </div>
         <div className="school-switch">
-          <div className="school-avatar">SS</div>
-          <div><b>Sunrise Academy</b><small>Academic year 2026–27</small></div>
+          <div className="school-avatar" style={{ background: "#0f2140", color: "#d4af37", border: "1px solid #d4af37" }}>CCA</div>
+          <div><b>Chetwode Crest Academy</b><small>Vidya · Anushasan · Seva</small></div>
           <span className="switch-caret" aria-hidden="true">⌄</span>
         </div>
         <div className="nav-label">WORKSPACE</div>
@@ -3218,7 +3215,7 @@ function AdmissionPage() {
         <div className="public-hero-back">
           <BackButton label="Back to portals" fallback="/login" />
         </div>
-        <div className="eyebrow">SUNRISE ACADEMY · ADMISSIONS</div>
+        <div className="eyebrow">CHETWODE CREST ACADEMY · ADMISSIONS</div>
         <h1>A bright start<br />begins <em>right here.</em></h1>
         <p>Tell us a little about your family. Our admissions team will get in touch with next steps.</p>
         <div className="public-form panel">

@@ -45,7 +45,7 @@ export default function DisclosurePage({ BrandLogo }) {
           </Link>
           <div className="eyebrow" style={{ color: "#a7f3d0" }}>BOARD, AFFILIATION & COMPLIANCE</div>
           <h1>Mandatory Public Disclosure</h1>
-          <p>Transparent institutional, affiliation, safety certificate, infrastructure, and faculty summary for Sunrise Academy.</p>
+          <p>Transparent institutional, affiliation, safety certificate, infrastructure, and faculty summary for Chetwode Crest Academy.</p>
         </div>
       </section>
 
@@ -59,7 +59,7 @@ export default function DisclosurePage({ BrandLogo }) {
               <table>
                 <tbody>
                   {[
-                    ["Name of the School", info.schoolName || "Sunrise Academy"],
+                    ["Name of the School", info.schoolName || "Chetwode Crest Academy"],
                     ["Board / Affiliation", info.board || "CBSE (Central Board of Secondary Education)"],
                     ["Affiliation Number", info.affiliationNo || "—"],
                     ["School Code", info.schoolCode || "—"],

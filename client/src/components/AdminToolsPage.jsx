@@ -265,7 +265,7 @@ export default function AdminToolsPage() {
                     <div><span>TC Reference No.</span><b>{printTc.tcRefNo || "Pending"}</b></div>
                   </div>
                   <p style={{ fontSize: 12, lineHeight: 1.8, color: "#1e293b", marginTop: 14 }}>
-                    This is to certify that <b>{printTc.student?.name}</b> (Admission No. <b>{printTc.student?.admissionNo || "—"}</b>) was a bonafide student of Sunrise Academy studying in <b>Class {printTc.student?.className || "—"} ({printTc.student?.academicYear || "2026-27"})</b>.
+                    This is to certify that <b>{printTc.student?.name}</b> (Admission No. <b>{printTc.student?.admissionNo || "—"}</b>) was a bonafide student of Chetwode Crest Academy studying in <b>Class {printTc.student?.className || "—"} ({printTc.student?.academicYear || "2026-27"})</b>.
                     All school fees and library dues have been verified and cleared, and in-person guardian verification has been completed. We wish the student every success in future endeavours.
                   </p>
                 </LetterheadTemplate>

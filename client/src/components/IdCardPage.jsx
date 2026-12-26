@@ -77,7 +77,7 @@ export function VerifyIdPage({ BrandLogo }) {
         <div className="panel" style={{ maxWidth: 420, width: "100%", padding: 28, textAlign: "center" }}>
           <div className="verify-symbol" style={{ margin: "0 auto 14px" }}><ShieldCheck size={24} /></div>
           <div className="eyebrow">OFFICIAL ID VERIFICATION</div>
-          <h2 style={{ margin: "8px 0 6px" }}>Sunrise Academy</h2>
+          <h2 style={{ margin: "8px 0 6px" }}>Chetwode Crest Academy</h2>
           {loading ? (
             <div className="loading-box"><div className="spinner" />Verifying card…</div>
           ) : error ? (
