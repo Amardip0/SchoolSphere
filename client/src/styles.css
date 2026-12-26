@@ -397,3 +397,110 @@ button.top-profile:hover{background:#f6f7fb}
 .sidebar-bottom{margin-top:10px!important;background:#fff}
 .main-area{min-height:100vh;flex:1}
 
+/* ---- Status Pill Overdue & Pay Now ---- */
+.status-pill.overdue{background:#fff0ef;color:#b44742;border:1px solid #f6d7d4}
+.pay-now-btn{padding:6px 10px;font-size:10px;border-radius:7px;white-space:nowrap}
+
+/* ---- Fee Payment Modal ---- */
+.fee-pay-modal{width:min(620px,100%);max-height:92vh;overflow:auto;padding:22px;box-shadow:0 28px 80px #11182745}
+.fee-pay-breakdown{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;background:#f8f9fc;border:1px solid #e8ebf2;border-radius:12px;padding:14px;margin-bottom:16px}
+.fee-pay-breakdown span{display:block;font-size:9px;text-transform:uppercase;letter-spacing:.7px;color:#64748b;font-weight:800;margin-bottom:4px}
+.fee-pay-breakdown b{font:800 15px Manrope,sans-serif;color:#1e293b}
+.fee-pay-due strong{font:800 17px Manrope,sans-serif;color:#4f46e5}
+.fee-pay-form{display:flex;flex-direction:column;gap:14px}
+.fee-mode-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.fee-mode-pill{border:1px solid #e2e6ee;background:#fff;color:#475569;border-radius:9px;padding:9px 10px;font-size:11px;font-weight:700;transition:all .15s}
+.fee-mode-pill:hover{border-color:#c7d2fe;background:#f8f7ff}
+.fee-mode-pill.active{border-color:#6958d9;background:#efedff;color:#5c4bd1;box-shadow:0 0 0 2px #6958d91c}
+.fee-pay-note{display:block;font-size:10px;color:#8a95a6;text-align:center;line-height:1.5}
+
+/* ---- Child Performance & Teachers Page ---- */
+.co-avatar-img{border-radius:16px;object-fit:cover;border:2px solid #e8ebf2;flex-shrink:0}
+.co-avatar-fallback{border-radius:16px;background:linear-gradient(135deg,#e7e3ff,#d7f5e8);color:#4f46e5;font-family:Manrope,sans-serif;font-weight:800;display:grid;place-items:center;flex-shrink:0}
+.co-hero-card{padding:22px;margin-bottom:18px}
+.co-hero-main{display:flex;align-items:center;gap:18px;padding-bottom:18px;border-bottom:1px solid #eef0f5;flex-wrap:wrap}
+.co-hero-avatar{box-shadow:0 10px 24px #4f46e51f}
+.co-hero-info{flex:1;min-width:220px}
+.co-hero-badges{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.co-hero-info h2{font:800 24px/1.2 Manrope,sans-serif;color:#1e293b;margin:0 0 8px;letter-spacing:-.6px}
+.co-meta-row{display:flex;flex-wrap:wrap;gap:14px;font-size:11px;color:#64748b}
+.co-meta-row b{color:#334155}
+.co-kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:18px}
+.co-kpi-box{display:flex;align-items:center;gap:11px;padding:13px;border:1px solid #e8ebf2;background:#fafbfe;border-radius:12px;text-align:left;transition:all .15s;color:inherit;position:relative}
+.co-kpi-box:hover{background:#fff;border-color:#cbc5f5;box-shadow:0 8px 20px #28354b0d;transform:translateY(-1px)}
+.co-kpi-icon{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;flex-shrink:0}
+.co-kpi-icon.violet{background:#efedff;color:#6d5de1}
+.co-kpi-icon.blue{background:#e7f2ff;color:#397bc7}
+.co-kpi-icon.amber{background:#fff2df;color:#c98736}
+.co-kpi-icon.mint{background:#e3f8ef;color:#269569}
+.co-kpi-box>div:nth-child(2){min-width:0;flex:1}
+.co-kpi-box span{display:block;font-size:9px;text-transform:uppercase;letter-spacing:.7px;color:#8a95a6;font-weight:800}
+.co-kpi-box strong{display:block;font:800 18px Manrope,sans-serif;color:#1e293b;margin:2px 0}
+.co-kpi-box small{display:block;font-size:9px;color:#7e899b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.co-kpi-arrow{color:#94a3b8;flex-shrink:0}
+
+.co-two-col{display:grid;grid-template-columns:1.1fr .9fr;gap:18px;align-items:start}
+.co-stack{display:flex;flex-direction:column;gap:18px}
+.co-section-card{padding:20px}
+.co-subject-list{display:flex;flex-direction:column;gap:14px}
+.co-subject-row{padding:12px;border:1px solid #eef0f5;border-radius:11px;background:#fafbfe}
+.co-subject-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.co-subject-top b{display:block;font-size:12px;color:#1e293b}
+.co-subject-top small{display:block;font-size:10px;color:#7e899b;margin-top:2px}
+.co-subject-row .stat-line{margin-top:10px}
+
+.co-att-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.co-att-pill{border-radius:11px;padding:12px 10px;text-align:center;border:1px solid transparent}
+.co-att-pill span{display:block;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px}
+.co-att-pill strong{font:800 20px Manrope,sans-serif}
+.co-att-pill.present{background:#e2f8ed;border-color:#bfead5;color:#1f7a53}
+.co-att-pill.absent{background:#fff0ef;border-color:#f6d7d4;color:#b44742}
+.co-att-pill.late{background:#fff4e2;border-color:#f3d8a8;color:#b4690e}
+.co-att-pill.leave{background:#eef2ff;border-color:#c7d2fe;color:#4338ca}
+
+.co-quiz-list{display:flex;flex-direction:column}
+.co-quiz-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid #f0f1f6}
+.co-quiz-row:first-child{border-top:0;padding-top:2px}
+.co-quiz-row b{display:block;font-size:11px;color:#1e293b}
+.co-quiz-row small{display:block;font-size:10px;color:#8a95a6;margin-top:2px}
+
+.co-class-teacher{border:1px solid #cfc8f6;background:linear-gradient(120deg,#f7f6ff,#ffffff);border-radius:14px;padding:16px;margin-bottom:16px}
+.co-ct-badge{display:inline-flex;align-items:center;gap:5px;font-size:9px;font-weight:800;letter-spacing:1px;color:#5c4bd1;background:#ebe8ff;padding:4px 9px;border-radius:999px;margin-bottom:12px}
+.co-ct-inner{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.co-ct-info{flex:1;min-width:200px}
+.co-ct-info h4{font:800 17px Manrope,sans-serif;color:#1e293b;margin:0 0 4px}
+.co-ct-info p{font-size:11px;color:#64748b;margin:0 0 8px}
+.co-subject-tags{display:flex;flex-wrap:wrap;gap:5px}
+.co-contact-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+.co-teachers-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.co-teacher-card{border:1px solid #e8ebf2;background:#fff;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.co-teacher-head{display:flex;align-items:center;gap:11px}
+.co-teacher-head b{display:block;font-size:12px;color:#1e293b}
+.co-teacher-head small{display:block;font-size:10px;color:#6657d9;font-weight:700;margin-top:2px}
+.co-teacher-head small.co-qual{color:#8a95a6;font-weight:500}
+.co-teacher-links{display:flex;flex-direction:column;gap:6px;border-top:1px solid #f0f2f6;padding-top:10px}
+.co-link-pill{display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:700;color:#475569;overflow-wrap:anywhere}
+.co-link-pill:hover{color:#5c4bd1}
+.co-link-muted{display:inline-flex;align-items:center;gap:6px;font-size:10px;color:#94a3b8}
+
+.co-bus-strip{display:flex;align-items:center;gap:12px;margin-top:16px;padding:13px 15px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;flex-wrap:wrap}
+.co-bus-strip svg{color:#4f46e5;flex-shrink:0}
+.co-bus-strip>div{flex:1;min-width:180px}
+.co-bus-strip b{display:block;font-size:12px;color:#1e293b}
+.co-bus-strip small{display:block;font-size:10px;color:#64748b;margin-top:2px}
+
+@media(max-width:1024px){
+  .co-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .co-two-col{grid-template-columns:1fr}
+  .co-teachers-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:620px){
+  .co-kpi-grid{grid-template-columns:1fr}
+  .co-att-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .co-teachers-grid{grid-template-columns:1fr}
+  .fee-pay-breakdown{grid-template-columns:1fr}
+  .fee-mode-grid{grid-template-columns:1fr}
+}
+
+

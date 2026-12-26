@@ -631,6 +631,31 @@ export const SalaryRecord = model(
   ),
 );
 
+export const PaymentTransaction = model(
+  "PaymentTransaction",
+  new Schema(
+    {
+      feeId: { type: Schema.Types.ObjectId, ref: "Fee", required: true },
+      student: { type: Schema.Types.ObjectId, ref: "User", required: true },
+      paidBy: { type: Schema.Types.ObjectId, required: true },
+      paidByRole: { type: String, default: "parent" },
+      paidByName: { type: String, default: "" },
+      amount: { type: Number, required: true, min: 0 },
+      paymentMode: {
+        type: String,
+        enum: ["UPI", "Bank Transfer", "Card", "Online / UPI", "Cash / Desk"],
+        default: "UPI",
+      },
+      transactionRef: { type: String, default: "", trim: true },
+      receiptNo: { type: String, required: true, trim: true },
+      status: { type: String, enum: ["Completed", "Partial"], default: "Completed" },
+      notes: { type: String, default: "" },
+      paidAt: { type: Date, default: Date.now },
+    },
+    { timestamps: true, collection: "paymenttransactions" },
+  ),
+);
+
 BookIssue.schema.index({ studentId: 1, status: 1 });
 LibraryBook.schema.index({ isDeleted: 1, title: 1 });
 BusRoute.schema.index({ isDeleted: 1, routeNumber: 1 });
@@ -639,3 +664,5 @@ Quiz.schema.index({ className: 1, isPublished: 1 });
 QuizAttempt.schema.index({ quizId: 1, studentId: 1 }, { unique: true });
 SalaryRecord.schema.index({ staffId: 1, month: 1, year: 1 }, { unique: true });
 FinanceEntry.schema.index({ type: 1, date: -1 });
+PaymentTransaction.schema.index({ feeId: 1, createdAt: -1 });
+PaymentTransaction.schema.index({ student: 1, createdAt: -1 });

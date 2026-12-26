@@ -1,6 +1,6 @@
 import express from "express";
-import { Fee, BookIssue, FinanceEntry, SalaryRecord, SchoolInfo, User } from "./models.js";
-import { auth, allow, audit, asyncHandler, roleOf } from "./middleware.js";
+import { Fee, BookIssue, FinanceEntry, SalaryRecord, SchoolInfo, User, PaymentTransaction } from "./models.js";
+import { auth, allow, audit, asyncHandler, roleOf, childIds } from "./middleware.js";
 
 const router = express.Router();
 
@@ -35,6 +35,102 @@ router.get(
       .select("schoolName principalName bankDetails officialBranding contactEmail")
       .lean();
     return res.json(info || {});
+  }),
+);
+
+/* ---------------- Parent / Student / Admin Fee Payment ---------------- */
+router.post(
+  "/fees/:id/pay",
+  auth,
+  allow("parent", "student", "admin"),
+  asyncHandler(async (req, res) => {
+    const role = roleOf(req);
+    const fee = await Fee.findOne({ _id: req.params.id, isDeleted: { $ne: true } })
+      .populate("student", "name className section rollNo admissionNo email");
+    if (!fee) return res.status(404).json({ message: "Fee record not found." });
+
+    const studentId = String(fee.student?._id || fee.student);
+    if (role === "parent" && !childIds(req.user).includes(studentId)) {
+      return res.status(403).json({ message: "You can only pay fees for your linked child." });
+    }
+    if (role === "student" && studentId !== String(req.user._id)) {
+      return res.status(403).json({ message: "You can only pay your own fees." });
+    }
+
+    const total = Number(fee.amount || 0);
+    const alreadyPaid = fee.status === "paid" ? total : Number(fee.paidAmount || 0);
+    const balance = Math.max(0, total - alreadyPaid);
+    if (balance <= 0 || fee.status === "paid") {
+      return res.status(400).json({ message: "This fee has already been paid in full." });
+    }
+
+    const requestedAmount = req.body.amount !== undefined && req.body.amount !== ""
+      ? Number(req.body.amount)
+      : balance;
+    if (!Number.isFinite(requestedAmount) || requestedAmount <= 0) {
+      return res.status(400).json({ message: "Enter a valid payment amount greater than 0." });
+    }
+    if (requestedAmount > balance) {
+      return res.status(400).json({ message: `Amount cannot exceed the remaining balance of ₹${balance.toLocaleString("en-IN")}.` });
+    }
+
+    const allowedModes = ["UPI", "Bank Transfer", "Card"];
+    const paymentMode = allowedModes.includes(req.body.paymentMode) ? req.body.paymentMode : "UPI";
+    const transactionRef = String(req.body.transactionRef || "").trim()
+      || `${paymentMode === "UPI" ? "UPI" : paymentMode === "Card" ? "CRD" : "BNK"}-${Date.now().toString().slice(-8)}`;
+
+    const nextPaid = Math.min(total, alreadyPaid + requestedAmount);
+    const nextStatus = nextPaid >= total ? "paid" : "partial";
+
+    let receiptNo = fee.receiptNo || "";
+    if (!receiptNo) {
+      const feeCount = await Fee.countDocuments({ receiptNo: { $exists: true, $ne: "" } });
+      receiptNo = `SA/RCP/2026-27/${String(feeCount + 1).padStart(4, "0")}`;
+      const collision = await Fee.exists({ receiptNo });
+      if (collision) {
+        receiptNo = `SA/RCP/2026-27/${Date.now().toString().slice(-6)}`;
+      }
+    }
+
+    const paidAt = new Date();
+    fee.paidAmount = nextPaid;
+    fee.status = nextStatus;
+    fee.receiptNo = receiptNo;
+    fee.paidAt = paidAt;
+    fee.paymentMode = paymentMode;
+    fee.transactionRef = transactionRef;
+    await fee.save();
+
+    const transaction = await PaymentTransaction.create({
+      feeId: fee._id,
+      student: studentId,
+      paidBy: req.user._id,
+      paidByRole: role,
+      paidByName: req.user.name || "Parent",
+      amount: requestedAmount,
+      paymentMode,
+      transactionRef,
+      receiptNo,
+      status: nextStatus === "paid" ? "Completed" : "Partial",
+      notes: String(req.body.notes || "").trim(),
+      paidAt,
+    });
+
+    await audit(
+      req,
+      "paid-fee",
+      "fee",
+      `${fee.title} · ${fee.student?.name || "Student"} · ₹${requestedAmount} via ${paymentMode} (${receiptNo})`,
+    );
+
+    return res.json({
+      message: nextStatus === "paid"
+        ? `Payment of ₹${requestedAmount.toLocaleString("en-IN")} successful! Receipt ${receiptNo} generated.`
+        : `Partial payment of ₹${requestedAmount.toLocaleString("en-IN")} recorded. Remaining balance: ₹${(total - nextPaid).toLocaleString("en-IN")}.`,
+      fee,
+      transaction,
+      receiptNo,
+    });
   }),
 );
 

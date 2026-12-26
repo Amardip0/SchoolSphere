@@ -20,6 +20,7 @@ const QuizzesPage = lazy(() => import("./components/QuizzesPage"));
 const FinancePage = lazy(() => import("./components/FinancePage"));
 import { BankDetailsCard } from "./components/FinancePage";
 const AdminToolsPage = lazy(() => import("./components/AdminToolsPage"));
+const ChildOverviewPage = lazy(() => import("./components/ChildOverviewPage"));
 import { TableFilterBar, PaginationFooter, WeeklyTimetableGrid, classRank, naturalCompare } from "./components/TableFilterBar";
 import {
   GraduationCap, LayoutDashboard, Users, CalendarDays, ClipboardCheck, BookOpen,
@@ -91,17 +92,16 @@ const navByRole = {
   ],
   parent: [
     ["Overview", "dashboard"],
+    ["Child Performance & Teachers", "child-overview"],
     ["Attendance", "attendance"],
-    ["Results", "marks"],
-    ["Timetable", "timetable"],
-    ["Fees", "fees"],
-    ["ID Cards", "idcards"],
-    ["Transport", "transport"],
+    ["Class Timetable", "timetable"],
     ["Exams & Admit", "exams"],
-    ["Weekly Quizzes", "quizzes"],
-    ["Library", "library"],
-    ["My Salary Slips", "finance"],
+    ["Results", "marks"],
+    ["Fees & Payments", "fees"],
+    ["Transport", "transport"],
     ["PTM & Feedback", "ptm"],
+    ["Weekly Quizzes", "quizzes"],
+    ["Live chat", "chat"],
     ["Announcements", "announcements"],
     ["Profile", "profile"],
   ],
@@ -116,6 +116,7 @@ const navByRole = {
 
 const icons = {
   Overview: LayoutDashboard,
+  "Child Performance & Teachers": GraduationCap,
   People: Users,
   Attendance: ClipboardCheck,
   "My attendance": ClipboardCheck,
@@ -123,8 +124,10 @@ const icons = {
   "My results": TrendingUp,
   "Notes & resources": BookOpen,
   Timetable: CalendarDays,
+  "Class Timetable": CalendarDays,
   Admissions: FileText,
   Fees: Wallet,
+  "Fees & Payments": Wallet,
   "Finance & Payroll": Wallet,
   "My Salary Slips": Wallet,
   Letterhead: Printer,
@@ -1050,7 +1053,8 @@ function Workspace({ user, scope, onLogout, setUser }) {
   const nav = navByRole[user.role] || navByRole.student;
   const socket = useMemo(() => io(socketUrl, { auth: { token: getToken() }, autoConnect: true }), []);
 
-  const rawPath = location.pathname.replace(/^\/+/, "").split("/")[0] || "dashboard";
+  const segments = location.pathname.replace(/^\/+/, "").split("/").filter(Boolean);
+  const rawPath = segments[0] === "dashboard" ? (segments[1] || "dashboard") : (segments[0] || "dashboard");
   const allowedKeys = new Set(nav.map(([, key]) => key));
   const current = allowedKeys.has(rawPath) ? rawPath : "dashboard";
   const currentNavEntry = nav.find(([, key]) => key === current) || nav[0];
@@ -1258,6 +1262,8 @@ function Workspace({ user, scope, onLogout, setUser }) {
                 <LibraryPage user={user} />
               ) : current === "dashboard" ? (
                 <Dashboard user={user} setPage={goToLabel} goToKey={goToKey} />
+              ) : current === "child-overview" ? (
+                <ChildOverviewPage user={user} goToKey={goToKey} />
               ) : current === "quizzes" ? (
                 <QuizzesPage user={user} />
               ) : current === "finance" ? (
@@ -1663,6 +1669,7 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
   const [assignDraft, setAssignDraft] = useState("");
   const [teachersList, setTeachersList] = useState([]);
   const [profilePerson, setProfilePerson] = useState(null);
+  const [payModalFee, setPayModalFee] = useState(null);
 
   const config = {
     people: { title: "People & access", desc: "Manage students, teachers and campus accounts.", endpoint: "/users", eyebrow: "CAMPUS DIRECTORY" },
@@ -1696,6 +1703,7 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
     setDateFilter("");
     setVisibleCount(20);
     setAssignTeacher(null);
+    setPayModalFee(null);
     if (page === "timetable" && user.role === "admin") {
       api.get("/users?role=teacher").then(r => setTeachersList(Array.isArray(r.data) ? r.data : [])).catch(() => {});
     }
@@ -2485,6 +2493,12 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
             canEdit={user.role === "admin"}
             onEdit={startEdit}
             onDelete={removeRecord}
+            readOnly={user.role === "parent" || user.role === "student"}
+            allowedClasses={
+              user.role === "parent" || user.role === "student"
+                ? [...new Set(items.map(i => String(i.className || "")).filter(Boolean))]
+                : null
+            }
           />
         )
       ) : (
@@ -2651,7 +2665,12 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
                                 <option value="overdue">Overdue</option>
                               </select>
                             ) : (
-                              <span className={`status-pill ${item.status === "paid" ? "paid" : "pending"}`}>{item.status}</span>
+                              <span className={`status-pill ${item.status === "paid" ? "paid" : item.status === "overdue" ? "overdue" : "pending"}`}>{item.status}</span>
+                            )}
+                            {["parent", "student"].includes(user.role) && ["due", "pending", "partial", "overdue"].includes(item.status) && (
+                              <button type="button" className="primary-btn pay-now-btn" onClick={() => setPayModalFee(item)}>
+                                <Wallet size={12} /> Pay Now
+                              </button>
                             )}
                             {["paid", "partial"].includes(item.status) && (
                               <button type="button" className="row-action" onClick={() => openReceipt(item)}><FileText size={12} /> View / Download Receipt</button>
@@ -2719,6 +2738,133 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
           <Link className="outline-btn" to="/admission">Open form <ArrowUpRight size={14} /></Link>
         </div>
       )}
+
+      {payModalFee && (
+        <FeePaymentModal
+          fee={payModalFee}
+          onClose={() => setPayModalFee(null)}
+          onPaid={data => {
+            setPayModalFee(null);
+            setSuccess(data.message || "Payment completed successfully.");
+            setRefresh(value => value + 1);
+            if (data.fee) openReceipt(data.fee);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function FeePaymentModal({ fee, onClose, onPaid }) {
+  const total = Number(fee.amount || 0);
+  const alreadyPaid = fee.status === "paid" ? total : Number(fee.paidAmount || 0);
+  const balance = Math.max(0, total - alreadyPaid);
+  const student = typeof fee.student === "object" && fee.student ? fee.student : {};
+
+  const [paymentMode, setPaymentMode] = useState("UPI");
+  const [amount, setAmount] = useState(String(balance));
+  const [transactionRef, setTransactionRef] = useState("");
+  const [paying, setPaying] = useState(false);
+  const [errMsg, setErrMsg] = useState("");
+
+  const handlePay = async event => {
+    event.preventDefault();
+    const numericAmount = Number(amount);
+    if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+      setErrMsg("Enter a valid payment amount greater than ₹0.");
+      return;
+    }
+    if (numericAmount > balance) {
+      setErrMsg(`Amount cannot exceed the remaining balance of ₹${balance.toLocaleString("en-IN")}.`);
+      return;
+    }
+    setPaying(true);
+    setErrMsg("");
+    try {
+      const res = await api.post(`/fees/${getId(fee)}/pay`, {
+        paymentMode,
+        amount: numericAmount,
+        transactionRef: transactionRef.trim(),
+      });
+      onPaid(res.data);
+    } catch (err) {
+      setErrMsg(err.response?.data?.message || "Payment failed. Please try again.");
+    } finally {
+      setPaying(false);
+    }
+  };
+
+  return (
+    <div className="modal-backdrop" onMouseDown={onClose}>
+      <div className="panel fee-pay-modal" role="dialog" aria-modal="true" aria-label="Pay School Fee" onMouseDown={event => event.stopPropagation()}>
+        <div className="panel-heading">
+          <div>
+            <div className="eyebrow">SECURE FEE PAYMENT</div>
+            <h3 style={{ marginTop: 4 }}>{fee.title}</h3>
+            <p>
+              {student.name || "Student"}
+              {student.className ? ` · Class ${student.className}${student.section ? `-${student.section}` : ""}` : ""}
+              {fee.dueDate ? ` · Due ${fee.dueDate}` : ""}
+            </p>
+          </div>
+          <button type="button" className="icon-button" onClick={onClose} aria-label="Close payment modal"><X size={17} /></button>
+        </div>
+
+        <div className="fee-pay-breakdown">
+          <div><span>Total Fee</span><b>₹{total.toLocaleString("en-IN")}</b></div>
+          <div><span>Already Paid</span><b>₹{alreadyPaid.toLocaleString("en-IN")}</b></div>
+          <div className="fee-pay-due"><span>Amount Due</span><strong>₹{balance.toLocaleString("en-IN")}</strong></div>
+        </div>
+
+        <BankDetailsCard compact />
+
+        {errMsg && <div className="notice error" role="alert">{errMsg}</div>}
+
+        <form onSubmit={handlePay} className="fee-pay-form">
+          <div className="field">
+            <label>Payment Mode</label>
+            <div className="fee-mode-grid">
+              {["UPI", "Bank Transfer", "Card"].map(mode => (
+                <button
+                  key={mode}
+                  type="button"
+                  className={`fee-mode-pill ${paymentMode === mode ? "active" : ""}`}
+                  onClick={() => setPaymentMode(mode)}
+                >
+                  {mode}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="form-grid">
+            <Field
+              label="Amount to Pay (₹)"
+              type="number"
+              min="1"
+              max={balance}
+              step="1"
+              value={amount}
+              onChange={event => setAmount(event.target.value)}
+              required
+            />
+            <Field
+              label="Transaction Reference (Optional)"
+              value={transactionRef}
+              onChange={event => setTransactionRef(event.target.value)}
+              placeholder="e.g. UPI UTR / Ref No."
+            />
+          </div>
+
+          <div className="form-actions">
+            <button type="button" className="outline-btn" onClick={onClose} disabled={paying}>Cancel</button>
+            <button type="submit" className="primary-btn" disabled={paying}>
+              {paying ? <><span className="tiny-spinner" /> Processing…</> : <><CheckCircle2 size={15} /> Confirm Payment (₹{Number(amount || 0).toLocaleString("en-IN")})</>}
+            </button>
+          </div>
+          <small className="fee-pay-note">Demo payment confirmation: generates an official receipt with Principal digital signature &amp; stamp and logs the transaction.</small>
+        </form>
+      </div>
     </div>
   );
 }

@@ -377,7 +377,15 @@ router.get(
     if (req.query.examName) filter.examName = req.query.examName;
     const role = roleOf(req);
     if (role === "student" && req.user.className) filter.className = req.user.className;
-    else if (role === "teacher") {
+    else if (role === "parent") {
+      const children = await User.find({ _id: { $in: childIds(req.user) }, isDeleted: { $ne: true } }, "className").lean();
+      const allowed = [...new Set(children.map(c => String(c.className || "")).filter(Boolean))];
+      if (req.query.className && req.query.className !== "All") {
+        filter.className = allowed.includes(String(req.query.className)) ? req.query.className : "__none__";
+      } else {
+        filter.className = { $in: allowed };
+      }
+    } else if (role === "teacher") {
       const scope = getTeacherScope(req.user);
       filter.className = { $in: scope.classes };
     }
@@ -432,7 +440,13 @@ router.get(
   auth,
   asyncHandler(async (req, res) => {
     const role = roleOf(req);
-    const sid = req.params.studentId === "me" ? String(req.user._id) : req.params.studentId;
+    let sid = req.params.studentId;
+    if (sid === "me") {
+      sid = role === "parent" ? childIds(req.user)[0] : String(req.user._id);
+    }
+    if (!sid) {
+      return res.status(404).json({ message: "No linked student found for this account." });
+    }
     if (role === "student" && sid !== String(req.user._id)) {
       return res.status(403).json({ message: "Access denied." });
     }
@@ -1067,6 +1081,25 @@ router.get(
         })),
       );
     }
+    if (role === "parent") {
+      const cIds = childIds(req.user);
+      const attempts = await QuizAttempt.find({ studentId: { $in: cIds } })
+        .populate("studentId", "name className section rollNo")
+        .lean();
+      const map = new Map();
+      for (const a of attempts) {
+        const key = String(a.quizId);
+        if (!map.has(key)) map.set(key, []);
+        map.get(key).push(a);
+      }
+      return res.json(
+        quizzes.map(q => ({
+          ...q,
+          questions: (q.questions || []).map(({ correctOptionIndex, ...rest }) => rest),
+          childAttempts: map.get(String(q._id)) || [],
+        })),
+      );
+    }
     return res.json(quizzes);
   }),
 );
@@ -1216,6 +1249,269 @@ router.get(
     res.setHeader("Content-Type", "text/csv");
     res.setHeader("Content-Disposition", `attachment; filename="quiz-results-${quiz._id}.csv"`);
     return res.send(csv);
+  }),
+);
+
+/* ---------------- Parent Child Performance & Teachers Directory ---------------- */
+router.get(
+  "/parent/child-overview",
+  auth,
+  allow("parent", "student", "admin"),
+  asyncHandler(async (req, res) => {
+    const role = roleOf(req);
+    let targetIds = [];
+    if (role === "parent") {
+      targetIds = childIds(req.user);
+    } else if (role === "student") {
+      targetIds = [String(req.user._id)];
+    } else if (role === "admin" && req.query.studentId) {
+      targetIds = [String(req.query.studentId)];
+    }
+
+    if (!targetIds.length) {
+      return res.json({ children: [], activeChild: null });
+    }
+
+    const children = await User.find({
+      _id: { $in: targetIds },
+      role: "student",
+      isDeleted: { $ne: true },
+    })
+      .select("name email phone emergencyContact className section rollNo admissionNo photoUrl dob gender bloodGroup academicYear busRouteId busStop")
+      .populate("busRouteId")
+      .sort({ name: 1 })
+      .lean();
+
+    if (!children.length) {
+      return res.json({ children: [], activeChild: null });
+    }
+
+    const requestedId = req.query.studentId ? String(req.query.studentId) : "";
+    const active = children.find(c => String(c._id) === requestedId) || children[0];
+    const sid = active._id;
+    const cls = String(active.className || "").trim();
+
+    const [
+      attendanceRows,
+      marksRows,
+      feeRows,
+      quizzesRaw,
+      quizAttempts,
+      timetableRows,
+      allTeachers,
+    ] = await Promise.all([
+      Attendance.find({ student: sid }).sort({ date: -1 }).lean(),
+      Mark.find({ student: sid, published: true }).sort({ createdAt: -1 }).lean(),
+      Fee.find({ student: sid, isDeleted: { $ne: true } }).sort({ createdAt: -1 }).lean(),
+      cls ? Quiz.find({ className: cls, isPublished: true }).sort({ weekNumber: -1, createdAt: -1 }).limit(20).lean() : [],
+      QuizAttempt.find({ studentId: sid }).lean(),
+      cls ? Timetable.find({ className: cls }).populate("teacher", "name email phone photoUrl designation qualification experienceYears subjects classTeacherOf assignedClasses").lean() : [],
+      cls ? User.find({
+        role: "teacher",
+        isDeleted: { $ne: true },
+        $or: [
+          { classTeacherOf: cls },
+          { "assignedClasses.className": cls },
+        ],
+      })
+        .select("name email phone photoUrl designation qualification experienceYears subjects classTeacherOf assignedClasses department")
+        .lean() : [],
+    ]);
+
+    // Attendance breakdown
+    const breakdown = { present: 0, absent: 0, late: 0, leave: 0, total: attendanceRows.length, pct: 0 };
+    for (const row of attendanceRows) {
+      if (row.status === "present") breakdown.present += 1;
+      else if (row.status === "absent") breakdown.absent += 1;
+      else if (row.status === "late") breakdown.late += 1;
+      else if (row.status === "leave") breakdown.leave += 1;
+    }
+    if (breakdown.total > 0) {
+      breakdown.pct = Math.round(((breakdown.present + breakdown.late * 0.5) / breakdown.total) * 100);
+    }
+
+    // Fee summary
+    let totalFee = 0;
+    let totalPaid = 0;
+    let pendingAmount = 0;
+    let hasOverdue = false;
+    let hasPartial = false;
+    let hasDue = false;
+    for (const f of feeRows) {
+      const amt = Number(f.amount || 0);
+      const paid = f.status === "paid" ? amt : f.status === "partial" ? Number(f.paidAmount || 0) : 0;
+      totalFee += amt;
+      totalPaid += paid;
+      pendingAmount += Math.max(0, amt - paid);
+      if (f.status === "overdue") hasOverdue = true;
+      else if (f.status === "partial") hasPartial = true;
+      else if (["due", "pending"].includes(f.status)) hasDue = true;
+    }
+    const feeStatus = !feeRows.length
+      ? "No Fees"
+      : pendingAmount <= 0
+        ? "Paid"
+        : hasOverdue
+          ? "Overdue"
+          : hasPartial && !hasDue
+            ? "Partial"
+            : "Pending";
+
+    // Subject-wise marks summary
+    const subjectMap = new Map();
+    for (const m of marksRows) {
+      const subj = m.subject || "General";
+      const pct = m.maxScore ? Math.round((Number(m.score) / Number(m.maxScore)) * 100) : 0;
+      if (!subjectMap.has(subj)) {
+        subjectMap.set(subj, {
+          subject: subj,
+          latestExam: m.exam,
+          latestScore: m.score,
+          latestMax: m.maxScore,
+          latestPct: pct,
+          totalPct: pct,
+          count: 1,
+        });
+      } else {
+        const cur = subjectMap.get(subj);
+        cur.totalPct += pct;
+        cur.count += 1;
+      }
+    }
+    const subjectMarks = [...subjectMap.values()].map(s => ({
+      subject: s.subject,
+      latestExam: s.latestExam,
+      latestScore: s.latestScore,
+      latestMax: s.latestMax,
+      latestPct: s.latestPct,
+      averagePct: Math.round(s.totalPct / s.count),
+      attempts: s.count,
+    })).sort((a, b) => a.subject.localeCompare(b.subject));
+
+    // Weekly Quizzes
+    const attemptMap = new Map(quizAttempts.map(a => [String(a.quizId), a]));
+    const quizzes = quizzesRaw.map(q => {
+      const attempt = attemptMap.get(String(q._id));
+      return {
+        _id: q._id,
+        title: q.title,
+        subject: q.subject,
+        weekNumber: q.weekNumber,
+        totalMarks: q.totalMarks,
+        deadline: q.deadline,
+        attempted: Boolean(attempt),
+        score: attempt ? attempt.score : null,
+        percentage: attempt ? attempt.percentage : null,
+        grade: attempt ? attempt.grade : null,
+        submittedAt: attempt ? attempt.submittedAt : null,
+      };
+    });
+
+    // Build deduplicated teacher directory for child's class
+    const teacherMap = new Map();
+    const upsertTeacher = (t, extraSubject = "", markClassTeacher = false) => {
+      if (!t?._id) return;
+      const tid = String(t._id);
+      const assignedMatch = (t.assignedClasses || []).find(a => String(a.className) === cls);
+      const isCT = markClassTeacher
+        || String(t.classTeacherOf || "") === cls
+        || Boolean(assignedMatch?.isClassTeacher);
+      if (!teacherMap.has(tid)) {
+        const subSet = new Set(
+          [
+            ...(Array.isArray(t.subjects) ? t.subjects : []),
+            assignedMatch?.subject || "",
+            extraSubject || "",
+          ].filter(Boolean),
+        );
+        teacherMap.set(tid, {
+          _id: t._id,
+          name: t.name,
+          email: t.email || "",
+          phone: t.phone || "",
+          photoUrl: t.photoUrl || "",
+          designation: t.designation || (isCT ? "Class Teacher" : "Subject Teacher"),
+          qualification: t.qualification || "",
+          experienceYears: t.experienceYears || 0,
+          department: t.department || "",
+          isClassTeacher: isCT,
+          subjects: [...subSet],
+          classSubject: assignedMatch?.subject || extraSubject || (t.subjects?.[0] || ""),
+        });
+      } else {
+        const cur = teacherMap.get(tid);
+        if (isCT) cur.isClassTeacher = true;
+        if (extraSubject && !cur.subjects.includes(extraSubject)) cur.subjects.push(extraSubject);
+        if (!cur.classSubject && extraSubject) cur.classSubject = extraSubject;
+      }
+    };
+
+    for (const t of allTeachers) upsertTeacher(t);
+    for (const row of timetableRows) {
+      if (row.teacher && typeof row.teacher === "object") {
+        upsertTeacher(row.teacher, row.subject || "");
+      }
+    }
+
+    const teachersList = [...teacherMap.values()];
+    const classTeacher = teachersList.find(t => t.isClassTeacher) || null;
+    const subjectTeachers = teachersList
+      .filter(t => !classTeacher || String(t._id) !== String(classTeacher._id))
+      .sort((a, b) => a.name.localeCompare(b.name));
+
+    const bus = active.busRouteId && !active.busRouteId.isDeleted ? {
+      routeNumber: active.busRouteId.routeNumber,
+      busNumber: active.busRouteId.busNumber,
+      driverName: active.busRouteId.driverName,
+      driverPhone: active.busRouteId.driverPhone,
+      attendantName: active.busRouteId.attendantName || "",
+      busStop: active.busStop || "",
+      monthlyFee: active.busRouteId.monthlyFee || 0,
+    } : null;
+
+    return res.json({
+      children: children.map(c => ({
+        _id: c._id,
+        name: c.name,
+        className: c.className || "",
+        section: c.section || "",
+        rollNo: c.rollNo || "",
+        admissionNo: c.admissionNo || "",
+      })),
+      activeChild: {
+        _id: active._id,
+        name: active.name,
+        email: active.email,
+        phone: active.phone || "",
+        className: active.className || "",
+        section: active.section || "",
+        rollNo: active.rollNo || "",
+        admissionNo: active.admissionNo || "",
+        photoUrl: active.photoUrl || "",
+        dob: active.dob || "",
+        gender: active.gender || "",
+        bloodGroup: active.bloodGroup || "",
+        academicYear: active.academicYear || "2026-27",
+        busRoute: bus,
+      },
+      summary: {
+        attendancePct: breakdown.pct,
+        feeStatus,
+        totalFee,
+        totalPaid,
+        pendingAmount,
+        avgMarksPct: subjectMarks.length
+          ? Math.round(subjectMarks.reduce((s, m) => s + m.averagePct, 0) / subjectMarks.length)
+          : 0,
+        quizCompletedCount: quizzes.filter(q => q.attempted).length,
+        quizTotalCount: quizzes.length,
+      },
+      attendanceBreakdown: breakdown,
+      subjectMarks,
+      quizzes,
+      classTeacher,
+      subjectTeachers,
+    });
   }),
 );
 

@@ -239,7 +239,15 @@ export default function QuizzesPage({ user }) {
                     <td>
                       {isStudent
                         ? (q.myAttempt ? <span className="status-pill paid">{q.myAttempt.score}/{q.myAttempt.totalMarks} ({q.myAttempt.grade})</span> : <span className="status-pill pending">Pending</span>)
-                        : <span className={`status-pill ${q.isPublished ? "paid" : "pending"}`}>{q.isPublished ? "Published" : "Draft"}</span>}
+                        : user.role === "parent"
+                          ? ((q.childAttempts || []).length
+                              ? (q.childAttempts || []).map(a => (
+                                  <span key={a._id} className="status-pill paid" style={{ marginRight: 4 }}>
+                                    {a.score}/{a.totalMarks} ({a.grade})
+                                  </span>
+                                ))
+                              : <span className="status-pill pending">Not Attempted</span>)
+                          : <span className={`status-pill ${q.isPublished ? "paid" : "pending"}`}>{q.isPublished ? "Published" : "Draft"}</span>}
                     </td>
                     <td>
                       <div className="row-actions">

@@ -8,9 +8,11 @@ const CLASSES = ["JKG", "SKG", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"
 export default function ExamsPage({ user }) {
   const isStaff = ["admin", "teacher"].includes(user.role);
   const isAdmin = user.role === "admin";
-  const [tab, setTab] = useState(isStaff ? "schedule" : "admit");
+  const isParent = user.role === "parent";
+  const [tab, setTab] = useState(isParent ? "schedule" : isStaff ? "schedule" : "admit");
   const [schedules, setSchedules] = useState([]);
   const [students, setStudents] = useState([]);
+  const [children, setChildren] = useState([]);
   const [selectedStudent, setSelectedStudent] = useState(isStaff ? "" : "me");
   const [admitData, setAdmitData] = useState(null);
   const [seatingClass, setSeatingClass] = useState("10");
@@ -27,6 +29,15 @@ export default function ExamsPage({ user }) {
       if (isStaff) {
         const uRes = await api.get("/users?role=student");
         setStudents(Array.isArray(uRes.data) ? uRes.data : []);
+      } else if (isParent) {
+        const cRes = await api.get("/parent/child-overview");
+        const list = Array.isArray(cRes.data?.children) ? cRes.data.children : [];
+        setChildren(list);
+        if (list.length) {
+          const firstId = String(list[0]._id);
+          setSelectedStudent(firstId);
+          loadAdmit(firstId);
+        }
       }
     } catch (err) {
       setError(err.response?.data?.message || "Could not load exam data.");
@@ -35,7 +46,7 @@ export default function ExamsPage({ user }) {
 
   useEffect(() => {
     load();
-    if (!isStaff) loadAdmit("me");
+    if (!isStaff && !isParent) loadAdmit("me");
   }, []);
 
   const loadAdmit = async sid => {
@@ -119,7 +130,15 @@ export default function ExamsPage({ user }) {
             </form>
           )}
           <div className="panel table-panel no-print">
-            <div className="table-toolbar"><div><b>Exam Timetable</b><small>{schedules.length} entries</small></div></div>
+            <div className="table-toolbar">
+              <div>
+                <b>Exam Timetable</b>
+                <small>{schedules.length} entries{isParent && admitData?.student?.className ? ` · Class ${admitData.student.className} only` : ""}</small>
+              </div>
+              {isParent && admitData?.student?.className && (
+                <span className="role-pill student">Class {admitData.student.className} Only</span>
+              )}
+            </div>
             {schedules.length ? (
               <div className="table-scroll">
                 <table>
@@ -139,13 +158,25 @@ export default function ExamsPage({ user }) {
                   </tbody>
                 </table>
               </div>
-            ) : <div className="empty-state"><div><FileText size={22} /></div><b>No exam schedule yet</b><p>Add exam subjects and dates to populate admit cards.</p></div>}
+            ) : <div className="empty-state"><div><FileText size={22} /></div><b>No exam schedule yet</b><p>{isParent ? "No exam schedule has been published for your child's class yet." : "Add exam subjects and dates to populate admit cards."}</p></div>}
           </div>
         </>
       )}
 
       {tab === "admit" && (
         <div>
+          {isParent && children.length > 1 && (
+            <div className="panel notices-filter-bar no-print">
+              <div className="notices-select-group">
+                <select value={selectedStudent} onChange={e => { setSelectedStudent(e.target.value); loadAdmit(e.target.value); }} aria-label="Select child">
+                  {children.map(c => (
+                    <option key={c._id} value={c._id}>{c.name} · Class {c.className || "—"}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          )}
+
           {isStaff && (
             <div className="panel notices-filter-bar no-print">
               <div className="notices-select-group">

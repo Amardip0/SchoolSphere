@@ -106,18 +106,28 @@ export function WeeklyTimetableGrid({
   canEdit,
   onEdit,
   onDelete,
+  allowedClasses = null,
+  readOnly = false,
 }) {
   const dynamicSlots = [...new Set([...TIME_SLOTS.map(([s, e]) => `${s}-${e}`), ...items.map(i => `${i.startTime}-${i.endTime}`)])]
     .filter(s => s && s !== "-")
     .sort();
 
+  const classOptions = Array.isArray(allowedClasses) && allowedClasses.length
+    ? allowedClasses
+    : CLASS_LIST;
+
+  const effectiveClass = classOptions.includes(String(selectedClass))
+    ? selectedClass
+    : (readOnly ? classOptions[0] : selectedClass);
+
   const filtered = items.filter(item => {
-    if (mode === "teacher" && selectedTeacher) {
+    if (!readOnly && mode === "teacher" && selectedTeacher) {
       const tid = typeof item.teacher === "object" ? item.teacher?._id || item.teacher?.id : item.teacher;
       return String(tid) === String(selectedTeacher);
     }
-    if (selectedClass && selectedClass !== "All") {
-      return String(item.className) === String(selectedClass);
+    if (effectiveClass && effectiveClass !== "All") {
+      return String(item.className) === String(effectiveClass);
     }
     return true;
   });
@@ -130,18 +140,35 @@ export function WeeklyTimetableGrid({
   return (
     <div className="panel tt-grid-panel">
       <div className="tfb-wrap" style={{ border: 0, boxShadow: "none", marginBottom: 0 }}>
-        <div className="tfb-tabs">
-          <button type="button" className={`tfb-tab ${mode === "class" ? "active" : ""}`} onClick={() => onModeChange("class")}>
-            By Class
-          </button>
-          <button type="button" className={`tfb-tab ${mode === "teacher" ? "active" : ""}`} onClick={() => onModeChange("teacher")}>
-            By Teacher
-          </button>
-        </div>
+        {readOnly ? (
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <span className="role-pill student">
+              {effectiveClass ? (effectiveClass === "JKG" || effectiveClass === "SKG" ? effectiveClass : `Class ${effectiveClass}`) : "Assigned Class"}
+            </span>
+            <small style={{ color: "#64748b", fontWeight: 600 }}>Read-only Mon–Sat schedule</small>
+          </div>
+        ) : (
+          <div className="tfb-tabs">
+            <button type="button" className={`tfb-tab ${mode === "class" ? "active" : ""}`} onClick={() => onModeChange("class")}>
+              By Class
+            </button>
+            <button type="button" className={`tfb-tab ${mode === "teacher" ? "active" : ""}`} onClick={() => onModeChange("teacher")}>
+              By Teacher
+            </button>
+          </div>
+        )}
         <div className="notices-select-group">
-          {mode === "class" ? (
-            <select value={selectedClass} onChange={e => onClassChange(e.target.value)}>
-              {CLASS_LIST.map(c => (
+          {readOnly ? (
+            classOptions.length > 1 ? (
+              <select value={effectiveClass} onChange={e => onClassChange(e.target.value)} aria-label="Select child's class">
+                {classOptions.map(c => (
+                  <option key={c} value={c}>{c === "JKG" || c === "SKG" ? c : `Class ${c}`}</option>
+                ))}
+              </select>
+            ) : null
+          ) : mode === "class" ? (
+            <select value={effectiveClass} onChange={e => onClassChange(e.target.value)}>
+              {classOptions.map(c => (
                 <option key={c} value={c}>{c === "JKG" || c === "SKG" ? c : `Class ${c}`}</option>
               ))}
             </select>
