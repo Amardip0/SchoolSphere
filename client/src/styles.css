@@ -1235,12 +1235,214 @@ html[data-theme="dark"] .syllabus-wing-chip.active{
 }
 html[data-theme="dark"] .role-portal-cta{color:#F3D27A!important}
 
+/* ---- Comprehensive Component-Level Dark Mode Coverage ---- */
+html[data-theme="dark"] .public-shell,
+html[data-theme="dark"] .site-section-alt,
+html[data-theme="dark"] .login-split-shell{
+  background:#0B1120!important;
+  border-color:#334155!important;
+  color:#E2E8F0!important;
+}
+html[data-theme="dark"] .sidebar-bottom,
+html[data-theme="dark"] .chat-sidebar,
+html[data-theme="dark"] .site-trust-strip{
+  background:#111827!important;
+  border-color:#334155!important;
+  color:#E2E8F0!important;
+}
+html[data-theme="dark"] .site-about-card,
+html[data-theme="dark"] .site-facility-card,
+html[data-theme="dark"] .site-program-card,
+html[data-theme="dark"] .site-faculty-card,
+html[data-theme="dark"] .home-notice-row,
+html[data-theme="dark"] .notice-board-card,
+html[data-theme="dark"] .notice-board-card.pinned,
+html[data-theme="dark"] .podium-card,
+html[data-theme="dark"] .fee-sum-card,
+html[data-theme="dark"] .bulk-panel,
+html[data-theme="dark"] .bulk-list,
+html[data-theme="dark"] .bulk-row,
+html[data-theme="dark"] .public-admission-hint,
+html[data-theme="dark"] .co-kpi-box,
+html[data-theme="dark"] .co-subject-row,
+html[data-theme="dark"] .co-teacher-card,
+html[data-theme="dark"] .co-bus-strip,
+html[data-theme="dark"] .tc-status-box,
+html[data-theme="dark"] .tc-check-item,
+html[data-theme="dark"] .fee-pay-breakdown,
+html[data-theme="dark"] .demo-tile,
+html[data-theme="dark"] .demo-tile-icon,
+html[data-theme="dark"] .transport-my-card,
+html[data-theme="dark"] .vc-meta,
+html[data-theme="dark"] .bottom-note{
+  background:#1E293B!important;
+  border-color:#334155!important;
+  color:#E2E8F0!important;
+}
+html[data-theme="dark"] .notice-board-card.pinned{border-left:4px solid #D4AF37!important}
+html[data-theme="dark"] .message-bubble{background:#1E293B!important;color:#E2E8F0!important}
+html[data-theme="dark"] .message-row.mine .message-bubble{background:#1E3A5F!important;color:#F8FAFC!important}
+html[data-theme="dark"] .message-bubble p{color:#E2E8F0!important}
+html[data-theme="dark"] .tt-slot-col{
+  background:#0F172A!important;
+  border-color:#334155!important;
+  color:#F8FAFC!important;
+}
+html[data-theme="dark"] .tt-entry{
+  background:#1E293B!important;
+  border-color:#475569!important;
+  color:#F8FAFC!important;
+}
+html[data-theme="dark"] .tt-grid-table td,
+html[data-theme="dark"] .tt-grid-table th{border-color:#334155!important}
+html[data-theme="dark"] .tfb-tab,
+html[data-theme="dark"] .row-action,
+html[data-theme="dark"] .back-btn,
+html[data-theme="dark"] .bulk-pill,
+html[data-theme="dark"] .fee-mode-pill,
+html[data-theme="dark"] .btn-ghost,
+html[data-theme="dark"] .toppers-year-select,
+html[data-theme="dark"] .vc-status-select,
+html[data-theme="dark"] .vc-delete-btn,
+html[data-theme="dark"] .login-mobile-home{
+  background:#0F172A!important;
+  border-color:#475569!important;
+  color:#E2E8F0!important;
+}
+html[data-theme="dark"] .tfb-tab.active,
+html[data-theme="dark"] .fee-mode-pill.active,
+html[data-theme="dark"] .demo-tile.active{
+  background:#1E3A5F!important;
+  border-color:#D4AF37!important;
+  color:#F8FAFC!important;
+}
+html[data-theme="dark"] .pill,
+html[data-theme="dark"] .nbc-aud,
+html[data-theme="dark"] .vc-chip-platform{
+  background:#0F172A!important;
+  color:#E2E8F0!important;
+  border:1px solid #475569!important;
+}
+html[data-theme="dark"] .nbc-cat,
+html[data-theme="dark"] .site-program-tag,
+html[data-theme="dark"] .site-card-icon{
+  background:rgba(99,102,241,.22)!important;
+  color:#C7D2FE!important;
+}
+html[data-theme="dark"] .nbc-pin,
+html[data-theme="dark"] .status-pill.pending,
+html[data-theme="dark"] .co-att-pill.late,
+html[data-theme="dark"] .tc-rule-notice,
+html[data-theme="dark"] .tc-check-item.wait{
+  background:rgba(245,158,11,.18)!important;
+  color:#FDE68A!important;
+  border-color:rgba(245,158,11,.4)!important;
+}
+html[data-theme="dark"] .status-pill.paid,
+html[data-theme="dark"] .alert.success,
+html[data-theme="dark"] .notice.success,
+html[data-theme="dark"] .verified-banner,
+html[data-theme="dark"] .co-att-pill.present,
+html[data-theme="dark"] .tc-check-item.done{
+  background:rgba(16,185,129,.18)!important;
+  color:#A7F3D0!important;
+  border-color:rgba(16,185,129,.4)!important;
+}
+html[data-theme="dark"] .status-pill.overdue,
+html[data-theme="dark"] .alert.error,
+html[data-theme="dark"] .notice.error,
+html[data-theme="dark"] .co-att-pill.absent,
+html[data-theme="dark"] .tc-check-item.warn,
+html[data-theme="dark"] .vc-chip-subject{
+  background:rgba(239,68,68,.18)!important;
+  color:#FECACA!important;
+  border-color:rgba(239,68,68,.4)!important;
+}
+html[data-theme="dark"] .row-action.danger{
+  background:rgba(127,29,29,.28)!important;
+  color:#FECACA!important;
+  border-color:#991B1B!important;
+}
+html[data-theme="dark"] .backdate-lock-banner{
+  background:rgba(245,158,11,.16)!important;
+  border-color:rgba(245,158,11,.5)!important;
+  color:#FDE68A!important;
+}
+html[data-theme="dark"] .backdate-lock-banner.approved{
+  background:rgba(16,185,129,.16)!important;
+  border-color:rgba(16,185,129,.5)!important;
+  color:#A7F3D0!important;
+}
+html[data-theme="dark"] .site-hero-float{
+  background:rgba(15,23,42,.92)!important;
+  color:#F8FAFC!important;
+  border:1px solid #334155!important;
+}
+html[data-theme="dark"] .site-hero-float small{color:#CBD5E1!important}
+html[data-theme="dark"] .notice-board-card b,
+html[data-theme="dark"] .home-notice-row b,
+html[data-theme="dark"] .site-about-card h3,
+html[data-theme="dark"] .site-facility-card h3,
+html[data-theme="dark"] .site-program-card h3,
+html[data-theme="dark"] .site-faculty-card h3,
+html[data-theme="dark"] .bulk-row b,
+html[data-theme="dark"] .fee-sum-card strong,
+html[data-theme="dark"] .profile-info b,
+html[data-theme="dark"] .backdate-req-row b,
+html[data-theme="dark"] .podium-card h3{
+  color:#F8FAFC!important;
+}
+html[data-theme="dark"] .profile-info span,
+html[data-theme="dark"] .backdate-req-row small,
+html[data-theme="dark"] .bulk-row small,
+html[data-theme="dark"] .vc-teacher,
+html[data-theme="dark"] .vc-teacher b{
+  color:#CBD5E1!important;
+}
+html[data-theme="dark"] .field input::placeholder,
+html[data-theme="dark"] .field textarea::placeholder,
+html[data-theme="dark"] .search-box input::placeholder,
+html[data-theme="dark"] .notices-search-wrap input::placeholder{
+  color:#94A3B8!important;
+}
+html[data-theme="dark"] option{
+  background:#0F172A;
+  color:#F8FAFC;
+}
+
 /* Printable documents ALWAYS stay crisp Light/White mode even when Dark Mode is active */
+html[data-theme="dark"] .syllabus-preview-modal,
 html[data-theme="dark"] .letterhead-sheet,
 html[data-theme="dark"] .id-card,
-html[data-theme="dark"] .print-sheet{
+html[data-theme="dark"] .print-sheet,
+html[data-theme="dark"] .print-meta{
   background:#FFFFFF!important;
   color:#1E293B!important;
+}
+html[data-theme="dark"] .syllabus-preview-modal .syllabus-meta-grid{
+  background:#F8FAFC!important;
+  border-color:#CBD5E1!important;
+}
+html[data-theme="dark"] .syllabus-preview-modal .syllabus-struct-table th{
+  background:#0F2140!important;
+  color:#F8FAFC!important;
+}
+html[data-theme="dark"] .syllabus-preview-modal .syllabus-struct-table td,
+html[data-theme="dark"] .syllabus-preview-modal .syllabus-structured,
+html[data-theme="dark"] .syllabus-preview-modal p,
+html[data-theme="dark"] .syllabus-preview-modal li{
+  background:#FFFFFF!important;
+  color:#1E293B!important;
+  border-color:#CBD5E1!important;
+}
+html[data-theme="dark"] .syllabus-preview-modal b,
+html[data-theme="dark"] .syllabus-preview-modal h4,
+html[data-theme="dark"] .syllabus-preview-modal strong{
+  color:#0F172A!important;
+}
+html[data-theme="dark"] .letterhead-sheet .lh-subject{
+  background:#F8FAFC!important;
+  color:#0F172A!important;
 }
 html[data-theme="dark"] .letterhead-sheet h1,
 html[data-theme="dark"] .letterhead-sheet h2,
@@ -1249,8 +1451,13 @@ html[data-theme="dark"] .letterhead-sheet b,
 html[data-theme="dark"] .id-card h3,
 html[data-theme="dark"] .id-card b,
 html[data-theme="dark"] .print-sheet h2,
-html[data-theme="dark"] .print-sheet b{
+html[data-theme="dark"] .print-sheet b,
+html[data-theme="dark"] .print-meta b{
   color:#0F2140!important;
+}
+html[data-theme="dark"] .id-card .idc-meta,
+html[data-theme="dark"] .id-card .idc-foot{
+  background:#F8FAFC!important;
 }
 html[data-theme="dark"] .letterhead-sheet td,
 html[data-theme="dark"] .letterhead-sheet p,
