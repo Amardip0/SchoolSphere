@@ -1,0 +1,82 @@
+%PDF-1.4
+1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj
+3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >> endobj
+4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
+5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >> endobj
+6 0 obj << /Length 3049 >> stream
+0.12 0.11 0.29 rg 0 752 595 90 re f
+0.88 0.72 0.30 RG 2 w 58 797 26 26 m
+1.00 1.00 1.00 rg 36 774 44 44 re S
+0.96 0.85 0.45 rg
+BT /F2 13 Tf 46 792 Td (CCA) Tj ET
+1.00 1.00 1.00 rg
+BT /F2 19 Tf 96 804 Td (CHETWODE CREST ACADEMY) Tj ET
+0.82 0.85 0.95 rg
+BT /F1 9.5 Tf 96 785 Td (Vidya  |  Anushasan  |  Seva   -   Sahastradhara Road, Dehradun, Uttarakhand 248001) Tj ET
+0.65 0.93 0.80 rg
+BT /F1 9 Tf 96 769 Td (Multi-Board Benchmark Syllabus \(CBSE + ICSE + Cambridge IGCSE\)   |   AY 2026-27) Tj ET
+0.94 0.95 1.00 rg 36 704 523 36 re f
+0.12 0.11 0.29 rg
+BT /F2 14 Tf 48 720 Td (Computer Science & AI Foundations  \(Class 1 - 12\)) Tj ET
+0.35 0.40 0.50 rg
+BT /F1 8.5 Tf 48 709 Td (Subject: Computer Science   |   Contact: school@amardip.me   |   https://school.amardip.me) Tj ET
+0.26 0.22 0.79 rg 36 674 523 20 re f
+1.00 1.00 1.00 rg
+BT /F2 10 Tf 46 680 Td (TERM 1 / SEMESTER 1 CHAPTERS) Tj ET
+0.08 0.12 0.20 rg
+BT /F1 9.5 Tf 48 656 Td (- Computer Systems, Binary/Hex Number Systems & Logic Gates) Tj ET
+0.08 0.12 0.20 rg
+BT /F1 9.5 Tf 48 641 Td (- Python Programming: Variables, Loops, Functions & Strings) Tj ET
+0.08 0.12 0.20 rg
+BT /F1 9.5 Tf 48 626 Td (- Data Structures: Lists, Tuples, Dictionaries & Stacks) Tj ET
+0.08 0.12 0.20 rg
+BT /F1 9.5 Tf 48 611 Td (- Web Basics: HTML5, CSS3 & Digital Citizenship) Tj ET
+0.26 0.22 0.79 rg 36 582 523 20 re f
+1.00 1.00 1.00 rg
+BT /F2 10 Tf 46 588 Td (TERM 2 / SEMESTER 2 CHAPTERS) Tj ET
+0.08 0.12 0.20 rg
+BT /F1 9.5 Tf 48 564 Td (- Relational Databases & SQL \(SELECT, JOIN, GROUP BY\)) Tj ET
+0.08 0.12 0.20 rg
+BT /F1 9.5 Tf 48 549 Td (- Computer Networks, HTTP, Encryption & Cyber Safety) Tj ET
+0.08 0.12 0.20 rg
+BT /F1 9.5 Tf 48 534 Td (- File Handling \(CSV/Text\) & Error/Exception Handling) Tj ET
+0.08 0.12 0.20 rg
+BT /F1 9.5 Tf 48 519 Td (- Intro to Artificial Intelligence, Data Ethics & Algorithms) Tj ET
+0.26 0.22 0.79 rg 36 490 523 20 re f
+1.00 1.00 1.00 rg
+BT /F2 10 Tf 46 496 Td (KEY CONCEPTS & MULTI-BOARD HIGHLIGHTS \(CBSE + ICSE + CAMBRIDGE\)) Tj ET
+0.08 0.12 0.20 rg
+BT /F1 9.5 Tf 48 472 Td (- Algorithm tracing & flowcharts \(Cambridge IGCSE\)) Tj ET
+0.08 0.12 0.20 rg
+BT /F1 9.5 Tf 48 457 Td (- Clean modular coding & dry-run tables \(ICSE + CBSE\)) Tj ET
+0.08 0.12 0.20 rg
+BT /F1 9.5 Tf 48 442 Td (- Hands-on SQL queries & Python mini-projects) Tj ET
+0.26 0.22 0.79 rg 36 413 523 20 re f
+1.00 1.00 1.00 rg
+BT /F2 10 Tf 46 419 Td (IMPORTANT FORMULAS / EXAM TIPS & WEIGHTAGE) Tj ET
+0.08 0.12 0.20 rg
+BT /F1 9.5 Tf 48 395 Td (- Binary -> Decimal: sum of bit * 2^position) Tj ET
+0.08 0.12 0.20 rg
+BT /F1 9.5 Tf 48 380 Td (- SQL Order: SELECT -> FROM -> WHERE -> GROUP BY -> ORDER BY) Tj ET
+0.12 0.11 0.29 rg
+BT /F2 9.5 Tf 48 359 Td (Assessment Weightage: Theory 70%  |  Practical Coding Exam & Project 30%) Tj ET
+0.82 0.85 0.90 RG 0.8 w 36 52 m 559 52 l S
+0.42 0.46 0.54 rg
+BT /F1 8.5 Tf 36 36 Td (Chetwode Crest Academy, Dehradun  |  Official Multi-Board Curriculum Guide \(AY 2026-27\)) Tj ET
+0.42 0.46 0.54 rg
+BT /F1 8.5 Tf 380 36 Td (Phone: +91 135 278 4500  |  school@amardip.me) Tj ET
+endstream endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000251 00000 n 
+0000000321 00000 n 
+0000000396 00000 n 
+trailer << /Size 7 /Root 1 0 R >>
+startxref
+3497
+%%EOF
