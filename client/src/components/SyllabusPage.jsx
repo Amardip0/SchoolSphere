@@ -300,8 +300,11 @@ export default function SyllabusPage({ BrandLogo, user }) {
                 </div>
               </div>
               <LetterheadTemplate
-                title={preview.title}
+                docType="Academic Syllabus"
+                subject={preview.title}
                 refNo={preview.courseCode ? `${preview.courseCode} / AY ${preview.academicYear || "2026-27"}` : `CCA/SYL/${preview.className}/${String(preview._id || "").slice(-4).toUpperCase()}`}
+                signatoryName="Dr. Meera Patel"
+                signatoryTitle="Principal, Chetwode Crest Academy · Dehradun"
               >
                 <div className="syllabus-structured">
                   <div className="syllabus-meta-grid">
@@ -322,9 +325,9 @@ export default function SyllabusPage({ BrandLogo, user }) {
                   {Array.isArray(preview.objectives) && preview.objectives.length > 0 && (
                     <>
                       <h4 style={{ margin: "14px 0 6px" }}>Course Objectives</h4>
-                      <ul style={{ paddingLeft: 20, margin: 0 }}>
-                        {preview.objectives.map((o, i) => <li key={i}>{o}</li>)}
-                      </ul>
+                      <p style={{ margin: "0 0 8px", textAlign: "justify" }}>
+                        {preview.objectives.join(" ")}
+                      </p>
                     </>
                   )}
 

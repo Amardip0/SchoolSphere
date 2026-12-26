@@ -272,7 +272,14 @@ function standardFiveUnits(subject, wing, cls) {
     { title: "Values, Ethics & Life Skills", subtopics: ["Honesty, empathy & respect", "Road & digital safety", "Teamwork & mindfulness"] },
     { title: "Current Affairs & Quiz Club", subtopics: ["Sports & awards highlights", "Environmental awareness", "Interactive quiz rounds"] },
   ];
-  // Science / Social Studies / EVS default
+  if (subject.includes("Social Studies") || subject.includes("Social Science")) return [
+    { title: "History — Our Past & Heritage", subtopics: [n >= 9 ? "Revolutions, nationalism & modern world" : n >= 6 ? "Early kingdoms, empires & cultural exchanges" : "My community, timelines & local heritage", "Primary sources, inscriptions & stories", "Map-based historical tracing"] },
+    { title: "Geography — Earth, Resources & Climate", subtopics: ["Physical features, rivers & soils", n >= 9 ? "Drainage, monsoon & contemporary India" : "Landforms, weather & natural vegetation", "Sustainable resource management"] },
+    { title: "Civics — Democracy, Rights & Governance", subtopics: [n >= 9 ? "Constitutional design & electoral politics" : "Local self-government & community rules", "Fundamental rights, duties & equality", "Role of Parliament & Judiciary"] },
+    { title: "Economics & Everyday Society", subtopics: [n >= 9 ? "Development, sectors of economy & globalisation" : "Goods, services & livelihoods", "Financial awareness & cooperation", "Case studies from Uttarakhand & India"] },
+    { title: "Map Work, Inquiry & Project Portfolio", subtopics: ["Political & physical map identification", "Field survey / heritage exhibition model", "Term-end analytical presentation"] },
+  ];
+  // Science / EVS default
   return [
     { title: "Living Systems & Environment", subtopics: ["Plants, animals & ecosystems", "Nutrition, health & adaptation", "Biodiversity stewardship"] },
     { title: "Matter, Materials & Change", subtopics: ["States of matter & separation", "Acids, bases & chemical changes", "Everyday materials"] },
@@ -287,18 +294,18 @@ export function buildFullSyllabusCatalog() {
   const plan = [
     ["JKG", ["English (Phonics & Early Literacy)", "Hindi (Akshar & Kavita)", "Mathematics (Numbers & Shapes)", "EVS / General Awareness", "Art, Craft & Motor Skills"]],
     ["SKG", ["English (Phonics & Early Literacy)", "Hindi (Akshar & Kavita)", "Mathematics (Numbers & Shapes)", "EVS / General Awareness", "Art, Craft & Motor Skills"]],
-    ["1", ["English", "Hindi", "Mathematics", "EVS", "Computer Science (Foundations)", "General Knowledge & Moral Science"]],
-    ["2", ["English", "Hindi", "Mathematics", "EVS", "Computer Science (Foundations)", "General Knowledge & Moral Science"]],
-    ["3", ["English", "Hindi", "Mathematics", "Science", "Social Studies", "Computer Science (Foundations)", "General Knowledge & Moral Science"]],
-    ["4", ["English", "Hindi", "Mathematics", "Science", "Social Studies", "Computer Science (Foundations)", "General Knowledge & Moral Science"]],
-    ["5", ["English", "Hindi", "Mathematics", "Science", "Social Studies", "Computer Science (Foundations)", "General Knowledge & Moral Science"]],
+    ["1", ["English", "Hindi", "Mathematics", "Environmental Studies (EVS)", "Computer Science (Foundations)", "General Knowledge & Moral Science"]],
+    ["2", ["English", "Hindi", "Mathematics", "Environmental Studies (EVS)", "Computer Science (Foundations)", "General Knowledge & Moral Science"]],
+    ["3", ["English", "Hindi", "Mathematics", "Environmental Studies (EVS)", "Science", "Social Studies", "Computer Science (Foundations)", "General Knowledge & Moral Science"]],
+    ["4", ["English", "Hindi", "Mathematics", "Environmental Studies (EVS)", "Science", "Social Studies", "Computer Science (Foundations)", "General Knowledge & Moral Science"]],
+    ["5", ["English", "Hindi", "Mathematics", "Environmental Studies (EVS)", "Science", "Social Studies", "Computer Science (Foundations)", "General Knowledge & Moral Science"]],
     ["6", ["English", "Hindi", "Mathematics", "Science", "Social Science", "Computer Science (Coding & AI Basics)", "Sanskrit / Third Language"]],
     ["7", ["English", "Hindi", "Mathematics", "Science", "Social Science", "Computer Science (Coding & AI Basics)", "Sanskrit / Third Language"]],
     ["8", ["English", "Hindi", "Mathematics", "Science", "Social Science", "Computer Science (Coding & AI Basics)", "Sanskrit / Third Language"]],
     ["9", ["English Language & Literature", "Hindi Course A", "Mathematics (Standard)", "Science (Theory + Practical)", "Social Science", "Information Technology / Computer Applications"]],
     ["10", ["English Language & Literature", "Hindi Course A", "Mathematics (Standard)", "Science (Theory + Practical)", "Social Science", "Information Technology / Computer Applications"]],
-    ["11", ["English Core", "Physics", "Chemistry", "Mathematics", "Biology", "Computer Science", "Accountancy", "Business Studies", "Economics", "Applied Maths / IP", "History", "Political Science", "Geography", "Psychology / Sociology"]],
-    ["12", ["English Core", "Physics", "Chemistry", "Mathematics", "Biology", "Computer Science", "Accountancy", "Business Studies", "Economics", "Applied Maths / IP", "History", "Political Science", "Geography", "Psychology / Sociology"]],
+    ["11", ["English Core", "Physics", "Chemistry", "Mathematics", "Biology", "Computer Science (Python & SQL)", "Accountancy", "Business Studies", "Economics", "Applied Maths / IP", "History", "Political Science", "Geography", "Psychology / Sociology"]],
+    ["12", ["English Core", "Physics", "Chemistry", "Mathematics", "Biology", "Computer Science (Python & SQL)", "Accountancy", "Business Studies", "Economics", "Applied Maths / IP", "History", "Political Science", "Geography", "Psychology / Sociology"]],
   ];
 
   for (const [cls, subjects] of plan) {

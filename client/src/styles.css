@@ -890,3 +890,10 @@ td b{color:#0F172A}
   font-weight:700;
 }
 .syllabus-wing-chip.active{background:#0F2140;color:#F7E7B4;border-color:#D4AF37}
+@media print{
+  .syllabus-preview-modal{max-width:100%!important;width:100%!important;max-height:none!important;overflow:visible!important;box-shadow:none!important;border:0!important;padding:0!important;margin:0!important}
+  .syllabus-struct-table tr,.syllabus-meta-grid,.syllabus-structured h4{break-inside:avoid;page-break-inside:avoid}
+  .syllabus-struct-table thead{display:table-header-group}
+  .syllabus-struct-table th{background:#0F2140!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .lh-divider,.lh-doc-pill{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
