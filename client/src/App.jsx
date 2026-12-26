@@ -789,7 +789,6 @@ function PortalSelector() {
     { key: "teacher", to: "/login/teacher", label: "Teacher", desc: "Attendance, grading, timetable & live classes", icon: BookOpen, accent: "navy" },
     { key: "student", to: "/login/student", label: "Student", desc: "Timetable, results, quizzes, notes & fees", icon: GraduationCap, accent: "gold" },
     { key: "parent", to: "/login/parent", label: "Parent", desc: "Child progress, teachers, fees & TC requests", icon: Users, accent: "maroon" },
-    ["accountant", Wallet, "Accounts Desk", "Fees, scholarships, ledger and payroll.", "/images/portal-parent.png"],
   ];
 
   return (
