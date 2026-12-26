@@ -269,7 +269,7 @@ async function removeUploadedFile(fileUrl) {
   }
 }
 
-const validPortalRoles = ["student", "teacher", "parent", "librarian"];
+const validPortalRoles = ["student", "teacher", "parent", "librarian", "accountant"];
 
 async function portalLogin(role, req, res) {
   if (!validPortalRoles.includes(role)) return failAuth(res);
@@ -1267,6 +1267,7 @@ app.get(
 app.get(
   "/api/fees",
   auth,
+  allow("admin", "accountant", "student", "parent"),
   asyncHandler(async (req, res) => {
     const filter = { isDeleted: { $ne: true } };
     const role = roleOf(req);
@@ -1289,7 +1290,7 @@ app.get(
 app.post(
   "/api/fees",
   auth,
-  allow("admin"),
+  allow("admin", "accountant"),
   asyncHandler(async (req, res) => {
     if (
       !req.body.student ||
@@ -1341,7 +1342,7 @@ app.post(
 app.patch(
   "/api/fees/:id",
   auth,
-  allow("admin"),
+  allow("admin", "accountant"),
   asyncHandler(async (req, res) => {
     if (!["due", "pending", "overdue", "paid", "partial"].includes(req.body.status)) {
       return res.status(400).json({ message: "Invalid fee status." });

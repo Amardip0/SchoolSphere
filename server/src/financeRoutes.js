@@ -6,6 +6,7 @@ const router = express.Router();
 
 const baseSalaryFor = user => {
   const dept = String(user.department || "");
+  if (user.role === "accountant") return 35000;
   if (user.role === "librarian") return 28000;
   if (dept === "Pre-Primary") return 24000;
   if (dept === "Primary") return 30000;
@@ -38,11 +39,11 @@ router.get(
   }),
 );
 
-/* ---------------- Parent / Student / Admin Fee Payment ---------------- */
+/* ---------------- Parent / Student / Accountant / Admin Fee Payment ---------------- */
 router.post(
   "/fees/:id/pay",
   auth,
-  allow("parent", "student", "admin"),
+  allow("parent", "student", "admin", "accountant"),
   asyncHandler(async (req, res) => {
     const role = roleOf(req);
     const fee = await Fee.findOne({ _id: req.params.id, isDeleted: { $ne: true } })
@@ -74,10 +75,10 @@ router.post(
       return res.status(400).json({ message: `Amount cannot exceed the remaining balance of ₹${balance.toLocaleString("en-IN")}.` });
     }
 
-    const allowedModes = ["UPI", "Bank Transfer", "Card"];
+    const allowedModes = ["UPI", "Cash", "Bank Transfer", "Card", "Cheque"];
     const paymentMode = allowedModes.includes(req.body.paymentMode) ? req.body.paymentMode : "UPI";
     const transactionRef = String(req.body.transactionRef || "").trim()
-      || `${paymentMode === "UPI" ? "UPI" : paymentMode === "Card" ? "CRD" : "BNK"}-${Date.now().toString().slice(-8)}`;
+      || `${paymentMode === "UPI" ? "UPI" : paymentMode === "Card" ? "CRD" : paymentMode === "Cash" ? "CSH" : paymentMode === "Cheque" ? "CHQ" : "BNK"}-${Date.now().toString().slice(-8)}`;
 
     const nextPaid = Math.min(total, alreadyPaid + requestedAmount);
     const nextStatus = nextPaid >= total ? "paid" : "partial";
@@ -134,17 +135,21 @@ router.post(
   }),
 );
 
-/* ---------------- Admin Finance Summary & Revenue Breakdown ---------------- */
+/* ---------------- Admin & Accountant Finance Summary & Revenue Breakdown ---------------- */
 router.get(
   "/finance/summary",
   auth,
-  allow("admin"),
+  allow("admin", "accountant"),
   asyncHandler(async (_, res) => {
-    const [fees, libIssues, entries, salaries] = await Promise.all([
-      Fee.find({ isDeleted: { $ne: true } }, "title amount paidAmount status").lean(),
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const [fees, libIssues, entries, salaries, txnsToday] = await Promise.all([
+      Fee.find({ isDeleted: { $ne: true } }, "title amount paidAmount status paidAt").lean(),
       BookIssue.find({}, "totalDue fineAmount extraCharges lateFine fineStatus").lean(),
       FinanceEntry.find().lean(),
       SalaryRecord.find().lean(),
+      PaymentTransaction.find({
+        paidAt: { $gte: new Date(`${todayStr}T00:00:00.000Z`) },
+      }, "amount").lean(),
     ]);
 
     let tuitionFees = 0;
@@ -163,6 +168,8 @@ router.get(
         else tuitionFees += paid;
       }
     }
+
+    const todayCollection = txnsToday.reduce((s, t) => s + Number(t.amount || 0), 0);
 
     let libraryFinesCollected = 0;
     let libraryFinesPending = 0;
@@ -192,6 +199,7 @@ router.get(
         otherIncome,
       },
       totals: {
+        todayCollection,
         totalRevenueCollected,
         totalPendingReceivables,
         salariesPaid,
@@ -355,12 +363,26 @@ router.delete(
 
 /* ---------------- Staff Payroll / Salary Slips ---------------- */
 router.get(
+  "/payroll/my-slips",
+  auth,
+  allow("teacher", "librarian", "accountant"),
+  asyncHandler(async (req, res) => {
+    const records = await SalaryRecord.find({ staffId: req.user._id })
+      .populate("staffId", "name email role department designation employeeId")
+      .sort({ year: -1, createdAt: -1 })
+      .limit(200)
+      .lean();
+    return res.json(records);
+  }),
+);
+
+router.get(
   "/payroll/salaries",
   auth,
-  allow("admin", "teacher", "librarian"),
+  allow("admin", "accountant", "teacher", "librarian"),
   asyncHandler(async (req, res) => {
     const role = roleOf(req);
-    const filter = role === "admin" ? {} : { staffId: req.user._id };
+    const filter = ["admin", "accountant"].includes(role) ? {} : { staffId: req.user._id };
     if (req.query.month && req.query.month !== "All") filter.month = req.query.month;
     const records = await SalaryRecord.find(filter)
       .populate("staffId", "name email role department designation employeeId")
@@ -378,7 +400,7 @@ router.post(
   asyncHandler(async (req, res) => {
     const month = String(req.body.month || "December 2026");
     const year = Number(req.body.year || 2026);
-    const staff = await User.find({ role: { $in: ["teacher", "librarian"] }, isDeleted: { $ne: true } }).lean();
+    const staff = await User.find({ role: { $in: ["teacher", "librarian", "accountant"] }, isDeleted: { $ne: true } }).lean();
     let created = 0;
     for (const s of staff) {
       const exists = await SalaryRecord.exists({ staffId: s._id, month, year });

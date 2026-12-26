@@ -21,6 +21,7 @@ const FinancePage = lazy(() => import("./components/FinancePage"));
 import { BankDetailsCard } from "./components/FinancePage";
 const AdminToolsPage = lazy(() => import("./components/AdminToolsPage"));
 const ChildOverviewPage = lazy(() => import("./components/ChildOverviewPage"));
+const AccountantPage = lazy(() => import("./components/AccountantPage"));
 import { TableFilterBar, PaginationFooter, WeeklyTimetableGrid, classRank, naturalCompare } from "./components/TableFilterBar";
 import {
   GraduationCap, LayoutDashboard, Users, CalendarDays, ClipboardCheck, BookOpen,
@@ -75,19 +76,16 @@ const navByRole = {
   student: [
     ["Overview", "dashboard"],
     ["My attendance", "attendance"],
-    ["My results", "marks"],
-    ["Notes & resources", "notes"],
-    ["Timetable", "timetable"],
-    ["Fees", "fees"],
-    ["ID Cards", "idcards"],
-    ["Transport", "transport"],
+    ["Class Timetable", "timetable"],
     ["Exams & Admit", "exams"],
+    ["My results", "marks"],
     ["Weekly Quizzes", "quizzes"],
+    ["Notes & resources", "notes"],
+    ["Fees & Receipts", "fees"],
     ["Library", "library"],
-    ["My Salary Slips", "finance"],
-    ["PTM & Feedback", "ptm"],
-    ["Live chat", "chat"],
+    ["Transport", "transport"],
     ["Announcements", "announcements"],
+    ["Live chat", "chat"],
     ["Profile", "profile"],
   ],
   parent: [
@@ -97,19 +95,33 @@ const navByRole = {
     ["Class Timetable", "timetable"],
     ["Exams & Admit", "exams"],
     ["Results", "marks"],
+    ["Weekly Quizzes", "quizzes"],
     ["Fees & Payments", "fees"],
     ["Transport", "transport"],
     ["PTM & Feedback", "ptm"],
-    ["Weekly Quizzes", "quizzes"],
-    ["Live chat", "chat"],
+    ["TC / Withdrawal Request", "child-overview"],
     ["Announcements", "announcements"],
+    ["Live chat", "chat"],
+    ["Profile", "profile"],
+  ],
+  accountant: [
+    ["Overview", "dashboard"],
+    ["Fee Counter & Receipts", "fees-counter"],
+    ["Pending Dues", "dues"],
+    ["Finance & Ledger", "ledger"],
+    ["Staff Payroll", "payroll"],
+    ["TC Fee Clearance", "tc-clearance"],
+    ["Bank Details", "bank"],
+    ["Announcements", "announcements"],
+    ["Live chat", "chat"],
     ["Profile", "profile"],
   ],
   librarian: [
+    ["Overview", "dashboard"],
     ["Library", "library"],
     ["My Salary Slips", "finance"],
-    ["Live chat", "chat"],
     ["Announcements", "announcements"],
+    ["Live chat", "chat"],
     ["Profile", "profile"],
   ],
 };
@@ -128,6 +140,14 @@ const icons = {
   Admissions: FileText,
   Fees: Wallet,
   "Fees & Payments": Wallet,
+  "Fees & Receipts": Wallet,
+  "Fee Counter & Receipts": Wallet,
+  "Pending Dues": Wallet,
+  "Finance & Ledger": TrendingUp,
+  "Staff Payroll": Wallet,
+  "TC Fee Clearance": FileText,
+  "TC / Withdrawal Request": FileText,
+  "Bank Details": Building2,
   "Finance & Payroll": Wallet,
   "My Salary Slips": Wallet,
   Letterhead: Printer,
@@ -192,6 +212,20 @@ const portals = {
     forgot: true,
     badge: "STUDENT ACCESS",
     backLabel: "Back to portals",
+    backFallback: "/login",
+  },
+  accountant: {
+    icon: Wallet,
+    image: "/images/portal-admin.png",
+    imageAlt: "Accountant finance ledger and fee counter illustration",
+    title: "Accounts & Finance Desk — Fee Counter, Ledger & Payroll",
+    subtitle: "Manage fee collections, receipts, pending dues, unified ledger, staff payroll, and TC fee clearance.",
+    eyebrow: "ACCOUNTS & FINANCE DESK",
+    endpoint: "/auth/login/accountant",
+    register: false,
+    forgot: false,
+    badge: "ACCOUNTS WORKSPACE",
+    backLabel: "Back to login",
     backFallback: "/login",
   },
   parent: {
@@ -348,7 +382,7 @@ function App() {
       <Suspense fallback={<div className="loader-screen"><BrandLogo size={48} /><div className="spinner" /><span>Loading module…</span></div>}>
         <Routes>
           <Route path="/" element={user ? <Workspace user={user} scope={scope} onLogout={logout} setUser={setUser} /> : <SchoolHomePage />} />
-          <Route path="/login" element={user ? <Navigate to="/dashboard" replace /> : <PortalSelector />} />
+          <Route path="/login" element={user ? <Navigate to="/dashboard" replace /> : <PortalSelector onLogin={login} />} />
           <Route path="/admin/login" element={<Navigate to="/login" replace />} />
           <Route path={adminPortalPath} element={user ? <Navigate to="/dashboard" replace /> : <AuthPage portal="admin" onLogin={login} />} />
           <Route path="/teacher/login" element={user ? <Navigate to="/dashboard" replace /> : <AuthPage portal="teacher" onLogin={login} />} />
@@ -356,6 +390,7 @@ function App() {
           <Route path="/student/register" element={user ? <Navigate to="/dashboard" replace /> : <AuthPage portal="student" initialMode="register" onLogin={login} />} />
           <Route path="/parent/login" element={user ? <Navigate to="/dashboard" replace /> : <AuthPage portal="parent" onLogin={login} />} />
           <Route path="/librarian/login" element={user ? <Navigate to="/dashboard" replace /> : <AuthPage portal="librarian" onLogin={login} />} />
+          <Route path="/accountant/login" element={user ? <Navigate to="/dashboard" replace /> : <AuthPage portal="accountant" onLogin={login} />} />
           <Route path="/notices" element={<NoticeBoardPage BrandLogo={BrandLogo} />} />
           <Route path="/notices/:id" element={<NoticeBoardPage BrandLogo={BrandLogo} />} />
           <Route path="/faculty" element={<FacultyPage BrandLogo={BrandLogo} />} />
@@ -726,8 +761,16 @@ function SchoolHomePage() {
   );
 }
 
-function PortalSelector() {
+function PortalSelector({ onLogin }) {
   const navigate = useNavigate();
+  const [selectedRole, setSelectedRole] = useState("student");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPass, setShowPass] = useState(false);
+  const [remember, setRemember] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
   useEffect(() => {
     const onKeyDown = event => {
       if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === "a") {
@@ -738,43 +781,176 @@ function PortalSelector() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [navigate]);
-  const cards = [
-    ["student", GraduationCap, "Student Hub", "Timetables, results, notes and fees.", "/images/portal-student.png"],
-    ["teacher", BookOpen, "Faculty Portal", "Attendance, grading and lesson resources.", "/images/portal-teacher.png"],
-    ["parent", Users, "Parent Connect", "Follow attendance, progress and fees.", "/images/portal-parent.png"],
-    ["librarian", Library, "Librarian Desk", "Catalog, issue, renew, returns and fines.", "/images/portal-teacher.png"],
+
+  const demoRoles = [
+    { key: "admin", group: "staff", label: "Admin / Principal", hint: "principal@amardip.me", email: "principal@amardip.me", icon: ShieldCheck, endpoint: "/auth/admin/login" },
+    { key: "accountant", group: "staff", label: "Accountant", hint: "accountant@amardip.me", email: "accountant@amardip.me", icon: Wallet, endpoint: "/auth/login/accountant" },
+    { key: "librarian", group: "staff", label: "Librarian", hint: "librarian@amardip.me", email: "librarian@amardip.me", icon: Library, endpoint: "/auth/login/librarian" },
+    { key: "teacher", group: "academic", label: "Teacher", hint: "Priya Nair", email: "priya.nair@school.amardip.me", icon: BookOpen, endpoint: "/auth/login/teacher" },
+    { key: "student", group: "academic", label: "Student", hint: "Demo Student", email: "aarav.sharma.jkg@school.amardip.me", icon: GraduationCap, endpoint: "/auth/login/student" },
+    { key: "parent", group: "academic", label: "Parent", hint: "Demo Parent", email: "parent.aarav.sharma.jkg@school.amardip.me", icon: Users, endpoint: "/auth/login/parent" },
   ];
+
+  const activeConfig = demoRoles.find(r => r.key === selectedRole) || demoRoles[4];
+
+  const handleLogin = async e => {
+    e.preventDefault();
+    if (!email.trim() || !password) {
+      setError("Please enter your email address and password.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      const res = await api.post(activeConfig.endpoint, { email: email.trim(), password });
+      if (remember) localStorage.setItem("ss_remember_email", email.trim());
+      else localStorage.removeItem("ss_remember_email");
+      if (onLogin) onLogin(res.data);
+    } catch (err) {
+      setError(err.response?.data?.message || "Invalid email or password for the selected role.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const applyDemo = roleItem => {
+    setSelectedRole(roleItem.key);
+    setEmail(roleItem.email);
+    setPassword("SchoolSphere@123");
+    setError("");
+  };
+
+  useEffect(() => {
+    const saved = localStorage.getItem("ss_remember_email");
+    if (saved) setEmail(saved);
+  }, []);
+
   return (
-    <div className="public-page selector-page">
-      <div className="public-nav">
-        <Link to="/" className="brand-lockup brand-link">
-          <BrandLogo size={38} />
-          <span>SchoolSphere<span className="brand-dot">.</span></span>
-        </Link>
-        <Link to="/admission" className="public-nav-link">
-          Admission enquiry <ArrowUpRight size={15} />
-        </Link>
-      </div>
-      <div className="selector-hero">
-        <div className="eyebrow">CHOOSE YOUR PORTAL</div>
-        <h1>Welcome back to <em>your campus.</em></h1>
-        <p>Pick the space that fits your role. Each portal has its own secure sign-in and workspace.</p>
-        <div className="selector-grid">
-          {cards.map(([key, Icon, title, desc, img]) => (
-            <button key={key} type="button" className={`selector-card selector-${key}`} onClick={() => navigate(`/${key}/login`)}>
-              <div className="selector-thumb">
-                <img src={img} alt={`${title} preview`} loading="eager" />
-              </div>
-              <div className="selector-card-body">
-                <div className="selector-icon"><Icon size={22} /></div>
-                <div><b>{title}</b><p>{desc}</p></div>
-                <span>Continue <ArrowUpRight size={15} /></span>
-              </div>
-            </button>
-          ))}
+    <div className="login-split-shell">
+      <aside className="login-brand-panel">
+        <div className="login-brand-top">
+          <Link to="/" className="brand-lockup brand-link login-logo-link">
+            <BrandLogo size={42} />
+            <span>SchoolSphere<span className="brand-dot">.</span></span>
+          </Link>
+          <Link to="/" className="login-home-back">
+            <ArrowLeft size={14} /> Back to School Home
+          </Link>
         </div>
-      </div>
-      <footer className="public-footer">© {new Date().getFullYear()} SchoolSphere ERP · One connected <Link to={adminPortalPath} style={{ color: "inherit", textDecoration: "none" }}>campus</Link></footer>
+
+        <div className="login-brand-hero">
+          <span className="login-ay-badge">Academic Year 2026–27</span>
+          <h1>Sunrise Academy<br /><em>Connected Campus ERP</em></h1>
+          <p>One secure, role-isolated workspace for Administration, Accounts, Library, Faculty, Students, and Families.</p>
+
+          <div className="login-highlights">
+            <div><CheckCircle2 size={15} /><span>CBSE Aligned</span></div>
+            <div><CheckCircle2 size={15} /><span>KG–12 Full ERP</span></div>
+            <div><CheckCircle2 size={15} /><span>Strict Role Isolation</span></div>
+          </div>
+        </div>
+
+        <div className="login-brand-foot">
+          <span>© {new Date().getFullYear()} Sunrise Academy · SchoolSphere ERP</span>
+          <Link to="/admission">Admission Enquiry →</Link>
+        </div>
+      </aside>
+
+      <main className="login-form-panel">
+        <div className="login-card">
+          <div className="login-mobile-nav">
+            <Link to="/" className="brand-lockup brand-link">
+              <BrandLogo size={34} />
+              <span>SchoolSphere<span className="brand-dot">.</span></span>
+            </Link>
+            <Link to="/" className="login-mobile-home"><ArrowLeft size={13} /> Home</Link>
+          </div>
+
+          <div className="eyebrow">SIGN IN</div>
+          <h2>Welcome back</h2>
+          <p className="muted" style={{ marginBottom: 16 }}>
+            Signing in as <b>{activeConfig.label}</b>. Choose a role below or enter your school credentials.
+          </p>
+
+          {error && <div className="notice error" role="alert">{error}</div>}
+
+          <form onSubmit={handleLogin} className="auth-form">
+            <Field
+              label="Email address"
+              type="email"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              placeholder="name@amardip.me"
+              autoComplete="email"
+              required
+            />
+            <PasswordField
+              label="Password"
+              name="password"
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              show={showPass}
+              toggle={() => setShowPass(s => !s)}
+              autoComplete="current-password"
+            />
+            <div className="login-form-meta">
+              <label className="login-remember">
+                <input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} />
+                <span>Remember me</span>
+              </label>
+              <Link to="/student/register" className="login-reg-link">New student?</Link>
+            </div>
+            <button type="submit" className="primary-btn full" disabled={busy}>
+              {busy ? <><span className="tiny-spinner" /> Signing in…</> : <>Sign in to {activeConfig.label} <ArrowUpRight size={16} /></>}
+            </button>
+          </form>
+
+          <div className="demo-switcher">
+            <div className="demo-switcher-head">
+              <span>Quick Demo Access</span>
+              <small>Password: <code>SchoolSphere@123</code></small>
+            </div>
+
+            <div className="demo-group-label">Staff &amp; Administration</div>
+            <div className="demo-grid">
+              {demoRoles.filter(r => r.group === "staff").map(item => {
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    className={`demo-tile ${selectedRole === item.key ? "active" : ""}`}
+                    onClick={() => applyDemo(item)}
+                  >
+                    <Icon size={15} />
+                    <div><b>{item.label}</b><small>{item.hint}</small></div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="demo-group-label">Academics &amp; Families</div>
+            <div className="demo-grid">
+              {demoRoles.filter(r => r.group === "academic").map(item => {
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    className={`demo-tile ${selectedRole === item.key ? "active" : ""}`}
+                    onClick={() => applyDemo(item)}
+                  >
+                    <Icon size={15} />
+                    <div><b>{item.label}</b><small>{item.hint}</small></div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="security-note"><ShieldCheck size={14} /> Protected sign-in · Strict 6-role isolation</div>
+        </div>
+      </main>
     </div>
   );
 }
@@ -1260,6 +1436,19 @@ function Workspace({ user, scope, onLogout, setUser }) {
             <motion.div key={current} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -5 }} transition={{ duration: 0.2 }}>
               {current === "dashboard" && user.role === "librarian" ? (
                 <LibraryPage user={user} />
+              ) : user.role === "accountant" && ["dashboard", "fees-counter", "dues", "ledger", "payroll", "tc-clearance", "bank"].includes(current) ? (
+                <AccountantPage
+                  user={user}
+                  initialTab={
+                    current === "fees-counter"
+                      ? "fees"
+                      : current === "tc-clearance"
+                        ? "tc"
+                        : current === "dashboard"
+                          ? "overview"
+                          : current
+                  }
+                />
               ) : current === "dashboard" ? (
                 <Dashboard user={user} setPage={goToLabel} goToKey={goToKey} />
               ) : current === "child-overview" ? (

@@ -166,6 +166,13 @@ export default function QuizzesPage({ user }) {
             <div className="field"><label>Title</label><input value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} required /></div>
             <div className="field"><label>Class</label><select value={form.className} onChange={e => setForm(p => ({ ...p, className: e.target.value }))}>{allowedClasses.map(c => <option key={c} value={c}>Class {c}</option>)}</select></div>
             <div className="field"><label>Subject</label><input value={form.subject} onChange={e => setForm(p => ({ ...p, subject: e.target.value }))} required /></div>
+            <div className="field">
+              <label>Semester / Term</label>
+              <select value={form.term || "Semester 1 / Term 1"} onChange={e => setForm(p => ({ ...p, term: e.target.value }))}>
+                <option value="Semester 1 / Term 1">Semester 1 / Term 1</option>
+                <option value="Semester 2 / Term 2">Semester 2 / Term 2</option>
+              </select>
+            </div>
             <div className="field"><label>Week #</label><input type="number" min="1" value={form.weekNumber} onChange={e => setForm(p => ({ ...p, weekNumber: e.target.value }))} /></div>
             <div className="field"><label>Duration (mins)</label><input type="number" min="1" value={form.durationMinutes} onChange={e => setForm(p => ({ ...p, durationMinutes: e.target.value }))} /></div>
             <div className="field"><label>Deadline</label><input type="date" value={form.deadline} onChange={e => setForm(p => ({ ...p, deadline: e.target.value }))} /></div>

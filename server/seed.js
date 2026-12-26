@@ -339,7 +339,33 @@ async function seed() {
     isDeleted: false,
   };
 
-  const users = [...teachers, librarian, ...students, ...parents];
+  const accountant = {
+    _id: new ObjectId(),
+    name: "Meenakshi Iyer",
+    email: "accountant@amardip.me",
+    password: passwordHash,
+    role: "accountant",
+    phone: "9825099002",
+    emergencyContact: "9825999002",
+    dob: "1984-09-11",
+    gender: "Female",
+    bloodGroup: "B+",
+    address: "45, Navrangpura, Ahmedabad",
+    employeeId: "EMP-SA-ACC1",
+    cardCode: "SA-26-ACC-001",
+    designation: "Senior Accountant",
+    department: "Accounts & Finance",
+    qualification: "M.Com, Tally/ERP Specialist",
+    experienceYears: 12,
+    joiningDate: "2016-04-10",
+    bio: "Manages school fee collections, revenue ledger, staff payroll, bank reconciliations, and TC fee clearance.",
+    academicYear: "2026-27",
+    status: "active",
+    emailVerified: true,
+    isDeleted: false,
+  };
+
+  const users = [...teachers, librarian, accountant, ...students, ...parents];
 
   // Wing-respecting timetable (no KG-to-12 mismatch!)
   const slots = [
@@ -624,6 +650,8 @@ async function seed() {
       title: "Week 1 — Fractions & Decimals Check",
       className: "6",
       subject: "Mathematics",
+      academicYear: "2026-27",
+      term: "Semester 1 / Term 1",
       weekNumber: 1,
       durationMinutes: 15,
       deadline: new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10),
@@ -641,6 +669,8 @@ async function seed() {
       title: "Week 2 — Basic Geometry Quiz",
       className: "6",
       subject: "Mathematics",
+      academicYear: "2026-27",
+      term: "Semester 2 / Term 2",
       weekNumber: 2,
       durationMinutes: 10,
       deadline: new Date(Date.now() + 12 * 86400000).toISOString().slice(0, 10),
@@ -769,6 +799,7 @@ async function seed() {
   ];
 
   const baseSalaryFor = s => {
+    if (s.role === "accountant") return 35000;
     if (s.role === "librarian") return 28000;
     if (s.department === "Pre-Primary") return 24000;
     if (s.department === "Primary") return 30000;
@@ -777,7 +808,7 @@ async function seed() {
     if (s.department === "Senior Secondary") return 50000;
     return 32000;
   };
-  const staffForPayroll = [...teachers, librarian];
+  const staffForPayroll = [...teachers, librarian, accountant];
   const salaryrecords = [];
   for (const [mIdx, [month, year]] of [["November 2026", 2026], ["December 2026", 2026]].entries()) {
     staffForPayroll.forEach((st, idx) => {
@@ -846,11 +877,12 @@ async function seed() {
 
   console.log(`\nSeed completed in database "${dbName}".`);
   console.log(`Password for all accounts: ${demoPassword}`);
-  console.log(`Admin login:     ${admin.email}`);
-  console.log(`Librarian login: ${librarian.email}`);
-  console.log(`Teacher login:   ${teachers[10].email}`);
-  console.log(`Student login: ${students[0].email}`);
-  console.log(`Parent login:  ${parents[0].email}`);
+  console.log(`Admin login:      ${admin.email}`);
+  console.log(`Accountant login: ${accountant.email}`);
+  console.log(`Librarian login:  ${librarian.email}`);
+  console.log(`Teacher login:    ${teachers[10].email}`);
+  console.log(`Student login:    ${students[0].email}`);
+  console.log(`Parent login:     ${parents[0].email}`);
 }
 
 try {

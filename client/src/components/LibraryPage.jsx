@@ -19,6 +19,7 @@ export default function LibraryPage({ user }) {
   const [roleTab, setRoleTab] = useState("all");
   const [classFilter, setClassFilter] = useState("All");
   const [search, setSearch] = useState("");
+  const [tcRequests, setTcRequests] = useState([]);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
@@ -157,6 +158,7 @@ export default function LibraryPage({ user }) {
               <button type="button" className={tab === "issue" ? "primary-btn" : "outline-btn"} onClick={() => setTab("issue")}>Issue / Return</button>
               <button type="button" className={tab === "fines" ? "primary-btn" : "outline-btn"} onClick={() => setTab("fines")}>Pending & Fines</button>
               <button type="button" className={tab === "history" ? "primary-btn" : "outline-btn"} onClick={() => setTab("history")}>History</button>
+              <button type="button" className={tab === "tc" ? "primary-btn" : "outline-btn"} onClick={() => { setTab("tc"); api.get("/tc-requests").then(r => setTcRequests(Array.isArray(r.data) ? r.data : [])).catch(() => {}); }}>TC Clearance</button>
             </>
           ) : (
             <>
@@ -169,6 +171,56 @@ export default function LibraryPage({ user }) {
 
       {notice && <div className="notice success">{notice}</div>}
       {error && <div className="notice error">{error}</div>}
+
+      {isLibrarian && tab === "tc" && (
+        <div className="panel table-panel">
+          <div className="table-toolbar">
+            <div><b>TC Library Clearance (No-Dues)</b><small>{tcRequests.length} request(s)</small></div>
+            <button type="button" className="outline-btn" onClick={() => api.get("/tc-requests").then(r => setTcRequests(Array.isArray(r.data) ? r.data : [])).catch(() => {})}>Refresh</button>
+          </div>
+          {tcRequests.length ? (
+            <div className="table-scroll">
+              <table>
+                <thead><tr><th>Student</th><th>Unreturned Books</th><th>Unpaid Fines</th><th>Library Status</th><th>Action</th></tr></thead>
+                <tbody>
+                  {tcRequests.map(r => (
+                    <tr key={r._id}>
+                      <td><b>{r.student?.name || "Student"}</b><p className="cell-sub">Class {r.student?.className || "—"}-{r.student?.section || "A"}</p></td>
+                      <td>{r.unreturnedBooks}</td>
+                      <td>₹{Number(r.unpaidLibraryFines || 0).toLocaleString("en-IN")}</td>
+                      <td><span className={`status-pill ${r.libraryCleared ? "paid" : "overdue"}`}>{r.libraryCleared ? "Cleared" : "Pending"}</span></td>
+                      <td>
+                        {!r.libraryCleared ? (
+                          <button
+                            type="button"
+                            className="primary-btn pay-now-btn"
+                            onClick={async () => {
+                              setError("");
+                              setNotice("");
+                              try {
+                                await api.patch(`/tc-requests/${r._id}/library-clearance`);
+                                setNotice("Library clearance marked complete.");
+                                const res = await api.get("/tc-requests");
+                                setTcRequests(Array.isArray(res.data) ? res.data : []);
+                              } catch (err) {
+                                setError(err.response?.data?.message || "Cannot clear library dues while books/fines remain.");
+                              }
+                            }}
+                          >
+                            Mark Cleared
+                          </button>
+                        ) : <small style={{ color: "#059669", fontWeight: 700 }}>Cleared</small>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="empty-state"><b>No TC requests awaiting library clearance</b><p>Submitted parent TC requests will appear here automatically.</p></div>
+          )}
+        </div>
+      )}
 
       {isLibrarian && tab === "overview" && summary && (
         <>

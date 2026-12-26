@@ -1225,7 +1225,7 @@ router.post(
   auth,
   allow("admin", "teacher"),
   asyncHandler(async (req, res) => {
-    const { title, className, subject, weekNumber, durationMinutes, deadline, questions, isPublished } = req.body;
+    const { title, className, subject, academicYear, term, weekNumber, durationMinutes, deadline, questions, isPublished } = req.body;
     if (!title?.trim() || !className || !subject || !Array.isArray(questions) || !questions.length) {
       return res.status(400).json({ message: "Title, class, subject and at least one question are required." });
     }
@@ -1240,6 +1240,8 @@ router.post(
       title: title.trim(),
       className,
       subject,
+      academicYear: academicYear || "2026-27",
+      term: term || "Semester 1 / Term 1",
       weekNumber: Number(weekNumber || 1),
       durationMinutes: Number(durationMinutes || 15),
       deadline: deadline || "",
@@ -1664,7 +1666,7 @@ async function computeClearance(studentId) {
 router.get(
   "/tc-requests",
   auth,
-  allow("parent", "admin"),
+  allow("parent", "admin", "accountant", "librarian"),
   asyncHandler(async (req, res) => {
     const role = roleOf(req);
     const filter = role === "parent" ? { student: { $in: childIds(req.user) } } : {};
@@ -1678,7 +1680,12 @@ router.get(
       requests.map(async r => {
         const sid = r.student?._id || r.student;
         const live = sid ? await computeClearance(sid) : { feeCleared: false, pendingFeeAmount: 0, libraryCleared: false, unreturnedBooks: 0, unpaidLibraryFines: 0 };
-        return { ...r, ...live };
+        return {
+          ...r,
+          ...live,
+          feeCleared: Boolean(live.feeCleared || r.feeWaiverReason),
+          libraryCleared: Boolean(live.libraryCleared),
+        };
       }),
     );
     return res.json(enriched);
@@ -1730,6 +1737,74 @@ router.post(
 );
 
 router.patch(
+  "/tc-requests/:id/fee-clearance",
+  auth,
+  allow("accountant", "admin"),
+  asyncHandler(async (req, res) => {
+    const role = roleOf(req);
+    const existing = await TcRequest.findById(req.params.id).populate("student", "name className section rollNo admissionNo academicYear status dob");
+    if (!existing) return res.status(404).json({ message: "TC request not found." });
+    const clearance = await computeClearance(existing.student?._id || existing.student);
+    const waiverReason = String(req.body.feeWaiverReason || "").trim();
+    if (!clearance.feeCleared && !(role === "admin" && waiverReason)) {
+      return res.status(400).json({
+        message: `Cannot mark Fee Dues Cleared: ₹${clearance.pendingFeeAmount.toLocaleString("en-IN")} unpaid dues remain.`,
+      });
+    }
+    const updated = await TcRequest.findByIdAndUpdate(
+      req.params.id,
+      {
+        ...clearance,
+        feeCleared: true,
+        feeClearedByAccountant: req.user._id,
+        feeClearedAt: new Date(),
+        feeWaiverReason: waiverReason,
+        status: clearance.libraryCleared ? "Pending Visit & Clearance" : existing.status,
+      },
+      { new: true },
+    )
+      .populate("student", "name className section rollNo admissionNo academicYear status dob")
+      .populate("requestedBy", "name email phone")
+      .lean();
+    await audit(req, "tc-fee-cleared", "tcrequest", `${existing.student?.name || "Student"}${waiverReason ? ` (Waived: ${waiverReason})` : ""}`);
+    return res.json(updated);
+  }),
+);
+
+router.patch(
+  "/tc-requests/:id/library-clearance",
+  auth,
+  allow("librarian", "admin"),
+  asyncHandler(async (req, res) => {
+    const role = roleOf(req);
+    const existing = await TcRequest.findById(req.params.id).populate("student", "name className section rollNo admissionNo academicYear status dob");
+    if (!existing) return res.status(404).json({ message: "TC request not found." });
+    const clearance = await computeClearance(existing.student?._id || existing.student);
+    if (!clearance.libraryCleared && role !== "admin") {
+      return res.status(400).json({
+        message: `Cannot mark Library Cleared: ${clearance.unreturnedBooks} unreturned book(s) and ₹${clearance.unpaidLibraryFines} unpaid fine(s) remain.`,
+      });
+    }
+    const updated = await TcRequest.findByIdAndUpdate(
+      req.params.id,
+      {
+        ...clearance,
+        libraryCleared: true,
+        libraryClearedByLibrarian: req.user._id,
+        libraryClearedAt: new Date(),
+        status: clearance.feeCleared ? "Pending Visit & Clearance" : existing.status,
+      },
+      { new: true },
+    )
+      .populate("student", "name className section rollNo admissionNo academicYear status dob")
+      .populate("requestedBy", "name email phone")
+      .lean();
+    await audit(req, "tc-library-cleared", "tcrequest", `${existing.student?.name || "Student"}`);
+    return res.json(updated);
+  }),
+);
+
+router.patch(
   "/tc-requests/:id",
   auth,
   allow("admin"),
@@ -1738,8 +1813,18 @@ router.patch(
     if (!existing) return res.status(404).json({ message: "TC request not found." });
 
     const clearance = await computeClearance(existing.student?._id || existing.student);
+    const feeOk = Boolean(clearance.feeCleared || existing.feeWaiverReason || req.body.adminOverride);
+    const libOk = Boolean(clearance.libraryCleared || req.body.adminOverride);
     const nextVisit = req.body.inPersonVisitStatus || existing.inPersonVisitStatus;
     const nextStatus = req.body.status || existing.status;
+
+    if (nextStatus === "Approved & Issued" && !req.body.adminOverride) {
+      if (!feeOk || !libOk || nextVisit !== "Completed") {
+        return res.status(400).json({
+          message: "TC approval requires Fee Clearance, Library Clearance, and In-Person Visit Completed.",
+        });
+      }
+    }
 
     let tcRefNo = existing.tcRefNo || "";
     let issuedAt = existing.issuedAt || null;
@@ -1757,6 +1842,8 @@ router.patch(
       req.params.id,
       {
         ...clearance,
+        feeCleared: feeOk,
+        libraryCleared: libOk,
         inPersonVisitStatus: nextVisit,
         visitDate: req.body.visitDate ?? existing.visitDate,
         visitNotes: req.body.visitNotes ?? existing.visitNotes,
@@ -1774,6 +1861,133 @@ router.patch(
 
     await audit(req, "updated-tc", "tcrequest", `${existing.student?.name || "Student"} → ${nextStatus}${tcRefNo ? ` (${tcRefNo})` : ""}`);
     return res.json(updated);
+  }),
+);
+
+/* ---------------- Continuous Semester & Yearly Progress Engine ---------------- */
+router.get(
+  "/student/progress",
+  auth,
+  allow("student", "parent", "admin"),
+  asyncHandler(async (req, res) => {
+    const role = roleOf(req);
+    let sid = req.query.studentId ? String(req.query.studentId) : "";
+    if (role === "student") sid = String(req.user._id);
+    else if (role === "parent") {
+      const allowed = childIds(req.user);
+      if (!sid || !allowed.includes(sid)) sid = allowed[0] || "";
+    }
+    if (!sid) return res.json({ student: null, historyOptions: [], terms: {}, summary: {} });
+
+    const student = await User.findOne({ _id: sid, role: "student", isDeleted: { $ne: true } })
+      .select("name className section rollNo admissionNo academicYear academicHistory")
+      .lean();
+    if (!student) return res.status(404).json({ message: "Student not found." });
+
+    const [marks, quizzes, attempts, attendance] = await Promise.all([
+      Mark.find({ student: sid, published: true }).sort({ createdAt: 1 }).lean(),
+      Quiz.find({ className: student.className, isPublished: true }).sort({ weekNumber: 1 }).lean(),
+      QuizAttempt.find({ studentId: sid }).lean(),
+      Attendance.find({ student: sid }).lean(),
+    ]);
+
+    const attemptMap = new Map(attempts.map(a => [String(a.quizId), a]));
+    const quizRows = quizzes.map(q => {
+      const a = attemptMap.get(String(q._id));
+      return {
+        _id: q._id,
+        title: q.title,
+        subject: q.subject,
+        term: q.term || "Semester 1 / Term 1",
+        academicYear: q.academicYear || student.academicYear || "2026-27",
+        weekNumber: q.weekNumber,
+        totalMarks: q.totalMarks,
+        attempted: Boolean(a),
+        score: a ? a.score : null,
+        percentage: a ? a.percentage : null,
+        grade: a ? a.grade : null,
+      };
+    });
+
+    const calcAvg = list => {
+      if (!list.length) return 0;
+      const sumScore = list.reduce((s, x) => s + Number(x.score || 0), 0);
+      const sumMax = list.reduce((s, x) => s + Number(x.maxScore || 0), 0);
+      return sumMax > 0 ? Math.round((sumScore / sumMax) * 1000) / 10 : 0;
+    };
+
+    const sem1Marks = marks.filter(m => /term 1|semester 1|unit test 1|mid/i.test(`${m.term || ""} ${m.exam || ""}`));
+    const sem2Marks = marks.filter(m => /term 2|semester 2|unit test 2|final|annual|pre-board/i.test(`${m.term || ""} ${m.exam || ""}`));
+    const sem1Quizzes = quizRows.filter(q => /1/i.test(q.term || ""));
+    const sem2Quizzes = quizRows.filter(q => /2/i.test(q.term || ""));
+
+    const quizAvg = list => {
+      const done = list.filter(q => q.attempted && q.percentage !== null);
+      return done.length ? Math.round((done.reduce((s, q) => s + Number(q.percentage || 0), 0) / done.length) * 10) / 10 : 0;
+    };
+
+    const sem1ExamPct = calcAvg(sem1Marks);
+    const sem2ExamPct = calcAvg(sem2Marks);
+    const sem1QuizPct = quizAvg(sem1Quizzes);
+    const sem2QuizPct = quizAvg(sem2Quizzes);
+    const yearlyQuizPct = quizAvg(quizRows);
+    const yearlyExamPct = calcAvg(marks);
+    const yearlyCumulativePct = yearlyExamPct > 0 && yearlyQuizPct > 0
+      ? Math.round((yearlyExamPct * 0.8 + yearlyQuizPct * 0.2) * 10) / 10
+      : (yearlyExamPct || yearlyQuizPct);
+
+    const presentCount = attendance.filter(r => r.status === "present").length;
+    const lateCount = attendance.filter(r => r.status === "late").length;
+    const attendancePct = attendance.length ? Math.round(((presentCount + lateCount * 0.5) / attendance.length) * 100) : 0;
+
+    return res.json({
+      student,
+      historyOptions: [
+        ...(student.academicHistory || []).map(h => ({
+          label: `Class ${h.className}-${h.section || "A"} (${h.academicYear})`,
+          ...h,
+          isCurrent: false,
+        })),
+        {
+          label: `Class ${student.className}-${student.section || "A"} (${student.academicYear || "2026-27"}) · Current`,
+          className: student.className,
+          section: student.section,
+          academicYear: student.academicYear || "2026-27",
+          isCurrent: true,
+        },
+      ],
+      terms: {
+        sem1: {
+          label: "Semester 1 (Term 1)",
+          marks: sem1Marks,
+          quizzes: sem1Quizzes,
+          examPct: sem1ExamPct,
+          quizPct: sem1QuizPct,
+          overallPct: sem1ExamPct > 0 && sem1QuizPct > 0 ? Math.round((sem1ExamPct * 0.8 + sem1QuizPct * 0.2) * 10) / 10 : (sem1ExamPct || sem1QuizPct),
+          grade: gradeFor(sem1ExamPct || sem1QuizPct),
+        },
+        sem2: {
+          label: "Semester 2 (Term 2)",
+          marks: sem2Marks,
+          quizzes: sem2Quizzes,
+          examPct: sem2ExamPct,
+          quizPct: sem2QuizPct,
+          overallPct: sem2ExamPct > 0 && sem2QuizPct > 0 ? Math.round((sem2ExamPct * 0.8 + sem2QuizPct * 0.2) * 10) / 10 : (sem2ExamPct || sem2QuizPct),
+          grade: gradeFor(sem2ExamPct || sem2QuizPct),
+        },
+      },
+      summary: {
+        yearlyExamPct,
+        yearlyQuizPct,
+        yearlyCumulativePct,
+        overallGrade: gradeFor(yearlyCumulativePct),
+        totalExams: marks.length,
+        quizzesAttempted: quizRows.filter(q => q.attempted).length,
+        quizzesTotal: quizRows.length,
+        attendancePct,
+        promotionStatus: yearlyCumulativePct >= 33 ? "Pass / Eligible to Promote" : "Needs Improvement / Detain Risk",
+      },
+    });
   }),
 );
 
