@@ -4,8 +4,9 @@ import { api } from "../api";
 import { TableFilterBar, CLASS_LIST, classRank, naturalCompare } from "./TableFilterBar";
 
 export default function LibraryPage({ user }) {
-  const isLibrarian = ["admin", "librarian"].includes(user.role);
-  const [tab, setTab] = useState(isLibrarian ? "overview" : "catalog");
+  const isLibrarian = user.role === "librarian";
+  const isAdminOverview = user.role === "admin";
+  const [tab, setTab] = useState(isLibrarian || isAdminOverview ? "overview" : "catalog");
   const [summary, setSummary] = useState(null);
   const [books, setBooks] = useState([]);
   const [issues, setIssues] = useState([]);

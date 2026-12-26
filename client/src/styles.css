@@ -1037,3 +1037,200 @@ td b{color:#0F172A}
     transition:none!important;
   }
 }
+
+/* ---- Theme Toggle Button ---- */
+.theme-toggle-btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:36px;
+  height:36px;
+  border-radius:10px;
+  border:1px solid #CBD5E1;
+  background:#fff;
+  color:#0F2140;
+  transition:background .15s,border-color .15s,color .15s,transform .15s;
+}
+.theme-toggle-btn:hover{border-color:#D4AF37;background:#FFFBEB;transform:translateY(-1px)}
+
+/* ---- Full App-Wide Dark Mode (Eye-Friendly Deep Navy-Slate) ---- */
+html[data-theme="dark"]{
+  color-scheme:dark;
+  --ink:#F8FAFC;
+  --body-ink:#E2E8F0;
+  --muted:#94A3B8;
+  --line:#334155;
+  background:#0B1120;
+  color:#E2E8F0;
+}
+html[data-theme="dark"] body,
+html[data-theme="dark"] .app-shell,
+html[data-theme="dark"] .main-area,
+html[data-theme="dark"] .public-page,
+html[data-theme="dark"] .school-site,
+html[data-theme="dark"] .selector-page,
+html[data-theme="dark"] .auth-panel,
+html[data-theme="dark"] .login-form-panel{
+  background:#0B1120!important;
+  color:#E2E8F0!important;
+}
+html[data-theme="dark"] .sidebar,
+html[data-theme="dark"] .topbar,
+html[data-theme="dark"] .statusbar,
+html[data-theme="dark"] .site-nav,
+html[data-theme="dark"] .public-nav,
+html[data-theme="dark"] .public-header{
+  background:#111827!important;
+  border-color:#334155!important;
+  color:#E2E8F0!important;
+}
+html[data-theme="dark"] .panel,
+html[data-theme="dark"] .stat-card,
+html[data-theme="dark"] .card,
+html[data-theme="dark"] .auth-card,
+html[data-theme="dark"] .login-card,
+html[data-theme="dark"] .role-portal-card,
+html[data-theme="dark"] .selector-card,
+html[data-theme="dark"] .confirm-modal,
+html[data-theme="dark"] .command-palette,
+html[data-theme="dark"] .notification-panel,
+html[data-theme="dark"] .public-form,
+html[data-theme="dark"] .vc-card,
+html[data-theme="dark"] .syllabus-card{
+  background:#1E293B!important;
+  border-color:#334155!important;
+  color:#E2E8F0!important;
+}
+html[data-theme="dark"] h1,
+html[data-theme="dark"] h2,
+html[data-theme="dark"] h3,
+html[data-theme="dark"] h4,
+html[data-theme="dark"] .page-heading h1,
+html[data-theme="dark"] .section-head h3,
+html[data-theme="dark"] .panel-heading h3,
+html[data-theme="dark"] .stat-card>strong,
+html[data-theme="dark"] .table-toolbar b,
+html[data-theme="dark"] td b,
+html[data-theme="dark"] .role-portal-card b,
+html[data-theme="dark"] .nav-brand-name,
+html[data-theme="dark"] .side-brand b,
+html[data-theme="dark"] .top-profile b,
+html[data-theme="dark"] .user-mini-info b,
+html[data-theme="dark"] .confirm-modal h3,
+html[data-theme="dark"] .syllabus-card h3,
+html[data-theme="dark"] .vc-title{
+  color:#F8FAFC!important;
+}
+html[data-theme="dark"] .muted,
+html[data-theme="dark"] .page-heading p,
+html[data-theme="dark"] .section-head p,
+html[data-theme="dark"] .panel-heading p,
+html[data-theme="dark"] .table-toolbar small,
+html[data-theme="dark"] .stat-top,
+html[data-theme="dark"] .stat-card>small,
+html[data-theme="dark"] .nav-item,
+html[data-theme="dark"] .breadcrumb,
+html[data-theme="dark"] .statusbar,
+html[data-theme="dark"] .site-links a,
+html[data-theme="dark"] .role-portal-card small,
+html[data-theme="dark"] .confirm-modal p,
+html[data-theme="dark"] .syllabus-desc,
+html[data-theme="dark"] td{
+  color:#CBD5E1!important;
+}
+html[data-theme="dark"] th{
+  background:#0F172A!important;
+  color:#E2E8F0!important;
+  border-color:#334155!important;
+}
+html[data-theme="dark"] td,
+html[data-theme="dark"] .backdate-req-row,
+html[data-theme="dark"] .table-toolbar,
+html[data-theme="dark"] .user-mini,
+html[data-theme="dark"] .notification-row{
+  border-color:#334155!important;
+}
+html[data-theme="dark"] tbody tr:hover{background:#253349!important}
+html[data-theme="dark"] .field label{color:#E2E8F0!important}
+html[data-theme="dark"] .field input,
+html[data-theme="dark"] .field select,
+html[data-theme="dark"] .field textarea,
+html[data-theme="dark"] .chat-composer input,
+html[data-theme="dark"] .inline-select,
+html[data-theme="dark"] .search-box,
+html[data-theme="dark"] .search-box input,
+html[data-theme="dark"] .notices-select-group select,
+html[data-theme="dark"] .notices-search-wrap input,
+html[data-theme="dark"] .tfb-date,
+html[data-theme="dark"] .outline-btn,
+html[data-theme="dark"] .icon-button,
+html[data-theme="dark"] .theme-toggle-btn,
+html[data-theme="dark"] .school-switch,
+html[data-theme="dark"] .help-card{
+  background:#0F172A!important;
+  border-color:#475569!important;
+  color:#F8FAFC!important;
+}
+html[data-theme="dark"] .theme-toggle-btn{color:#F3D27A!important}
+html[data-theme="dark"] .nav-item:hover,
+html[data-theme="dark"] .nav-item.active{
+  background:#1E293B!important;
+  color:#F3D27A!important;
+}
+html[data-theme="dark"] .nav-item svg{color:#94A3B8}
+html[data-theme="dark"] .nav-item.active svg{color:#F3D27A}
+html[data-theme="dark"] .toppers-hero,
+html[data-theme="dark"] .syllabus-hero{
+  background:linear-gradient(135deg,#0F172A 0%,#1E293B 100%)!important;
+  border:1px solid #334155!important;
+}
+html[data-theme="dark"] .toppers-hero h1,
+html[data-theme="dark"] .syllabus-hero h1{color:#F8FAFC!important}
+html[data-theme="dark"] .toppers-hero p,
+html[data-theme="dark"] .syllabus-hero p{color:#CBD5E1!important}
+html[data-theme="dark"] .syllabus-wing-chip{
+  background:#0F172A;
+  color:#E2E8F0;
+  border-color:#475569;
+}
+html[data-theme="dark"] .syllabus-wing-chip.active{
+  background:#D4AF37;
+  color:#0F172A;
+  border-color:#D4AF37;
+}
+html[data-theme="dark"] .role-portal-cta{color:#F3D27A!important}
+
+/* Printable documents ALWAYS stay crisp Light/White mode even when Dark Mode is active */
+html[data-theme="dark"] .letterhead-sheet,
+html[data-theme="dark"] .id-card,
+html[data-theme="dark"] .print-sheet{
+  background:#FFFFFF!important;
+  color:#1E293B!important;
+}
+html[data-theme="dark"] .letterhead-sheet h1,
+html[data-theme="dark"] .letterhead-sheet h2,
+html[data-theme="dark"] .letterhead-sheet h4,
+html[data-theme="dark"] .letterhead-sheet b,
+html[data-theme="dark"] .id-card h3,
+html[data-theme="dark"] .id-card b,
+html[data-theme="dark"] .print-sheet h2,
+html[data-theme="dark"] .print-sheet b{
+  color:#0F2140!important;
+}
+html[data-theme="dark"] .letterhead-sheet td,
+html[data-theme="dark"] .letterhead-sheet p,
+html[data-theme="dark"] .letterhead-sheet li,
+html[data-theme="dark"] .id-card span,
+html[data-theme="dark"] .id-card .idc-addr{
+  color:#1E293B!important;
+}
+@media print{
+  html[data-theme="dark"],
+  html[data-theme="dark"] body,
+  html[data-theme="dark"] .app-shell,
+  html[data-theme="dark"] .main-area,
+  html[data-theme="dark"] .page-scroll{
+    background:#FFFFFF!important;
+    color:#0F172A!important;
+  }
+}

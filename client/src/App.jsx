@@ -26,7 +26,10 @@ const AccountantPage = lazy(() => import("./components/AccountantPage"));
 const ToppersPage = lazy(() => import("./components/ToppersPage"));
 const VirtualClassesPage = lazy(() => import("./components/VirtualClassesPage"));
 import SchoolLogo from "./components/SchoolLogo";
+import ThemeToggle, { initSavedTheme } from "./components/ThemeToggle";
 import { TableFilterBar, PaginationFooter, WeeklyTimetableGrid, classRank, naturalCompare } from "./components/TableFilterBar";
+
+initSavedTheme();
 import {
   GraduationCap, LayoutDashboard, Users, CalendarDays, ClipboardCheck, BookOpen,
   Wallet, MessageCircle, Settings, Bell, Search, Menu, X, LogOut, Plus, ArrowUpRight,
@@ -55,7 +58,6 @@ const navByRole = {
     ["Exams & Admit", "exams"],
     ["Weekly Quizzes", "quizzes"],
     ["Virtual Classes", "virtual-classes"],
-    ["Library", "library"],
     ["Admin Tools", "admintools"],
     ["Live chat", "chat"],
     ["Announcements", "announcements"],
@@ -513,6 +515,7 @@ function SchoolHomePage() {
           <a href="#contact">Contact</a>
         </nav>
         <div className="site-nav-actions">
+          <ThemeToggle />
           <Link to="/admission" className="outline-btn">Admissions</Link>
           <Link to="/login" className="primary-btn">Portal Sign In <ArrowUpRight size={15} /></Link>
         </div>
@@ -802,9 +805,12 @@ function PortalSelector() {
               className="portal-h-logo"
             />
           </Link>
-          <Link to="/" className="login-home-back">
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <ThemeToggle />
+            <Link to="/" className="login-home-back">
             <ArrowLeft size={14} /> Back to Home
           </Link>
+          </div>
         </div>
 
         <div className="login-brand-hero">
@@ -1314,6 +1320,7 @@ function Workspace({ user, scope, onLogout, setUser }) {
             </div>
           </div>
           <div className="top-actions">
+            <ThemeToggle />
             <div className="search-box">
               <Search size={17} />
               <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search workspace…" aria-label="Search workspace" />

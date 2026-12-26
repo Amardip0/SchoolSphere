@@ -106,6 +106,7 @@ export function VerifyIdPage({ BrandLogo }) {
 }
 
 export default function IdCardPage({ user }) {
+  const isParent = user.role === "parent";
   const isAdminOrTeacher = ["admin", "teacher"].includes(user.role);
   const [roleFilter, setRoleFilter] = useState("student");
   const [classFilter, setClassFilter] = useState("All");
@@ -114,17 +115,22 @@ export default function IdCardPage({ user }) {
   const [error, setError] = useState("");
 
   const load = async () => {
+    if (isParent) {
+      setCards([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError("");
     try {
       if (!isAdminOrTeacher) {
         const res = await api.get("/id-cards/me");
-        setCards([res.data]);
+        setCards(res.data && res.data.role !== "parent" ? [res.data] : []);
       } else {
         const params = { role: roleFilter };
         if (roleFilter === "student" && classFilter !== "All") params.className = classFilter;
         const res = await api.get("/id-cards", { params });
-        const list = Array.isArray(res.data) ? res.data : [];
+        const list = (Array.isArray(res.data) ? res.data : []).filter(p => p.role !== "parent");
         list.sort((a, b) => {
           const cr = classRank(a.className) - classRank(b.className);
           if (roleFilter === "student" && cr !== 0) return cr;
