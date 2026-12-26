@@ -29,6 +29,7 @@ import {
   Activity,
   Notification,
   BackdateRequest,
+  SchoolInfo,
 } from "./models.js";
 import {
   auth,
@@ -1371,6 +1372,58 @@ app.delete(
   }),
 );
 
+async function getAdmissionWindow() {
+  const info = await SchoolInfo.findOne({ key: "main" })
+    .select("admissionsOpen admissionStartDate admissionEndDate admissionAcademicYear admissionClosedMessage")
+    .lean();
+  const admissionsOpen = info?.admissionsOpen !== false;
+  const admissionStartDate = String(info?.admissionStartDate || "").trim();
+  const admissionEndDate = String(info?.admissionEndDate || "").trim();
+  const admissionAcademicYear = String(info?.admissionAcademicYear || "2026–27").trim();
+  const admissionClosedMessage = String(
+    info?.admissionClosedMessage || `Admissions for AY ${admissionAcademicYear} are currently closed. Next cycle opens soon.`,
+  ).trim();
+  const today = new Date().toISOString().slice(0, 10);
+  const beforeStart = Boolean(admissionStartDate && today < admissionStartDate);
+  const afterEnd = Boolean(admissionEndDate && today > admissionEndDate);
+  const isOpen = admissionsOpen && !beforeStart && !afterEnd;
+  return {
+    isOpen,
+    admissionsOpen,
+    admissionStartDate,
+    admissionEndDate,
+    admissionAcademicYear,
+    admissionClosedMessage,
+    beforeStart,
+    afterEnd,
+  };
+}
+
+app.get(
+  "/api/admissions/status",
+  asyncHandler(async (_, res) => {
+    return res.json(await getAdmissionWindow());
+  }),
+);
+
+app.patch(
+  "/api/admissions/settings",
+  auth,
+  allow("admin"),
+  asyncHandler(async (req, res) => {
+    const update = {};
+    if (typeof req.body.admissionsOpen === "boolean") update.admissionsOpen = req.body.admissionsOpen;
+    if (req.body.admissionStartDate !== undefined) update.admissionStartDate = String(req.body.admissionStartDate || "").trim();
+    if (req.body.admissionEndDate !== undefined) update.admissionEndDate = String(req.body.admissionEndDate || "").trim();
+    if (req.body.admissionAcademicYear !== undefined) update.admissionAcademicYear = String(req.body.admissionAcademicYear || "2026–27").trim();
+    if (req.body.admissionClosedMessage !== undefined) update.admissionClosedMessage = String(req.body.admissionClosedMessage || "").trim();
+    await SchoolInfo.findOneAndUpdate({ key: "main" }, update, { new: true, upsert: true });
+    const windowState = await getAdmissionWindow();
+    await audit(req, "updated", "admission_settings", `Open=${windowState.admissionsOpen} (${windowState.admissionStartDate || "any"} to ${windowState.admissionEndDate || "any"})`);
+    return res.json(windowState);
+  }),
+);
+
 app.get(
   "/api/admissions",
   auth,
@@ -1385,6 +1438,13 @@ app.post(
   "/api/admissions",
   admissionLimiter,
   asyncHandler(async (req, res) => {
+    const windowState = await getAdmissionWindow();
+    if (!windowState.isOpen) {
+      return res.status(403).json({
+        message: windowState.admissionClosedMessage,
+        admissionsClosed: true,
+      });
+    }
     const { studentName, parentName, email, phone, applyingClass } = req.body;
     if (!studentName?.trim() || !phone?.trim()) {
       return res.status(400).json({ message: "Student name and contact phone are required." });

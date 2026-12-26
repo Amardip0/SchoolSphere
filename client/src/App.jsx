@@ -1813,6 +1813,15 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
   const [backdateRequests, setBackdateRequests] = useState([]);
   const [showBackdateModal, setShowBackdateModal] = useState(false);
   const [backdateForm, setBackdateForm] = useState({ className: "", date: "", reason: "" });
+  const [admSettings, setAdmSettings] = useState({
+    admissionsOpen: true,
+    admissionStartDate: "",
+    admissionEndDate: "",
+    admissionAcademicYear: "2026–27",
+    admissionClosedMessage: "Admissions for AY 2026–27 are currently closed. Next cycle opens soon.",
+    isOpen: true,
+  });
+  const [admSaving, setAdmSaving] = useState(false);
 
   const todayIso = new Date().toISOString().slice(0, 10);
   const isTeacher = user.role === "teacher";
@@ -1904,6 +1913,11 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
     if (page === "attendance" && ["admin", "teacher"].includes(user.role)) {
       api.get("/attendance/backdate-requests")
         .then(r => setBackdateRequests(Array.isArray(r.data) ? r.data : []))
+        .catch(() => {});
+    }
+    if (page === "admissions" && user.role === "admin") {
+      api.get("/admissions/status")
+        .then(r => { if (r.data) setAdmSettings(r.data); })
         .catch(() => {});
     }
   }, [page, refresh]);
@@ -2069,6 +2083,27 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
       setRefresh(v => v + 1);
     } catch (err) {
       setError(err.response?.data?.message || "Could not update request.");
+    }
+  };
+  const saveAdmissionSettings = async e => {
+    e.preventDefault();
+    setAdmSaving(true);
+    setError("");
+    setSuccess("");
+    try {
+      const { data } = await api.patch("/admissions/settings", {
+        admissionsOpen: Boolean(admSettings.admissionsOpen),
+        admissionStartDate: admSettings.admissionStartDate || "",
+        admissionEndDate: admSettings.admissionEndDate || "",
+        admissionAcademicYear: admSettings.admissionAcademicYear || "2026–27",
+        admissionClosedMessage: admSettings.admissionClosedMessage || "",
+      });
+      setAdmSettings(data);
+      setSuccess(`Admissions window saved. Currently ${data.isOpen ? "OPEN" : "CLOSED"}.`);
+    } catch (err) {
+      setError(err.response?.data?.message || "Could not update admission window.");
+    } finally {
+      setAdmSaving(false);
     }
   };
   const loadBulkStudents = () => {
@@ -2639,7 +2674,59 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
               <Field label="End time" type="time" value={form.endTime || ""} onChange={event => set("endTime", event.target.value)} required />
             </>
           )}
-          {page === "fees" && (
+          {page === "admissions" && user.role === "admin" && (
+        <form className="panel backdate-requests-panel no-print" onSubmit={saveAdmissionSettings}>
+          <div className="panel-heading" style={{ marginBottom: 12 }}>
+            <div>
+              <h3>Admissions Window Control</h3>
+              <p>Control whether the public /admission form accepts new applications.</p>
+            </div>
+            <span className={`status-pill ${admSettings.isOpen ? "paid" : "pending"}`}>
+              {admSettings.isOpen ? "LIVE: OPEN" : "LIVE: CLOSED"}
+            </span>
+          </div>
+          <div className="form-grid">
+            <SelectField
+              label="Admissions Status"
+              value={String(Boolean(admSettings.admissionsOpen))}
+              onChange={e => setAdmSettings(p => ({ ...p, admissionsOpen: e.target.value === "true" }))}
+              options={[["true", "Open (Accept Applications)"], ["false", "Closed (Lock Public Form)"]]}
+            />
+            <Field
+              label="Academic Year"
+              value={admSettings.admissionAcademicYear || ""}
+              onChange={e => setAdmSettings(p => ({ ...p, admissionAcademicYear: e.target.value }))}
+              placeholder="2026–27"
+            />
+            <Field
+              label="Start Date (optional)"
+              type="date"
+              value={admSettings.admissionStartDate || ""}
+              onChange={e => setAdmSettings(p => ({ ...p, admissionStartDate: e.target.value }))}
+            />
+            <Field
+              label="End Date / Deadline (optional)"
+              type="date"
+              value={admSettings.admissionEndDate || ""}
+              onChange={e => setAdmSettings(p => ({ ...p, admissionEndDate: e.target.value }))}
+            />
+            <div className="field-wide">
+              <Field
+                label="Closed Message (shown publicly when closed)"
+                value={admSettings.admissionClosedMessage || ""}
+                onChange={e => setAdmSettings(p => ({ ...p, admissionClosedMessage: e.target.value }))}
+              />
+            </div>
+          </div>
+          <div className="form-actions">
+            <button type="submit" className="primary-btn" disabled={admSaving}>
+              {admSaving ? "Saving…" : "Save Window Settings"}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {page === "fees" && (
             <>
               <SelectField label="Student" value={form.student || ""} onChange={event => set("student", event.target.value)} options={[["", "Select student"], ...studentOptions.map(student => [getId(student), `${student.name} · ${student.email} · ${student.className || "—"}`])]} required />
               <Field label="Fee title" value={form.title || ""} onChange={event => set("title", event.target.value)} required />
@@ -2664,6 +2751,58 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
             </>
           )}
         </FormPanel>
+      )}
+
+      {page === "admissions" && user.role === "admin" && (
+        <form className="panel backdate-requests-panel no-print" onSubmit={saveAdmissionSettings}>
+          <div className="panel-heading" style={{ marginBottom: 12 }}>
+            <div>
+              <h3>Admissions Window Control</h3>
+              <p>Control whether the public /admission form accepts new applications.</p>
+            </div>
+            <span className={`status-pill ${admSettings.isOpen ? "paid" : "pending"}`}>
+              {admSettings.isOpen ? "LIVE: OPEN" : "LIVE: CLOSED"}
+            </span>
+          </div>
+          <div className="form-grid">
+            <SelectField
+              label="Admissions Status"
+              value={String(Boolean(admSettings.admissionsOpen))}
+              onChange={e => setAdmSettings(p => ({ ...p, admissionsOpen: e.target.value === "true" }))}
+              options={[["true", "Open (Accept Applications)"], ["false", "Closed (Lock Public Form)"]]}
+            />
+            <Field
+              label="Academic Year"
+              value={admSettings.admissionAcademicYear || ""}
+              onChange={e => setAdmSettings(p => ({ ...p, admissionAcademicYear: e.target.value }))}
+              placeholder="2026–27"
+            />
+            <Field
+              label="Start Date (optional)"
+              type="date"
+              value={admSettings.admissionStartDate || ""}
+              onChange={e => setAdmSettings(p => ({ ...p, admissionStartDate: e.target.value }))}
+            />
+            <Field
+              label="End Date / Deadline (optional)"
+              type="date"
+              value={admSettings.admissionEndDate || ""}
+              onChange={e => setAdmSettings(p => ({ ...p, admissionEndDate: e.target.value }))}
+            />
+            <div className="field-wide">
+              <Field
+                label="Closed Message (shown publicly when closed)"
+                value={admSettings.admissionClosedMessage || ""}
+                onChange={e => setAdmSettings(p => ({ ...p, admissionClosedMessage: e.target.value }))}
+              />
+            </div>
+          </div>
+          <div className="form-actions">
+            <button type="submit" className="primary-btn" disabled={admSaving}>
+              {admSaving ? "Saving…" : "Save Window Settings"}
+            </button>
+          </div>
+        </form>
       )}
 
       {page === "fees" && (
@@ -2944,7 +3083,59 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
                         </td>
                       </>
                     )}
-                    {page === "fees" && (
+                    {page === "admissions" && user.role === "admin" && (
+        <form className="panel backdate-requests-panel no-print" onSubmit={saveAdmissionSettings}>
+          <div className="panel-heading" style={{ marginBottom: 12 }}>
+            <div>
+              <h3>Admissions Window Control</h3>
+              <p>Control whether the public /admission form accepts new applications.</p>
+            </div>
+            <span className={`status-pill ${admSettings.isOpen ? "paid" : "pending"}`}>
+              {admSettings.isOpen ? "LIVE: OPEN" : "LIVE: CLOSED"}
+            </span>
+          </div>
+          <div className="form-grid">
+            <SelectField
+              label="Admissions Status"
+              value={String(Boolean(admSettings.admissionsOpen))}
+              onChange={e => setAdmSettings(p => ({ ...p, admissionsOpen: e.target.value === "true" }))}
+              options={[["true", "Open (Accept Applications)"], ["false", "Closed (Lock Public Form)"]]}
+            />
+            <Field
+              label="Academic Year"
+              value={admSettings.admissionAcademicYear || ""}
+              onChange={e => setAdmSettings(p => ({ ...p, admissionAcademicYear: e.target.value }))}
+              placeholder="2026–27"
+            />
+            <Field
+              label="Start Date (optional)"
+              type="date"
+              value={admSettings.admissionStartDate || ""}
+              onChange={e => setAdmSettings(p => ({ ...p, admissionStartDate: e.target.value }))}
+            />
+            <Field
+              label="End Date / Deadline (optional)"
+              type="date"
+              value={admSettings.admissionEndDate || ""}
+              onChange={e => setAdmSettings(p => ({ ...p, admissionEndDate: e.target.value }))}
+            />
+            <div className="field-wide">
+              <Field
+                label="Closed Message (shown publicly when closed)"
+                value={admSettings.admissionClosedMessage || ""}
+                onChange={e => setAdmSettings(p => ({ ...p, admissionClosedMessage: e.target.value }))}
+              />
+            </div>
+          </div>
+          <div className="form-actions">
+            <button type="submit" className="primary-btn" disabled={admSaving}>
+              {admSaving ? "Saving…" : "Save Window Settings"}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {page === "fees" && (
                       <>
                         <td>{item.student?.name || String(item.student || "").slice(-8)}</td>
                         <td>{item.title}</td>
@@ -3277,9 +3468,16 @@ function Profile({ user, scope, setUser, back }) {
 
 function AdmissionPage() {
   const [form, setForm] = useState({ studentName: "", parentName: "", email: "", phone: "", applyingClass: "" });
+  const [windowInfo, setWindowInfo] = useState({ isOpen: true, admissionAcademicYear: "2026–27", admissionEndDate: "", admissionStartDate: "", admissionClosedMessage: "" });
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    api.get("/admissions/status")
+      .then(res => { if (res.data) setWindowInfo(res.data); })
+      .catch(() => {});
+  }, []);
 
   const update = event => setForm(previous => ({ ...previous, [event.target.name]: event.target.value }));
 
@@ -3312,26 +3510,50 @@ function AdmissionPage() {
         <div className="public-hero-back">
           <BackButton label="Back to portals" fallback="/login" />
         </div>
-        <div className="eyebrow">CHETWODE CREST ACADEMY · ADMISSIONS</div>
+        <div className="eyebrow">CHETWODE CREST ACADEMY · ADMISSIONS {windowInfo.admissionAcademicYear || "2026–27"}</div>
+        <div style={{ margin: "10px 0 6px" }}>
+          <span className={`status-pill ${windowInfo.isOpen ? "paid" : "pending"}`} style={{ fontSize: 11, padding: "6px 12px" }}>
+            {windowInfo.isOpen
+              ? `Admissions Open${windowInfo.admissionEndDate ? ` · Deadline: ${windowInfo.admissionEndDate}` : ""}`
+              : "Admissions Currently Closed"}
+          </span>
+        </div>
         <h1>A bright start<br />begins <em>right here.</em></h1>
         <p>Tell us a little about your family. Our admissions team will get in touch with next steps.</p>
         <div className="public-form panel">
           <div className="public-form-head">
             <div className="verify-symbol"><BrandLogo size={34} /></div>
-            <div><h2>Admission enquiry</h2><p>Fields marked * are required.</p></div>
+            <div>
+              <h2>{windowInfo.isOpen ? "Admission enquiry" : "Admissions closed"}</h2>
+              <p>{windowInfo.isOpen ? "Fields marked * are required." : "Thank you for your interest in Chetwode Crest Academy."}</p>
+            </div>
           </div>
-          {notice && <div className="notice success" role="status">{notice}</div>}
-          {error && <div className="notice error" role="alert">{error}</div>}
-          <form onSubmit={handleSubmit} className="form-grid">
-            <Field label="Student's full name *" name="studentName" value={form.studentName} onChange={update} autoComplete="name" required />
-            <Field label="Parent / guardian name" name="parentName" value={form.parentName} onChange={update} />
-            <Field label="Email address" name="email" type="email" value={form.email} onChange={update} autoComplete="email" />
-            <Field label="Contact phone *" name="phone" type="tel" value={form.phone} onChange={update} autoComplete="tel" required />
-            <Field label="Applying for class" name="applyingClass" value={form.applyingClass} onChange={update} placeholder="e.g. Grade 6" />
-            <button type="submit" className="primary-btn full field-wide" disabled={busy}>
-              {busy ? <><span className="tiny-spinner" /> Submitting…</> : <>Submit enquiry <ArrowUpRight size={15} /></>}
-            </button>
-          </form>
+          {!windowInfo.isOpen ? (
+            <div className="notice error" role="status" style={{ marginBottom: 0 }}>
+              <strong>Admissions Currently Closed</strong>
+              <p style={{ margin: "6px 0 0" }}>
+                {windowInfo.admissionClosedMessage || `Admissions for AY ${windowInfo.admissionAcademicYear || "2026–27"} are currently closed. Next cycle opens soon.`}
+              </p>
+              {windowInfo.admissionStartDate && windowInfo.beforeStart && (
+                <p style={{ margin: "6px 0 0", fontWeight: 700 }}>Expected opening date: {windowInfo.admissionStartDate}</p>
+              )}
+            </div>
+          ) : (
+            <>
+              {notice && <div className="notice success" role="status">{notice}</div>}
+              {error && <div className="notice error" role="alert">{error}</div>}
+              <form onSubmit={handleSubmit} className="form-grid">
+                <Field label="Student's full name *" name="studentName" value={form.studentName} onChange={update} autoComplete="name" required />
+                <Field label="Parent / guardian name" name="parentName" value={form.parentName} onChange={update} />
+                <Field label="Email address" name="email" type="email" value={form.email} onChange={update} autoComplete="email" />
+                <Field label="Contact phone *" name="phone" type="tel" value={form.phone} onChange={update} autoComplete="tel" required />
+                <Field label="Applying for class" name="applyingClass" value={form.applyingClass} onChange={update} placeholder="e.g. Grade 6" />
+                <button type="submit" className="primary-btn full field-wide" disabled={busy}>
+                  {busy ? <><span className="tiny-spinner" /> Submitting…</> : <>Submit enquiry <ArrowUpRight size={15} /></>}
+                </button>
+              </form>
+            </>
+          )}
         </div>
       </div>
       <footer className="public-footer">© {new Date().getFullYear()} SchoolSphere ERP · Admissions portal</footer>

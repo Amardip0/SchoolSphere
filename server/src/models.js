@@ -523,6 +523,13 @@ export const SchoolInfo = model(
       smartClasses: { type: Number, default: 28 },
       sportsGround: { type: String, default: "2.2 Acres Multi-Sport Complex" },
       admissionsOpen: { type: Boolean, default: true },
+      admissionStartDate: { type: String, default: "" },
+      admissionEndDate: { type: String, default: "" },
+      admissionAcademicYear: { type: String, default: "2026–27" },
+      admissionClosedMessage: {
+        type: String,
+        default: "Admissions for AY 2026–27 are currently closed. Next cycle opens soon.",
+      },
       annualFeeHikePercent: { type: Number, default: 5, min: 0, max: 50 },
       principalName: { type: String, default: "Dr. Meera Patel" },
       principalMessage: {

@@ -765,9 +765,23 @@ body{
   -webkit-font-smoothing:antialiased;
   -moz-osx-font-smoothing:grayscale;
 }
-h1,h2,h3,h4,.page-heading h1,.section-head h3,.panel-heading h3,.stat-card>strong,.table-toolbar b{
+.page-heading h1,.section-head h3,.panel-heading h3,.stat-card>strong,.table-toolbar b{
   color:#0F172A;
 }
+/* Ensure dark hero banners ALWAYS render crisp white headings & light subtitles */
+.welcome-banner h1,.welcome-banner h2,.welcome-banner h3,
+.notices-hero h1,.notices-hero h2,
+.site-hero h1,.site-hero h2,.site-hero-copy h1,
+.login-brand-hero h1,.login-brand-hero h2,
+.auth-art h1,.auth-art h2,.cca-auth-art h1,.cca-auth-art h2{
+  color:#FFFFFF!important;
+}
+.welcome-banner p,.notices-hero p,.site-hero-copy>p,.login-brand-hero p,.auth-art p,.cca-auth-art p{
+  color:#E2E8F0!important;
+}
+.welcome-banner .banner-copy h2 em{color:#C3BAFF!important}
+.site-hero-copy h1 em,.login-brand-hero h1 em{color:#F3D27A!important}
+.lh-header h1{color:#0F2140!important}
 .muted,.page-heading p,.section-head p,.panel-heading p,.table-toolbar small,.stat-top,.stat-card>small,.nav-item,.breadcrumb,.statusbar{
   color:#475569;
 }
