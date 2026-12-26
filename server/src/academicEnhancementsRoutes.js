@@ -357,13 +357,16 @@ router.get(
   asyncHandler(async (req, res) => {
     const filter = {};
     if (req.query.className && req.query.className !== "All") filter.className = req.query.className;
+    if (req.query.wing && req.query.wing !== "All") filter.wing = req.query.wing;
     if (req.query.subject && req.query.subject !== "All") filter.subject = req.query.subject;
     if (req.query.boardReference && req.query.boardReference !== "All") filter.boardReference = req.query.boardReference;
     if (req.query.type && req.query.type !== "All") filter.type = req.query.type;
-    let items = await SyllabusResource.find(filter).sort({ className: 1, subject: 1 }).lean();
+    const rank = c => (c === "JKG" ? -2 : c === "SKG" ? -1 : Number(c) || 99);
+    let items = await SyllabusResource.find(filter).lean();
+    items.sort((a, b) => rank(a.className) - rank(b.className) || String(a.subject || "").localeCompare(String(b.subject || "")));
     if (req.query.q?.trim()) {
       const q = req.query.q.trim().toLowerCase();
-      items = items.filter(i => `${i.title} ${i.subject} ${i.description} ${(i.topicsCovered || []).join(" ")}`.toLowerCase().includes(q));
+      items = items.filter(i => `${i.title} ${i.courseCode || ""} ${i.subject} ${i.wing || ""} ${i.description} ${(i.topicsCovered || []).join(" ")}`.toLowerCase().includes(q));
     }
     return res.json(items);
   }),

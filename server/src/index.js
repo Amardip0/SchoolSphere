@@ -28,6 +28,7 @@ import {
   ChatMessage,
   Activity,
   Notification,
+  BackdateRequest,
 } from "./models.js";
 import {
   auth,
@@ -744,6 +745,92 @@ app.get(
   }),
 );
 
+const todayIso = () => new Date().toISOString().slice(0, 10);
+
+app.get(
+  "/api/attendance/backdate-requests",
+  auth,
+  allow("admin", "teacher"),
+  asyncHandler(async (req, res) => {
+    const role = roleOf(req);
+    const filter = role === "teacher" ? { teacherId: req.user._id } : {};
+    const list = await BackdateRequest.find(filter).sort({ createdAt: -1 }).limit(100).lean();
+    return res.json(list);
+  }),
+);
+
+app.post(
+  "/api/attendance/backdate-request",
+  auth,
+  allow("teacher"),
+  asyncHandler(async (req, res) => {
+    const { className, date, reason } = req.body;
+    if (!className || !date || !String(reason || "").trim()) {
+      return res.status(400).json({ message: "Class, date and reason are required." });
+    }
+    const scope = getTeacherScope(req.user);
+    if (!scope.classes.includes(String(className))) {
+      return res.status(403).json({ message: "You can only request edits for your assigned classes." });
+    }
+    if (String(date) >= todayIso()) {
+      return res.status(400).json({ message: "Backdate approval is only required for past dates." });
+    }
+    const existing = await BackdateRequest.findOne({
+      teacherId: req.user._id,
+      className: String(className),
+      date: String(date),
+      status: { $in: ["pending", "approved"] },
+    });
+    if (existing) {
+      return res.status(409).json({
+        message: existing.status === "approved"
+          ? "You already have an active approval for this class and date."
+          : "A pending request already exists for this class and date.",
+      });
+    }
+    const created = await BackdateRequest.create({
+      teacherId: req.user._id,
+      teacherName: req.user.name,
+      className: String(className),
+      date: String(date),
+      reason: String(reason).trim(),
+      status: "pending",
+    });
+    await audit(req, "requested", "backdate_attendance", `${req.user.name} · Class ${className} · ${date}`);
+    return res.status(201).json(created);
+  }),
+);
+
+app.patch(
+  "/api/attendance/backdate-requests/:id",
+  auth,
+  allow("admin"),
+  asyncHandler(async (req, res) => {
+    const { status, reviewNote } = req.body;
+    if (!["approved", "rejected"].includes(status)) {
+      return res.status(400).json({ message: "Status must be approved or rejected." });
+    }
+    const doc = await BackdateRequest.findByIdAndUpdate(
+      req.params.id,
+      {
+        status,
+        reviewNote: String(reviewNote || "").trim(),
+        reviewedBy: req.user._id,
+        reviewedAt: new Date(),
+      },
+      { new: true },
+    );
+    if (!doc) return res.status(404).json({ message: "Request not found." });
+    await audit(req, status, "backdate_attendance", `${doc.teacherName} · Class ${doc.className} · ${doc.date}`);
+    await notifyUsers(
+      [String(doc.teacherId)],
+      `Backdated attendance ${status}`,
+      `Your request for Class ${doc.className} on ${doc.date} was ${status}.${doc.reviewNote ? ` Note: ${doc.reviewNote}` : ""}`,
+    );
+    return res.json(doc);
+  }),
+);
+
 app.post(
   "/api/attendance",
   auth,
@@ -755,10 +842,24 @@ app.post(
     }
     const studentDoc = await User.findOne({ _id: student, role: "student" });
     if (!studentDoc) return res.status(400).json({ message: "Student not found." });
+    let approvedBackdate = null;
     if (roleOf(req) === "teacher") {
       const scope = getTeacherScope(req.user);
       if (!scope.classes.includes(String(studentDoc.className))) {
         return res.status(403).json({ message: "You can only mark attendance for your assigned classes." });
+      }
+      if (String(date) < todayIso()) {
+        approvedBackdate = await BackdateRequest.findOne({
+          teacherId: req.user._id,
+          className: String(studentDoc.className),
+          date: String(date),
+          status: "approved",
+        });
+        if (!approvedBackdate) {
+          return res.status(403).json({
+            message: "Backdated attendance is locked. Please request Admin approval to edit past dates.",
+          });
+        }
       }
     }
     const record = await Attendance.findOneAndUpdate(
@@ -773,7 +874,11 @@ app.post(
       },
       { upsert: true, new: true, runValidators: true },
     );
-    await audit(req, "marked", "attendance", `${studentDoc.name} · ${date} · ${status}`);
+    if (approvedBackdate) {
+      approvedBackdate.status = "used";
+      await approvedBackdate.save();
+    }
+    await audit(req, "marked", "attendance", `${studentDoc.name} · ${date} · ${status}${approvedBackdate ? " (backdate approved)" : ""}`);
     emitChanged(
       { type: "attendance", student: String(studentDoc._id), date },
       { student: String(studentDoc._id), className: studentDoc.className },
@@ -802,6 +907,26 @@ app.post(
     const { className, date, records, status } = req.body;
     if (!className || !date || !Array.isArray(records) || !records.length) {
       return res.status(400).json({ message: "Class, date and student records are required." });
+    }
+    let approvedBackdate = null;
+    if (roleOf(req) === "teacher") {
+      const scope = getTeacherScope(req.user);
+      if (!scope.classes.includes(String(className))) {
+        return res.status(403).json({ message: "You can only mark attendance for your assigned classes." });
+      }
+      if (String(date) < todayIso()) {
+        approvedBackdate = await BackdateRequest.findOne({
+          teacherId: req.user._id,
+          className: String(className),
+          date: String(date),
+          status: "approved",
+        });
+        if (!approvedBackdate) {
+          return res.status(403).json({
+            message: "Backdated attendance is locked. Please request Admin approval to edit past dates.",
+          });
+        }
+      }
     }
     const defaultStatus = ["present", "absent", "late", "leave"].includes(status) ? status : "present";
     const entries = records.map(record => ({
@@ -838,7 +963,11 @@ app.post(
         };
       }),
     );
-    await audit(req, "marked", "attendance", `${className} · ${date} · ${students.length} students`);
+    if (approvedBackdate) {
+      approvedBackdate.status = "used";
+      await approvedBackdate.save();
+    }
+    await audit(req, "marked", "attendance", `${className} · ${date} · ${students.length} students${approvedBackdate ? " (backdate approved)" : ""}`);
     for (const student of students) {
       emitChanged(
         { type: "attendance", student: String(student._id), date },
@@ -863,12 +992,27 @@ app.get(
       filter.published = true;
     } else if (role === "teacher") {
       const scope = getTeacherScope(req.user);
+      if (req.query.className && !scope.classes.includes(String(req.query.className))) {
+        return res.status(403).json({ message: "You do not have access to this class." });
+      }
+      const targetClasses = req.query.className ? [String(req.query.className)] : scope.classes;
       const allowedStudents = await User.find(
-        { role: "student", className: { $in: scope.classes }, isDeleted: { $ne: true } },
-        "_id",
+        { role: "student", className: { $in: targetClasses }, isDeleted: { $ne: true } },
+        "_id className",
       ).lean();
-      filter.student = { $in: allowedStudents.map(s => s._id) };
-      if (scope.subjects.length) filter.subject = { $in: scope.subjects };
+      if (scope.classTeacherOf && targetClasses.includes(scope.classTeacherOf)) {
+        const ctStudentIds = allowedStudents.filter(s => String(s.className) === scope.classTeacherOf).map(s => s._id);
+        const otherStudentIds = allowedStudents.filter(s => String(s.className) !== scope.classTeacherOf).map(s => s._id);
+        filter.$or = [
+          { student: { $in: ctStudentIds } },
+          ...(otherStudentIds.length
+            ? [{ student: { $in: otherStudentIds }, ...(scope.subjects.length ? { subject: { $in: scope.subjects } } : {}) }]
+            : []),
+        ];
+      } else {
+        filter.student = { $in: allowedStudents.map(s => s._id) };
+        if (scope.subjects.length) filter.subject = { $in: scope.subjects };
+      }
     } else if (req.query.student) {
       filter.student = req.query.student;
     }
@@ -901,7 +1045,10 @@ app.post(
     if (roleOf(req) === "teacher") {
       const scope = getTeacherScope(req.user);
       if (!scope.classes.includes(String(studentDoc.className))) {
-        return res.status(403).json({ message: "You can only mark attendance for your assigned classes." });
+        return res.status(403).json({ message: "You can only enter marks for your assigned classes." });
+      }
+      if (scope.subjects.length && !scope.subjects.map(s => s.toLowerCase()).includes(String(subject).trim().toLowerCase())) {
+        return res.status(403).json({ message: "You can only enter marks for your assigned subjects." });
       }
     }
     const mark = await Mark.create({
@@ -931,8 +1078,18 @@ app.patch(
   auth,
   allow("admin", "teacher"),
   asyncHandler(async (req, res) => {
-    const existing = await Mark.findById(req.params.id);
+    const existing = await Mark.findById(req.params.id).populate("student", "className");
     if (!existing) return res.status(404).json({ message: "Mark not found." });
+    if (roleOf(req) === "teacher") {
+      const scope = getTeacherScope(req.user);
+      const cls = String(existing.student?.className || "");
+      if (!scope.classes.includes(cls)) {
+        return res.status(403).json({ message: "You can only edit marks for your assigned classes." });
+      }
+      if (scope.subjects.length && !scope.subjects.map(s => s.toLowerCase()).includes(String(existing.subject).trim().toLowerCase())) {
+        return res.status(403).json({ message: "You can only edit marks for your assigned subjects." });
+      }
+    }
     const allowed = ["student", "subject", "exam", "score", "maxScore", "published"];
     const update = Object.fromEntries(
       Object.entries(req.body).filter(([key, value]) => allowed.includes(key) && value !== undefined),
@@ -971,6 +1128,18 @@ app.delete(
   auth,
   allow("admin", "teacher"),
   asyncHandler(async (req, res) => {
+    const existing = await Mark.findById(req.params.id).populate("student", "className");
+    if (!existing) return res.status(404).json({ message: "Mark not found." });
+    if (roleOf(req) === "teacher") {
+      const scope = getTeacherScope(req.user);
+      const cls = String(existing.student?.className || "");
+      if (!scope.classes.includes(cls)) {
+        return res.status(403).json({ message: "You can only delete marks for your assigned classes." });
+      }
+      if (scope.subjects.length && !scope.subjects.map(s => s.toLowerCase()).includes(String(existing.subject).trim().toLowerCase())) {
+        return res.status(403).json({ message: "You can only delete marks for your assigned subjects." });
+      }
+    }
     const mark = await Mark.findByIdAndDelete(req.params.id);
     if (!mark) return res.status(404).json({ message: "Mark not found." });
     await audit(req, "deleted", "mark", `${mark.subject} · ${mark.score}/${mark.maxScore}`);
@@ -1116,7 +1285,17 @@ app.get(
       filter.className = { $in: classes };
     } else if (role === "teacher") {
       const scope = getTeacherScope(req.user);
-      filter.$or = [{ teacher: req.user._id }, { className: { $in: scope.classes } }];
+      if (req.query.className && !scope.classes.includes(String(req.query.className))) {
+        return res.status(403).json({ message: "You do not have access to this class." });
+      }
+      if (req.query.teacher && String(req.query.teacher) !== String(req.user._id)) {
+        return res.status(403).json({ message: "Teachers can only view their own teaching schedule." });
+      }
+      if (req.query.className) {
+        filter.className = String(req.query.className);
+      } else {
+        filter.teacher = req.user._id;
+      }
     } else if (req.query.className) {
       filter.className = req.query.className;
     }

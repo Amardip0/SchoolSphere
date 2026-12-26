@@ -10,6 +10,7 @@ const NoticeBoardPage = lazy(() => import("./components/NoticeBoardPage"));
 const FacultyPage = lazy(() => import("./components/FacultyPage"));
 const AchievementsPage = lazy(() => import("./components/AchievementsPage"));
 const DisclosurePage = lazy(() => import("./components/DisclosurePage"));
+const SyllabusPage = lazy(() => import("./components/SyllabusPage"));
 const IdCardPage = lazy(() => import("./components/IdCardPage"));
 const VerifyIdPage = lazy(() => import("./components/IdCardPage").then(m => ({ default: m.VerifyIdPage })));
 const TransportPage = lazy(() => import("./components/TransportPage"));
@@ -23,7 +24,6 @@ const AdminToolsPage = lazy(() => import("./components/AdminToolsPage"));
 const ChildOverviewPage = lazy(() => import("./components/ChildOverviewPage"));
 const AccountantPage = lazy(() => import("./components/AccountantPage"));
 const ToppersPage = lazy(() => import("./components/ToppersPage"));
-const SyllabusPage = lazy(() => import("./components/SyllabusPage"));
 const VirtualClassesPage = lazy(() => import("./components/VirtualClassesPage"));
 import SchoolLogo from "./components/SchoolLogo";
 import { TableFilterBar, PaginationFooter, WeeklyTimetableGrid, classRank, naturalCompare } from "./components/TableFilterBar";
@@ -130,6 +130,13 @@ const navByRole = {
     ["My Salary Slips", "finance"],
     ["Announcements", "announcements"],
     ["Live chat", "chat"],
+    ["Profile", "profile"],
+  ],
+  accountant: [
+    ["Finance & Payroll", "finance"],
+    ["Fees", "fees"],
+    ["Live chat", "chat"],
+    ["Announcements", "announcements"],
     ["Profile", "profile"],
   ],
 };
@@ -265,6 +272,20 @@ const portals = {
     backLabel: "Back to portals",
     backFallback: "/login",
   },
+  accountant: {
+    icon: Wallet,
+    image: "/images/portal-parent.png",
+    imageAlt: "Accounts and Finance workspace illustration",
+    title: "Accounts Desk — Revenue, Fees, Ledger & Payroll",
+    subtitle: "Manage Chetwode Crest Academy fee receipts, scholarships, income/expense ledger, and staff payroll.",
+    eyebrow: "FINANCE WORKSPACE",
+    endpoint: "/auth/login/accountant",
+    register: false,
+    forgot: false,
+    badge: "ACCOUNTS ACCESS",
+    backLabel: "Back to portals",
+    backFallback: "/login",
+  },
 };
 
 function getToken() {
@@ -397,6 +418,9 @@ function App() {
           <Route path="/parent/login" element={<Navigate to="/login/parent" replace />} />
           <Route path="/librarian/login" element={<Navigate to="/login/librarian" replace />} />
           <Route path="/accountant/login" element={<Navigate to="/login/accountant" replace />} />
+          <Route path="/accountant/login" element={user ? <Navigate to="/dashboard" replace /> : <AuthPage portal="accountant" onLogin={login} />} />
+          <Route path="/syllabus" element={<SyllabusPage BrandLogo={BrandLogo} />} />
+          <Route path="/toppers" element={<AchievementsPage BrandLogo={BrandLogo} />} />
           <Route path="/notices" element={<NoticeBoardPage BrandLogo={BrandLogo} />} />
           <Route path="/notices/:id" element={<NoticeBoardPage BrandLogo={BrandLogo} />} />
           <Route path="/faculty" element={<FacultyPage BrandLogo={BrandLogo} />} />
@@ -499,6 +523,7 @@ function SchoolHomePage() {
         <nav className="site-links">
           <a href="#about">About</a>
           <a href="#academics">Academics</a>
+          <Link to="/syllabus">Syllabus</Link>
           <Link to="/faculty">Faculty</Link>
           <Link to="/achievements">Achievements</Link>
           <Link to="/toppers">Toppers</Link>
@@ -750,6 +775,7 @@ function SchoolHomePage() {
           </div>
           <div>
             <h4>Quick Links</h4>
+            <Link to="/syllabus">Syllabus PDFs</Link>
             <Link to="/faculty">Faculty Directory</Link>
             <Link to="/achievements">Achievements</Link>
             <Link to="/toppers">Toppers &amp; Hall of Fame</Link>
@@ -783,6 +809,7 @@ function PortalSelector() {
     { key: "teacher", to: "/login/teacher", label: "Teacher", desc: "Attendance, grading, timetable & live classes", icon: BookOpen, accent: "navy" },
     { key: "student", to: "/login/student", label: "Student", desc: "Timetable, results, quizzes, notes & fees", icon: GraduationCap, accent: "gold" },
     { key: "parent", to: "/login/parent", label: "Parent", desc: "Child progress, teachers, fees & TC requests", icon: Users, accent: "maroon" },
+    ["accountant", Wallet, "Accounts Desk", "Fees, scholarships, ledger and payroll.", "/images/portal-parent.png"],
   ];
 
   return (
@@ -1140,6 +1167,7 @@ function Workspace({ user, scope, onLogout, setUser }) {
   const [commandOpen, setCommandOpen] = useState(false);
   const [commandQuery, setCommandQuery] = useState("");
   const [previewDoc, setPreviewDoc] = useState(null);
+  const [confirmLogout, setConfirmLogout] = useState(false);
   const commandInputRef = useRef(null);
   const bellRef = useRef(null);
 
@@ -1278,7 +1306,7 @@ function Workspace({ user, scope, onLogout, setUser }) {
             <p>Explore your workspace and make the most of your day.</p>
             <button type="button" onClick={() => goToKey("profile")}>Account settings <ArrowUpRight size={14} /></button>
           </div>
-          <button type="button" className="nav-item logout" onClick={onLogout}><LogOut size={18} /><span>Sign out</span></button>
+          <button type="button" className="nav-item logout" onClick={() => setConfirmLogout(true)}><LogOut size={18} /><span>Sign out</span></button>
           <button type="button" className="user-mini" onClick={() => goToKey("profile")}>
             <div className="avatar">{user.name?.slice(0, 1).toUpperCase() || "U"}</div>
             <div className="user-mini-info">
@@ -1346,6 +1374,9 @@ function Workspace({ user, scope, onLogout, setUser }) {
               <div className="avatar small">{user.name?.slice(0, 1).toUpperCase() || "U"}</div>
               <div><b>{user.name}</b><small>{user.role}</small></div>
             </button>
+            <button type="button" className="icon-button" onClick={() => setConfirmLogout(true)} title="Sign out" aria-label="Sign out">
+              <LogOut size={16} />
+            </button>
           </div>
         </header>
         <div className="page-scroll">
@@ -1366,6 +1397,8 @@ function Workspace({ user, scope, onLogout, setUser }) {
                           : current
                   }
                 />
+              ) : current === "dashboard" && user.role === "accountant" ? (
+                <FinancePage user={user} />
               ) : current === "dashboard" ? (
                 <Dashboard user={user} setPage={goToLabel} goToKey={goToKey} />
               ) : current === "child-overview" ? (
@@ -1439,6 +1472,21 @@ function Workspace({ user, scope, onLogout, setUser }) {
       )}
 
       {previewDoc && <PrintPreviewModal doc={previewDoc} onClose={() => setPreviewDoc(null)} />}
+
+      {confirmLogout && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="logout-modal-title" onClick={() => setConfirmLogout(false)}>
+          <div className="confirm-modal" onClick={e => e.stopPropagation()}>
+            <h3 id="logout-modal-title">Confirm Sign Out</h3>
+            <p>Are you sure you want to log out of your Chetwode Crest Academy account?</p>
+            <div className="confirm-modal-actions">
+              <button type="button" className="outline-btn" onClick={() => setConfirmLogout(false)}>Cancel</button>
+              <button type="button" className="btn-maroon" onClick={() => { setConfirmLogout(false); onLogout(); }}>
+                <LogOut size={15} /> Yes, Sign Out
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {toast && (
         <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="toast" role="status">
@@ -1778,6 +1826,32 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
   const [teachersList, setTeachersList] = useState([]);
   const [profilePerson, setProfilePerson] = useState(null);
   const [payModalFee, setPayModalFee] = useState(null);
+  const [backdateRequests, setBackdateRequests] = useState([]);
+  const [showBackdateModal, setShowBackdateModal] = useState(false);
+  const [backdateForm, setBackdateForm] = useState({ className: "", date: "", reason: "" });
+
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const isTeacher = user.role === "teacher";
+  const teacherAssigned = Array.isArray(user.assignedClasses) ? user.assignedClasses : [];
+  const teacherClasses = isTeacher
+    ? [...new Set([...teacherAssigned.map(a => String(a?.className || "").trim()), user.classTeacherOf ? String(user.classTeacherOf).trim() : "", user.className ? String(user.className).trim() : ""].filter(Boolean))]
+    : [];
+  const teacherSubjects = isTeacher
+    ? [...new Set([...(Array.isArray(user.subjects) ? user.subjects : []), ...teacherAssigned.map(a => a?.subject)].map(s => String(s || "").trim()).filter(Boolean))]
+    : [];
+  const teacherSubjectsForClass = cls => {
+    if (!isTeacher) return [];
+    const forCls = teacherAssigned.filter(a => !cls || cls === "All" || String(a.className) === String(cls)).map(a => String(a.subject || "").trim()).filter(Boolean);
+    return [...new Set(forCls.length ? forCls : teacherSubjects)];
+  };
+  const canEditMarkItem = item => {
+    if (user.role === "admin") return true;
+    if (!isTeacher) return false;
+    const cls = String(item.student?.className || "");
+    if (teacherClasses.length && !teacherClasses.includes(cls)) return false;
+    if (teacherSubjects.length && !teacherSubjects.map(s => s.toLowerCase()).includes(String(item.subject || "").trim().toLowerCase())) return false;
+    return true;
+  };
 
   const config = {
     people: { title: "People & access", desc: "Manage students, teachers and campus accounts.", endpoint: "/users", eyebrow: "CAMPUS DIRECTORY" },
@@ -1808,12 +1882,17 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
     setStatusTab("all");
     setExamFilter("All");
     setSubjectFilter("All");
-    setDateFilter("");
+    setDateFilter(page === "attendance" && user.role === "teacher" ? new Date().toISOString().slice(0, 10) : "");
     setVisibleCount(20);
     setAssignTeacher(null);
     setPayModalFee(null);
+    setShowBackdateModal(false);
     if (page === "timetable" && user.role === "admin") {
       api.get("/users?role=teacher").then(r => setTeachersList(Array.isArray(r.data) ? r.data : [])).catch(() => {});
+    }
+    if (page === "timetable" && user.role === "teacher") {
+      setTtMode("class");
+      setTtClass("All");
     }
   }, [page]);
 
@@ -1836,6 +1915,11 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
     if (["attendance", "marks", "fees"].includes(page)) {
       api.get("/users?role=student")
         .then(response => setStudentOptions(Array.isArray(response.data) ? response.data : []))
+        .catch(() => {});
+    }
+    if (page === "attendance" && ["admin", "teacher"].includes(user.role)) {
+      api.get("/attendance/backdate-requests")
+        .then(r => setBackdateRequests(Array.isArray(r.data) ? r.data : []))
         .catch(() => {});
     }
   }, [page, refresh]);
@@ -1973,7 +2057,36 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
     });
   };
 
-  const classOptions = [...new Set(studentOptions.map(student => student.className).filter(Boolean))];
+  const classOptions = isTeacher && teacherClasses.length
+    ? teacherClasses
+    : [...new Set(studentOptions.map(student => student.className).filter(Boolean))];
+  const isPastDate = dateVal => Boolean(dateVal && String(dateVal) < todayIso);
+  const hasApprovedBackdate = (cls, dt) => backdateRequests.some(r => r.status === "approved" && String(r.className) === String(cls) && String(r.date) === String(dt));
+  const submitBackdateRequest = async e => {
+    e.preventDefault();
+    setError("");
+    setSuccess("");
+    try {
+      await api.post("/attendance/backdate-request", backdateForm);
+      setSuccess("Backdated attendance request sent to Admin / Principal for approval.");
+      setShowBackdateModal(false);
+      setBackdateForm({ className: teacherClasses[0] || "", date: "", reason: "" });
+      setRefresh(v => v + 1);
+    } catch (err) {
+      setError(err.response?.data?.message || "Could not submit request.");
+    }
+  };
+  const reviewBackdateRequest = async (id, status) => {
+    setError("");
+    setSuccess("");
+    try {
+      await api.patch(`/attendance/backdate-requests/${id}`, { status });
+      setSuccess(`Backdated attendance request ${status}.`);
+      setRefresh(v => v + 1);
+    } catch (err) {
+      setError(err.response?.data?.message || "Could not update request.");
+    }
+  };
   const loadBulkStudents = () => {
     const selected = studentOptions.filter(student => student.className === bulkClass);
     setBulkStudents(selected);
@@ -2102,7 +2215,9 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
     return p ? p.name : "—";
   };
   const examChoices = [...new Set(items.map(i => i.exam).filter(Boolean))];
-  const subjectChoices = [...new Set(items.map(i => i.subject).filter(Boolean))];
+  const subjectChoices = isTeacher && ["marks", "notes"].includes(page)
+    ? teacherSubjectsForClass(classFilter)
+    : [...new Set(items.map(i => i.subject).filter(Boolean))];
   const saveTeacherAssign = async e => {
     e.preventDefault();
     if (!assignTeacher) return;
@@ -2437,10 +2552,24 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
             <button type="button" className="icon-button" onClick={() => setBulkMode(false)} aria-label="Close bulk attendance"><X size={17} /></button>
           </div>
           <div className="bulk-controls">
-            <SelectField label="Class" value={bulkClass} onChange={event => setBulkClass(event.target.value)} options={[["", "Select class"], ...classOptions.map(name => [name, name])]} />
+            <SelectField label="Class" value={bulkClass} onChange={event => setBulkClass(event.target.value)} options={[["", "Select class"], ...classOptions.map(name => [name, name === "JKG" || name === "SKG" ? name : `Class ${name}`])]} />
             <Field label="Date" type="date" value={bulkDate} onChange={event => setBulkDate(event.target.value)} />
             <button type="button" className="outline-btn" onClick={loadBulkStudents} disabled={!bulkClass}>Load class</button>
           </div>
+          {isTeacher && isPastDate(bulkDate) && (
+            hasApprovedBackdate(bulkClass, bulkDate) ? (
+              <div className="backdate-lock-banner approved">
+                <span><b>Admin Approved:</b> Backdated edit unlocked for Class {bulkClass} on {bulkDate}. Lock resets automatically after saving.</span>
+              </div>
+            ) : (
+              <div className="backdate-lock-banner">
+                <span><b>Locked:</b> Past-date attendance ({bulkDate}) requires Admin / Principal permission.</span>
+                <button type="button" className="outline-btn" onClick={() => { setBackdateForm({ className: bulkClass || teacherClasses[0] || "", date: bulkDate, reason: "" }); setShowBackdateModal(true); }}>
+                  Request Backdated Edit
+                </button>
+              </div>
+            )
+          )}
           {bulkStudents.length ? (
             <>
               <div className="bulk-toolbar">
@@ -2471,7 +2600,7 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
                   );
                 })}
               </div>
-              <button type="button" className="primary-btn bulk-save" onClick={saveBulk} disabled={bulkSaving}>
+              <button type="button" className="primary-btn bulk-save" onClick={saveBulk} disabled={bulkSaving || (isTeacher && isPastDate(bulkDate) && !hasApprovedBackdate(bulkClass, bulkDate))}>
                 {bulkSaving ? <><span className="tiny-spinner" /> Saving…</> : <><CheckCircle2 size={16} /> Save bulk attendance</>}
               </button>
             </>
@@ -2564,12 +2693,69 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
         </>
       )}
 
+      {page === "attendance" && isTeacher && isPastDate(dateFilter) && (
+        hasApprovedBackdate(classFilter !== "All" ? classFilter : teacherClasses[0], dateFilter) ? (
+          <div className="backdate-lock-banner approved no-print">
+            <span><b>Backdated Edit Approved:</b> You can update attendance for {dateFilter}. The lock resets automatically after saving.</span>
+          </div>
+        ) : (
+          <div className="backdate-lock-banner no-print">
+            <span><b>Past Date Locked ({dateFilter}):</b> Teachers can only edit today&apos;s attendance unless approved by Admin / Principal.</span>
+            <button type="button" className="outline-btn" onClick={() => { setBackdateForm({ className: classFilter !== "All" ? classFilter : (teacherClasses[0] || ""), date: dateFilter, reason: "" }); setShowBackdateModal(true); }}>
+              Request Backdated Edit
+            </button>
+          </div>
+        )
+      )}
+
+      {page === "attendance" && user.role === "admin" && backdateRequests.filter(r => r.status === "pending").length > 0 && (
+        <div className="panel backdate-requests-panel no-print">
+          <div className="panel-heading" style={{ marginBottom: 10 }}>
+            <div>
+              <h3>Pending Backdated Attendance Requests</h3>
+              <p>Approve temporary edit permission for a specific teacher, class, and past date.</p>
+            </div>
+          </div>
+          {backdateRequests.filter(r => r.status === "pending").map(req => (
+            <div key={req._id} className="backdate-req-row">
+              <div>
+                <b>{req.teacherName} · Class {req.className} · {req.date}</b>
+                <small>Reason: {req.reason}</small>
+              </div>
+              <div className="row-actions">
+                <button type="button" className="primary-btn" style={{ padding: "7px 12px" }} onClick={() => reviewBackdateRequest(req._id, "approved")}>Approve</button>
+                <button type="button" className="outline-btn" style={{ padding: "7px 12px", color: "#7f1d1d", borderColor: "#fecaca" }} onClick={() => reviewBackdateRequest(req._id, "rejected")}>Reject</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {showBackdateModal && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true" onClick={() => setShowBackdateModal(false)}>
+          <form className="confirm-modal" onClick={e => e.stopPropagation()} onSubmit={submitBackdateRequest}>
+            <h3>Request Backdated Attendance Edit</h3>
+            <p>Admin / Principal approval is required to unlock editing for a past date.</p>
+            <div style={{ display: "grid", gap: 12, marginBottom: 18 }}>
+              <SelectField label="Class" value={backdateForm.className} onChange={e => setBackdateForm(p => ({ ...p, className: e.target.value }))} options={[["", "Select class"], ...classOptions.map(c => [c, c === "JKG" || c === "SKG" ? c : `Class ${c}`])]} required />
+              <Field label="Past Date" type="date" max={todayIso} value={backdateForm.date} onChange={e => setBackdateForm(p => ({ ...p, date: e.target.value }))} required />
+              <TextArea label="Reason for backdated edit" value={backdateForm.reason} onChange={e => setBackdateForm(p => ({ ...p, reason: e.target.value }))} placeholder="e.g., Network issue during morning assembly" required />
+            </div>
+            <div className="confirm-modal-actions">
+              <button type="button" className="outline-btn" onClick={() => setShowBackdateModal(false)}>Cancel</button>
+              <button type="submit" className="primary-btn">Send Request</button>
+            </div>
+          </form>
+        </div>
+      )}
+
       {["attendance", "marks", "notes", "fees", "admissions"].includes(page) && (
         <TableFilterBar
           search={localSearch}
           onSearch={setLocalSearch}
           classFilter={classFilter}
           onClassChange={v => { setClassFilter(v); setVisibleCount(20); }}
+          classOptions={isTeacher && ["attendance", "marks", "notes"].includes(page) ? teacherClasses : null}
           tabs={
             page === "fees"
               ? [["all", "All"], ["pending", "Pending"], ["partial", "Partial"], ["paid", "Paid"], ["overdue", "Overdue"]]
@@ -2616,10 +2802,13 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
             onEdit={startEdit}
             onDelete={removeRecord}
             readOnly={user.role === "parent" || user.role === "student"}
+            teacherMode={isTeacher}
             allowedClasses={
-              user.role === "parent" || user.role === "student"
-                ? [...new Set(items.map(i => String(i.className || "")).filter(Boolean))]
-                : null
+              isTeacher
+                ? teacherClasses
+                : (user.role === "parent" || user.role === "student"
+                    ? [...new Set(items.map(i => String(i.className || "")).filter(Boolean))]
+                    : null)
             }
           />
         )
@@ -2684,10 +2873,14 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
                         </td>
                         {canManage && (
                           <td>
-                            <div className="row-actions">
-                              <button type="button" className="row-action" onClick={() => startEdit(item)}>Edit</button>
-                              <button type="button" className="row-action danger" onClick={() => removeRecord(item)}>Delete</button>
-                            </div>
+                            {canEditMarkItem(item) ? (
+                              <div className="row-actions">
+                                <button type="button" className="row-action" onClick={() => startEdit(item)}>Edit</button>
+                                <button type="button" className="row-action danger" onClick={() => removeRecord(item)}>Delete</button>
+                              </div>
+                            ) : (
+                              <small style={{ color: "#475569", fontWeight: 600 }}>Read-only</small>
+                            )}
                           </td>
                         )}
                       </>
@@ -2708,10 +2901,14 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
                         </td>
                         {canManage && (
                           <td>
-                            <div className="row-actions">
-                              <button type="button" className="row-action" onClick={() => startEdit(item)}>Edit</button>
-                              <button type="button" className="row-action danger" onClick={() => removeRecord(item)}>Delete</button>
-                            </div>
+                            {canEditMarkItem(item) ? (
+                              <div className="row-actions">
+                                <button type="button" className="row-action" onClick={() => startEdit(item)}>Edit</button>
+                                <button type="button" className="row-action danger" onClick={() => removeRecord(item)}>Delete</button>
+                              </div>
+                            ) : (
+                              <small style={{ color: "#475569", fontWeight: 600 }}>Read-only</small>
+                            )}
                           </td>
                         )}
                       </>
@@ -2725,10 +2922,14 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
                         <td>{item.teacher?.name || "—"}</td>
                         {canManage && (
                           <td>
-                            <div className="row-actions">
-                              <button type="button" className="row-action" onClick={() => startEdit(item)}>Edit</button>
-                              <button type="button" className="row-action danger" onClick={() => removeRecord(item)}>Delete</button>
-                            </div>
+                            {canEditMarkItem(item) ? (
+                              <div className="row-actions">
+                                <button type="button" className="row-action" onClick={() => startEdit(item)}>Edit</button>
+                                <button type="button" className="row-action danger" onClick={() => removeRecord(item)}>Delete</button>
+                              </div>
+                            ) : (
+                              <small style={{ color: "#475569", fontWeight: 600 }}>Read-only</small>
+                            )}
                           </td>
                         )}
                       </>

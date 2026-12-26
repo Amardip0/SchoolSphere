@@ -751,3 +751,142 @@ button.top-profile:hover{background:#f6f7fb}
   .role-portal-card{padding:13px 11px}
   .portal-h-logo{width:64px;height:64px}
 }
+
+/* ---- Global High-Contrast Readability & Typography Polish ---- */
+:root{
+  --ink:#0F172A;
+  --body-ink:#1E293B;
+  --muted:#475569;
+  --line:#CBD5E1;
+  color:#1E293B;
+}
+body{
+  color:#1E293B;
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+}
+h1,h2,h3,h4,.page-heading h1,.section-head h3,.panel-heading h3,.stat-card>strong,.table-toolbar b{
+  color:#0F172A;
+}
+.muted,.page-heading p,.section-head p,.panel-heading p,.table-toolbar small,.stat-top,.stat-card>small,.nav-item,.breadcrumb,.statusbar{
+  color:#475569;
+}
+.nav-item svg{color:#475569}
+.nav-item.active{color:#0F172A;font-weight:800}
+.field label{color:#1E293B;font-weight:700}
+.field input,.field select,.field textarea,.chat-composer input,.inline-select,.notices-select-group select,.notices-search-wrap input,.tfb-date{
+  color:#0F172A;
+  border-color:#CBD5E1;
+}
+.field input::placeholder,.field textarea::placeholder,.chat-composer input::placeholder,.notices-search-wrap input::placeholder{
+  color:#64748B;
+}
+.panel,.stat-card,.card{
+  border-color:#CBD5E1;
+}
+th{
+  color:#334155;
+  background:#F1F5F9;
+}
+td{
+  color:#1E293B;
+  border-top-color:#E2E8F0;
+}
+td b{color:#0F172A}
+
+/* ---- Logout Confirmation Modal ---- */
+.confirm-modal{
+  width:min(420px,calc(100vw - 32px));
+  background:#fff;
+  border:1px solid #CBD5E1;
+  border-radius:16px;
+  padding:24px;
+  box-shadow:0 24px 64px rgba(15,23,42,.28);
+}
+.confirm-modal h3{margin:0 0 8px;font:800 18px Manrope,sans-serif;color:#0F172A}
+.confirm-modal p{margin:0 0 20px;font-size:13.5px;line-height:1.55;color:#475569}
+.confirm-modal-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.btn-maroon{
+  background:#7F1D1D;
+  color:#fff;
+  border:0;
+  border-radius:10px;
+  padding:10px 16px;
+  font-size:12.5px;
+  font-weight:700;
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  transition:background .15s;
+}
+.btn-maroon:hover{background:#991B1B}
+
+/* ---- Backdated Attendance Lock Banner & Request Panel ---- */
+.backdate-lock-banner{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:14px;
+  flex-wrap:wrap;
+  background:#FFFBEB;
+  border:1px solid #F59E0B;
+  color:#78350F;
+  border-radius:12px;
+  padding:13px 16px;
+  margin-bottom:16px;
+  font-size:12.5px;
+}
+.backdate-lock-banner.approved{
+  background:#ECFDF5;
+  border-color:#10B981;
+  color:#065F46;
+}
+.backdate-requests-panel{
+  padding:18px;
+  margin-bottom:16px;
+}
+.backdate-req-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  flex-wrap:wrap;
+  padding:11px 0;
+  border-top:1px solid #E2E8F0;
+  font-size:12px;
+}
+.backdate-req-row b{color:#0F172A}
+.backdate-req-row small{color:#475569;display:block;margin-top:2px}
+.syllabus-structured{font-size:12.5px;color:#1E293B;line-height:1.55}
+.syllabus-meta-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+  gap:10px;
+  padding:12px;
+  background:#F8FAFC;
+  border:1px solid #CBD5E1;
+  border-radius:10px;
+  margin:12px 0 16px;
+}
+.syllabus-meta-grid div span{display:block;font-size:10px;font-weight:800;letter-spacing:.6px;color:#475569;text-transform:uppercase}
+.syllabus-meta-grid div b{color:#0F172A;font-size:12.5px}
+.syllabus-struct-table{width:100%;border-collapse:collapse;margin:10px 0 16px;font-size:12px}
+.syllabus-struct-table th,.syllabus-struct-table td{
+  border:1px solid #CBD5E1;
+  padding:8px 10px;
+  text-align:left;
+  white-space:normal;
+  vertical-align:top;
+}
+.syllabus-struct-table th{background:#0F2140;color:#F8FAFC;font-weight:700}
+.syllabus-wing-chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0}
+.syllabus-wing-chip{
+  border:1px solid #CBD5E1;
+  background:#fff;
+  color:#1E293B;
+  border-radius:999px;
+  padding:6px 13px;
+  font-size:12px;
+  font-weight:700;
+}
+.syllabus-wing-chip.active{background:#0F2140;color:#F7E7B4;border-color:#D4AF37}

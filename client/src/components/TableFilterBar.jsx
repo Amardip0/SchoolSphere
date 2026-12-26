@@ -29,11 +29,13 @@ export function TableFilterBar({
   searchPlaceholder = "Search by name, email, subject or ref no…",
   classFilter,
   onClassChange,
+  classOptions = null,
   tabs,
   activeTab,
   onTabChange,
   extra,
 }) {
+  const effectiveClasses = Array.isArray(classOptions) && classOptions.length ? classOptions : CLASS_LIST;
   return (
     <div className="panel tfb-wrap no-print">
       {tabs && tabs.length > 0 && (
@@ -65,7 +67,7 @@ export function TableFilterBar({
           {onClassChange && (
             <select value={classFilter} onChange={e => onClassChange(e.target.value)} aria-label="Filter by class">
               <option value="All">All Classes</option>
-              {CLASS_LIST.map(c => (
+              {effectiveClasses.map(c => (
                 <option key={c} value={c}>
                   {c === "JKG" || c === "SKG" ? c : `Class ${c}`}
                 </option>
@@ -108,6 +110,7 @@ export function WeeklyTimetableGrid({
   onDelete,
   allowedClasses = null,
   readOnly = false,
+  teacherMode = false,
 }) {
   const dynamicSlots = [...new Set([...TIME_SLOTS.map(([s, e]) => `${s}-${e}`), ...items.map(i => `${i.startTime}-${i.endTime}`)])]
     .filter(s => s && s !== "-")
@@ -119,9 +122,15 @@ export function WeeklyTimetableGrid({
 
   const effectiveClass = classOptions.includes(String(selectedClass))
     ? selectedClass
-    : (readOnly ? classOptions[0] : selectedClass);
+    : (readOnly ? classOptions[0] : (teacherMode ? "All" : selectedClass));
 
   const filtered = items.filter(item => {
+    if (teacherMode) {
+      if (selectedClass && selectedClass !== "All") {
+        return String(item.className) === String(selectedClass);
+      }
+      return true;
+    }
     if (!readOnly && mode === "teacher" && selectedTeacher) {
       const tid = typeof item.teacher === "object" ? item.teacher?._id || item.teacher?.id : item.teacher;
       return String(tid) === String(selectedTeacher);
@@ -140,12 +149,17 @@ export function WeeklyTimetableGrid({
   return (
     <div className="panel tt-grid-panel">
       <div className="tfb-wrap" style={{ border: 0, boxShadow: "none", marginBottom: 0 }}>
-        {readOnly ? (
+        {teacherMode ? (
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            <span className="role-pill teacher">My Teaching Schedule</span>
+            <small style={{ color: "#475569", fontWeight: 600 }}>Assigned classes only · Read-only</small>
+          </div>
+        ) : readOnly ? (
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <span className="role-pill student">
               {effectiveClass ? (effectiveClass === "JKG" || effectiveClass === "SKG" ? effectiveClass : `Class ${effectiveClass}`) : "Assigned Class"}
             </span>
-            <small style={{ color: "#64748b", fontWeight: 600 }}>Read-only Mon–Sat schedule</small>
+            <small style={{ color: "#475569", fontWeight: 600 }}>Read-only Mon–Sat schedule</small>
           </div>
         ) : (
           <div className="tfb-tabs">
@@ -158,7 +172,16 @@ export function WeeklyTimetableGrid({
           </div>
         )}
         <div className="notices-select-group">
-          {readOnly ? (
+          {teacherMode ? (
+            classOptions.length > 0 ? (
+              <select value={selectedClass} onChange={e => onClassChange(e.target.value)} aria-label="Filter assigned class">
+                <option value="All">All My Assigned Classes</option>
+                {classOptions.map(c => (
+                  <option key={c} value={c}>{c === "JKG" || c === "SKG" ? c : `Class ${c}`}</option>
+                ))}
+              </select>
+            ) : null
+          ) : readOnly ? (
             classOptions.length > 1 ? (
               <select value={effectiveClass} onChange={e => onClassChange(e.target.value)} aria-label="Select child's class">
                 {classOptions.map(c => (

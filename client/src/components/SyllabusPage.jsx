@@ -6,6 +6,7 @@ import SchoolLogo from "./SchoolLogo";
 import LetterheadTemplate from "./LetterheadTemplate";
 
 const ALL_CLASSES = ["All", "JKG", "SKG", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"];
+const WINGS = ["All", "Pre-Primary", "Primary", "Middle", "Secondary", "Senior Secondary"];
 const BOARDS = ["All", "CBSE", "ICSE", "Cambridge / IGCSE", "Combined Best Topics"];
 const TYPES = ["All", "Full Syllabus", "Top Revision PDF", "Formula Sheet", "Sample Paper"];
 
@@ -15,6 +16,7 @@ export default function SyllabusPage({ BrandLogo, user }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [msg, setMsg] = useState("");
+  const [wing, setWing] = useState("All");
   const [className, setClassName] = useState("All");
   const [subject, setSubject] = useState("All");
   const [boardReference, setBoardReference] = useState("All");
@@ -41,7 +43,7 @@ export default function SyllabusPage({ BrandLogo, user }) {
     setError("");
     try {
       const { data } = await api.get("/syllabus/public", {
-        params: { className, subject, boardReference, type, q },
+        params: { wing, className, subject, boardReference, type, q },
       });
       setItems(Array.isArray(data) ? data : []);
     } catch (err) {
@@ -53,7 +55,7 @@ export default function SyllabusPage({ BrandLogo, user }) {
 
   useEffect(() => {
     loadSyllabus();
-  }, [className, subject, boardReference, type]);
+  }, [wing, className, subject, boardReference, type]);
 
   const subjects = useMemo(() => {
     const uniq = Array.from(new Set(items.map(i => i.subject).filter(Boolean))).sort();
@@ -151,6 +153,19 @@ export default function SyllabusPage({ BrandLogo, user }) {
             and quick revision guides for Classes 1–12.
           </p>
 
+          <div className="syllabus-wing-chips" role="tablist" aria-label="Academic Wing filter">
+            {WINGS.map(w => (
+              <button
+                key={w}
+                type="button"
+                className={`syllabus-wing-chip ${wing === w ? "active" : ""}`}
+                onClick={() => { setWing(w); setClassName("All"); }}
+              >
+                {w === "All" ? "All Wings" : w}
+              </button>
+            ))}
+          </div>
+
           <form className="syllabus-filters" onSubmit={handleSearch}>
             <div className="search-box">
               <Search size={16} />
@@ -242,9 +257,9 @@ export default function SyllabusPage({ BrandLogo, user }) {
             items.map(item => (
               <article key={item._id} className="card syllabus-card">
                 <div className="syllabus-card-top">
-                  <span className="pill">Class {item.className}</span>
-                  <span className="pill pill-accent">{item.boardReference}</span>
-                  <span className="pill">{item.type}</span>
+                  <span className="pill">{item.className === "JKG" || item.className === "SKG" ? item.className : `Class ${item.className}`}</span>
+                  {item.courseCode && <span className="pill pill-accent">{item.courseCode}</span>}
+                  {item.wing && <span className="pill">{item.wing}</span>}
                 </div>
                 <h3>{item.title}</h3>
                 <p className="syllabus-desc">{item.description}</p>
@@ -284,23 +299,151 @@ export default function SyllabusPage({ BrandLogo, user }) {
                   </button>
                 </div>
               </div>
-              <LetterheadTemplate title={`${preview.title}`} refNo={`SA/SYL/${preview.className}/${String(preview._id || "").slice(-4).toUpperCase()}`}>
-                <p><strong>Class:</strong> {preview.className} &nbsp;|&nbsp; <strong>Subject:</strong> {preview.subject} &nbsp;|&nbsp; <strong>Board Reference:</strong> {preview.boardReference}</p>
-                <p><strong>Type:</strong> {preview.type} &nbsp;|&nbsp; <strong>Curated By:</strong> {preview.uploadedByName || "Academic Council"}</p>
-                {preview.description && <p style={{ marginTop: 10 }}>{preview.description}</p>}
-                <h4 style={{ marginTop: 18, marginBottom: 8 }}>Topics &amp; Chapters Covered</h4>
-                <ol style={{ paddingLeft: 20, lineHeight: 1.75 }}>
-                  {(preview.topicsCovered || []).map((t, i) => (
-                    <li key={i}>{t}</li>
-                  ))}
-                </ol>
-                {preview.fileUrl && (
-                  <p className="no-print" style={{ marginTop: 16 }}>
-                    <a href={preview.fileUrl} target="_blank" rel="noreferrer" className="btn btn-sm btn-primary">
-                      Open Attached PDF
-                    </a>
-                  </p>
-                )}
+              <LetterheadTemplate
+                title={preview.title}
+                refNo={preview.courseCode ? `${preview.courseCode} / AY ${preview.academicYear || "2026-27"}` : `CCA/SYL/${preview.className}/${String(preview._id || "").slice(-4).toUpperCase()}`}
+              >
+                <div className="syllabus-structured">
+                  <div className="syllabus-meta-grid">
+                    <div><span>Course Code</span><b>{preview.courseCode || "CCA-GEN"}</b></div>
+                    <div><span>Class &amp; Wing</span><b>{preview.className === "JKG" || preview.className === "SKG" ? preview.className : `Class ${preview.className}`}{preview.wing ? ` · ${preview.wing}` : ""}</b></div>
+                    <div><span>Academic Year</span><b>{preview.academicYear || "2026-27"}</b></div>
+                    <div><span>Board Benchmark</span><b>{preview.boardReference}</b></div>
+                    {preview.weeklyPeriods && (
+                      <div><span>Weekly Periods (L-T-P)</span><b>[{preview.weeklyPeriods.lecture ?? 4}, {preview.weeklyPeriods.tutorial ?? 1}, {preview.weeklyPeriods.practical ?? 1}]</b></div>
+                    )}
+                    <div><span>Subject</span><b>{preview.subject}</b></div>
+                  </div>
+                  {preview.prerequisites && (
+                    <p><strong>Prerequisites:</strong> {preview.prerequisites}</p>
+                  )}
+                  {preview.description && <p>{preview.description}</p>}
+
+                  {Array.isArray(preview.objectives) && preview.objectives.length > 0 && (
+                    <>
+                      <h4 style={{ margin: "14px 0 6px" }}>Course Objectives</h4>
+                      <ul style={{ paddingLeft: 20, margin: 0 }}>
+                        {preview.objectives.map((o, i) => <li key={i}>{o}</li>)}
+                      </ul>
+                    </>
+                  )}
+
+                  {Array.isArray(preview.outcomes) && preview.outcomes.length > 0 && (
+                    <>
+                      <h4 style={{ margin: "14px 0 6px" }}>Course Outcomes (CO)</h4>
+                      <ul style={{ paddingLeft: 20, margin: 0 }}>
+                        {preview.outcomes.map((o, i) => (
+                          <li key={i}><strong>{o.code}:</strong> {o.statement}</li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+
+                  {Array.isArray(preview.units) && preview.units.length > 0 ? (
+                    <>
+                      <h4 style={{ margin: "16px 0 6px" }}>Unit-Wise Curriculum Breakdown (Total 100%)</h4>
+                      <table className="syllabus-struct-table">
+                        <thead>
+                          <tr>
+                            <th style={{ width: 62 }}>Unit</th>
+                            <th>Unit Title &amp; Detailed Sub-topics</th>
+                            <th style={{ width: 82 }}>Term</th>
+                            <th style={{ width: 92 }}>Weightage</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {preview.units.map((u, idx) => (
+                            <tr key={idx}>
+                              <td><b>Unit {u.unitNo}</b></td>
+                              <td>
+                                <b>{u.title}</b>
+                                <div style={{ marginTop: 4, color: "#334155", fontSize: 11.5 }}>
+                                  {(u.subtopics || []).join(" · ")}
+                                </div>
+                              </td>
+                              <td>{u.term}</td>
+                              <td><b>{u.weightage}%</b></td>
+                            </tr>
+                          ))}
+                          <tr>
+                            <td colSpan={3} style={{ textAlign: "right" }}><b>Total Weightage</b></td>
+                            <td><b>{preview.units.reduce((s, u) => s + Number(u.weightage || 0), 0)}%</b></td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </>
+                  ) : (
+                    <>
+                      <h4 style={{ marginTop: 18, marginBottom: 8 }}>Topics &amp; Chapters Covered</h4>
+                      <ol style={{ paddingLeft: 20, lineHeight: 1.75 }}>
+                        {(preview.topicsCovered || []).map((t, i) => (
+                          <li key={i}>{t}</li>
+                        ))}
+                      </ol>
+                    </>
+                  )}
+
+                  {Array.isArray(preview.coMapping) && preview.coMapping.length > 0 && (
+                    <>
+                      <h4 style={{ margin: "14px 0 6px" }}>Unit-to-CO Mapping Matrix</h4>
+                      <table className="syllabus-struct-table">
+                        <thead>
+                          <tr>
+                            <th>Unit</th>
+                            <th>CO1</th>
+                            <th>CO2</th>
+                            <th>CO3</th>
+                            <th>CO4</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {preview.coMapping.map((row, idx) => (
+                            <tr key={idx}>
+                              <td><b>{row.unit}</b></td>
+                              <td>{row.CO1 ? "✓" : "—"}</td>
+                              <td>{row.CO2 ? "✓" : "—"}</td>
+                              <td>{row.CO3 ? "✓" : "—"}</td>
+                              <td>{row.CO4 ? "✓" : "—"}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </>
+                  )}
+
+                  {preview.labEnvironment && (
+                    <p><strong>Practical / Lab / Activity Environment:</strong> {preview.labEnvironment}</p>
+                  )}
+
+                  {(preview.textbooks?.length > 0 || preview.references?.length > 0) && (
+                    <div style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", marginTop: 12 }}>
+                      {preview.textbooks?.length > 0 && (
+                        <div>
+                          <h4 style={{ margin: "0 0 6px" }}>Prescribed Textbooks</h4>
+                          <ul style={{ paddingLeft: 18, margin: 0 }}>
+                            {preview.textbooks.map((b, i) => <li key={i}>{b}</li>)}
+                          </ul>
+                        </div>
+                      )}
+                      {preview.references?.length > 0 && (
+                        <div>
+                          <h4 style={{ margin: "0 0 6px" }}>Reference Books</h4>
+                          <ul style={{ paddingLeft: 18, margin: 0 }}>
+                            {preview.references.map((b, i) => <li key={i}>{b}</li>)}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {preview.fileUrl && (
+                    <p className="no-print" style={{ marginTop: 16 }}>
+                      <a href={preview.fileUrl} target="_blank" rel="noreferrer" className="btn btn-sm btn-primary">
+                        Open Attached PDF
+                      </a>
+                    </p>
+                  )}
+                </div>
               </LetterheadTemplate>
             </div>
           </div>

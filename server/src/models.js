@@ -786,7 +786,10 @@ export const SyllabusResource = model(
   new Schema(
     {
       title: { type: String, required: true, trim: true },
+      courseCode: { type: String, default: "", trim: true },
       className: { type: String, required: true, trim: true },
+      wing: { type: String, default: "", trim: true },
+      academicYear: { type: String, default: "2026-27", trim: true },
       subject: { type: String, required: true, trim: true },
       boardReference: {
         type: String,
@@ -798,6 +801,32 @@ export const SyllabusResource = model(
         enum: ["Full Syllabus", "Top Revision PDF", "Formula Sheet", "Sample Paper"],
         default: "Full Syllabus",
       },
+      weeklyPeriods: {
+        lecture: { type: Number, default: 4 },
+        tutorial: { type: Number, default: 1 },
+        practical: { type: Number, default: 1 },
+      },
+      prerequisites: { type: String, default: "" },
+      objectives: [{ type: String, trim: true }],
+      outcomes: [
+        {
+          code: { type: String, trim: true },
+          statement: { type: String, trim: true },
+        },
+      ],
+      units: [
+        {
+          unitNo: { type: Number, required: true },
+          title: { type: String, required: true, trim: true },
+          subtopics: [{ type: String, trim: true }],
+          term: { type: String, enum: ["Term 1", "Term 2", "Full Year"], default: "Term 1" },
+          weightage: { type: Number, default: 20, min: 0, max: 100 },
+        },
+      ],
+      coMapping: [{ type: Schema.Types.Mixed }],
+      labEnvironment: { type: String, default: "" },
+      textbooks: [{ type: String, trim: true }],
+      references: [{ type: String, trim: true }],
       description: { type: String, default: "" },
       topicsCovered: [{ type: String, trim: true }],
       fileUrl: { type: String, default: "" },
@@ -837,7 +866,31 @@ export const VirtualClass = model(
   ),
 );
 
+export const BackdateRequest = model(
+  "BackdateRequest",
+  new Schema(
+    {
+      teacherId: { type: Schema.Types.ObjectId, ref: "User", required: true },
+      teacherName: { type: String, default: "" },
+      className: { type: String, required: true, trim: true },
+      date: { type: String, required: true, trim: true },
+      reason: { type: String, required: true, trim: true },
+      status: {
+        type: String,
+        enum: ["pending", "approved", "rejected", "used"],
+        default: "pending",
+      },
+      reviewedBy: { type: Schema.Types.ObjectId, default: null },
+      reviewedAt: { type: Date, default: null },
+      reviewNote: { type: String, default: "" },
+    },
+    { timestamps: true, collection: "backdaterequests" },
+  ),
+);
+
 BookIssue.schema.index({ studentId: 1, status: 1 });
+BackdateRequest.schema.index({ teacherId: 1, className: 1, date: 1, status: 1 });
+BackdateRequest.schema.index({ status: 1, createdAt: -1 });
 LibraryBook.schema.index({ isDeleted: 1, title: 1 });
 BusRoute.schema.index({ isDeleted: 1, routeNumber: 1 });
 Achievement.schema.index({ category: 1, year: -1 });
