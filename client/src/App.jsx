@@ -22,13 +22,17 @@ import { BankDetailsCard } from "./components/FinancePage";
 const AdminToolsPage = lazy(() => import("./components/AdminToolsPage"));
 const ChildOverviewPage = lazy(() => import("./components/ChildOverviewPage"));
 const AccountantPage = lazy(() => import("./components/AccountantPage"));
+const ToppersPage = lazy(() => import("./components/ToppersPage"));
+const SyllabusPage = lazy(() => import("./components/SyllabusPage"));
+const VirtualClassesPage = lazy(() => import("./components/VirtualClassesPage"));
+import SchoolLogo from "./components/SchoolLogo";
 import { TableFilterBar, PaginationFooter, WeeklyTimetableGrid, classRank, naturalCompare } from "./components/TableFilterBar";
 import {
   GraduationCap, LayoutDashboard, Users, CalendarDays, ClipboardCheck, BookOpen,
   Wallet, MessageCircle, Settings, Bell, Search, Menu, X, LogOut, Plus, ArrowUpRight,
   ArrowLeft, TrendingUp, ShieldCheck, FileText, Megaphone, Activity,
   CheckCircle2, CircleHelp, Send, MailCheck, LockKeyhole, Eye, EyeOff, RefreshCw, Printer,
-  FlaskConical, Library, Trophy, Bus, HeartPulse, MapPin, Phone, Mail, Clock, Award, Building2, Sparkles,
+  FlaskConical, Library, Trophy, Bus, HeartPulse, MapPin, Phone, Mail, Clock, Award, Building2, Sparkles, Video,
 } from "lucide-react";
 
 const roles = ["student", "teacher", "parent"];
@@ -50,6 +54,7 @@ const navByRole = {
     ["PTM & Feedback", "ptm"],
     ["Exams & Admit", "exams"],
     ["Weekly Quizzes", "quizzes"],
+    ["Virtual Classes", "virtual-classes"],
     ["Library", "library"],
     ["Admin Tools", "admintools"],
     ["Live chat", "chat"],
@@ -66,6 +71,7 @@ const navByRole = {
     ["ID Cards", "idcards"],
     ["Exams & Admit", "exams"],
     ["Weekly Quizzes", "quizzes"],
+    ["Virtual Classes", "virtual-classes"],
     ["Library", "library"],
     ["My Salary Slips", "finance"],
     ["PTM & Feedback", "ptm"],
@@ -80,6 +86,7 @@ const navByRole = {
     ["Exams & Admit", "exams"],
     ["My results", "marks"],
     ["Weekly Quizzes", "quizzes"],
+    ["Virtual Classes", "virtual-classes"],
     ["Notes & resources", "notes"],
     ["Fees & Receipts", "fees"],
     ["Library", "library"],
@@ -96,6 +103,7 @@ const navByRole = {
     ["Exams & Admit", "exams"],
     ["Results", "marks"],
     ["Weekly Quizzes", "quizzes"],
+    ["Virtual Classes", "virtual-classes"],
     ["Fees & Payments", "fees"],
     ["Transport", "transport"],
     ["PTM & Feedback", "ptm"],
@@ -156,6 +164,7 @@ const icons = {
   "PTM & Feedback": MessageCircle,
   "Exams & Admit": FileText,
   "Weekly Quizzes": ClipboardCheck,
+  "Virtual Classes": Video,
   Library: Library,
   "Admin Tools": Settings,
   "Live chat": MessageCircle,
@@ -267,16 +276,7 @@ function getId(item) {
 }
 
 function BrandLogo({ size = 39 }) {
-  return (
-    <img
-      src="/logo.svg"
-      alt="SchoolSphere ERP"
-      width={size}
-      height={size}
-      className="brand-logo-img"
-      draggable="false"
-    />
-  );
+  return <SchoolLogo size={size} />;
 }
 
 function BackButton({ label = "Back", fallback = "/", onClick, className = "" }) {
@@ -395,6 +395,8 @@ function App() {
           <Route path="/notices/:id" element={<NoticeBoardPage BrandLogo={BrandLogo} />} />
           <Route path="/faculty" element={<FacultyPage BrandLogo={BrandLogo} />} />
           <Route path="/achievements" element={<AchievementsPage BrandLogo={BrandLogo} />} />
+          <Route path="/toppers" element={<ToppersPage BrandLogo={BrandLogo} user={user} />} />
+          <Route path="/syllabus" element={<SyllabusPage BrandLogo={BrandLogo} user={user} />} />
           <Route path="/disclosure" element={<DisclosurePage BrandLogo={BrandLogo} />} />
           <Route path="/verify-id/:cardCode" element={<VerifyIdPage BrandLogo={BrandLogo} />} />
           <Route path="/admission" element={<AdmissionPage />} />
@@ -456,7 +458,7 @@ function SchoolHomePage() {
 
   const programs = [
     ["PRE-PRIMARY", "JKG – SKG", "Play-based foundational literacy, numeracy, art, music, and early social habits."],
-    ["PRIMARY WING", "Grades 1 – 5", "Activity-based foundational learning across English, Maths, EVS, Hindi/Gujarati, and Art."],
+    ["PRIMARY WING", "Grades 1 – 5", "Activity-based foundational learning across English, Maths, EVS, Hindi/Sanskrit, and Art."],
     ["MIDDLE SCHOOL", "Grades 6 – 8", "Concept mastery across Sciences, Mathematics, Languages, Computing, and clubs."],
     ["SECONDARY", "Grades 9 – 10", "Board-exam readiness with lab practicals, weekly assessments, and mentoring."],
     ["SENIOR SECONDARY", "Grades 11 – 12", "Specialized Science, Commerce, and Arts streams for university & career readiness."],
@@ -493,6 +495,8 @@ function SchoolHomePage() {
           <a href="#academics">Academics</a>
           <Link to="/faculty">Faculty</Link>
           <Link to="/achievements">Achievements</Link>
+          <Link to="/toppers">Toppers</Link>
+          <Link to="/syllabus">Syllabus</Link>
           <Link to="/disclosure">Disclosure</Link>
           <Link to="/notices">Notices</Link>
           <a href="#contact">Contact</a>
@@ -656,7 +660,9 @@ function SchoolHomePage() {
               ))}
             </div>
           )}
-          <div style={{ textAlign: "center", marginTop: 22 }}>
+          <div style={{ display: "flex", justifyContent: "center", gap: 12, flexWrap: "wrap", marginTop: 22 }}>
+            <Link to="/toppers" className="primary-btn site-btn-lg"><Trophy size={15} /> Our Toppers &amp; Hall of Fame</Link>
+            <Link to="/syllabus" className="outline-btn site-btn-lg"><BookOpen size={15} /> Syllabus &amp; Revision PDFs</Link>
             <Link to="/achievements" className="outline-btn site-btn-lg">View All Achievements <ArrowUpRight size={15} /></Link>
           </div>
         </div>
@@ -740,6 +746,8 @@ function SchoolHomePage() {
             <h4>Quick Links</h4>
             <Link to="/faculty">Faculty Directory</Link>
             <Link to="/achievements">Achievements</Link>
+            <Link to="/toppers">Toppers &amp; Hall of Fame</Link>
+            <Link to="/syllabus">Syllabus &amp; Revision PDFs</Link>
             <Link to="/disclosure">Public Disclosure</Link>
             <Link to="/notices">Notice Board</Link>
             <Link to="/admission">Admissions</Link>
@@ -747,8 +755,8 @@ function SchoolHomePage() {
           </div>
           <div>
             <h4>Contact Us</h4>
-            <p><MapPin size={14} /> Sunrise Academy Campus, Main Road</p>
-            <p><Phone size={14} /> +91 98765 43210</p>
+            <p><MapPin size={14} /> Sahastradhara Road, Near Kulhan, Dehradun, Uttarakhand – 248001</p>
+            <p><Phone size={14} /> +91 135 278 4500</p>
             <p><Mail size={14} /> school@amardip.me</p>
             <p><Clock size={14} /> Mon – Sat · 8:00 AM – 3:30 PM</p>
           </div>
@@ -1455,6 +1463,8 @@ function Workspace({ user, scope, onLogout, setUser }) {
                 <ChildOverviewPage user={user} goToKey={goToKey} />
               ) : current === "quizzes" ? (
                 <QuizzesPage user={user} />
+              ) : current === "virtual-classes" ? (
+                <VirtualClassesPage user={user} />
               ) : current === "finance" ? (
                 <FinancePage user={user} />
               ) : current === "letterhead" ? (
@@ -2015,6 +2025,26 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
     const paid = fee.status === "paid" ? total : Number(fee.paidAmount || 0);
     const balance = Math.max(0, total - paid);
     const paidDate = fee.paidAt ? new Date(fee.paidAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+    const discount = Number(fee.scholarshipDiscount || 0);
+    const base = Number(fee.baseAmount || total + discount);
+    const receiptRows = [
+      [
+        fee.title,
+        fee.status.toUpperCase(),
+        `₹${(discount > 0 ? base : total).toLocaleString("en-IN")}`,
+        `₹${paid.toLocaleString("en-IN")}`,
+        `₹${balance.toLocaleString("en-IN")}`,
+      ],
+    ];
+    if (discount > 0) {
+      receiptRows.push([
+        `Merit Scholarship Waiver${fee.scholarshipTitle ? ` (${fee.scholarshipTitle} · ${fee.scholarshipPercent}%)` : ""}`,
+        "APPLIED",
+        `-₹${discount.toLocaleString("en-IN")}`,
+        "—",
+        "—",
+      ]);
+    }
     onPreview({
       refNo: receiptNo,
       title: fee.status === "partial" ? "Partial Fee Receipt" : "Official Fee Receipt",
@@ -2029,13 +2059,7 @@ function ModulePage({ page, user, scope, setUser, socket, search, goToKey, onPre
         ["Transaction Ref", fee.transactionRef || "—"],
       ],
       headers: ["Fee Particulars", "Status", "Total Fee", "Amount Paid", "Balance"],
-      rows: [[
-        fee.title,
-        fee.status.toUpperCase(),
-        `₹${total.toLocaleString("en-IN")}`,
-        `₹${paid.toLocaleString("en-IN")}`,
-        `₹${balance.toLocaleString("en-IN")}`,
-      ]],
+      rows: receiptRows,
       total: `Amount Paid: ₹${paid.toLocaleString("en-IN")}${balance > 0 ? ` · Remaining Balance: ₹${balance.toLocaleString("en-IN")}` : " (Paid in Full)"}`,
     });
   };

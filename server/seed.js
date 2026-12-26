@@ -13,16 +13,18 @@ const SECTIONS = ["A", "B"];
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const BLOOD_GROUPS = ["A+", "B+", "O+", "AB+", "O-", "A-", "B-"];
 const LOCALITIES = [
-  "12, Satellite Road, Ahmedabad",
-  "45, Navrangpura, Ahmedabad",
-  "8, Prahlad Nagar, Ahmedabad",
-  "23, Maninagar East, Ahmedabad",
-  "61, Bopal Lake Road, Ahmedabad",
-  "19, Vastrapur Circle, Ahmedabad",
-  "77, SG Highway Enclave, Ahmedabad",
-  "34, Memnagar Cross Road, Ahmedabad",
-  "52, Thaltej Cross Road, Ahmedabad",
-  "14, Bodakdev Avenue, Ahmedabad",
+  "12, Rajpur Road, Dehradun, Uttarakhand",
+  "45, Jakhan, Dehradun, Uttarakhand",
+  "8, Clement Town, Dehradun, Uttarakhand",
+  "23, Prem Nagar (Near IMA), Dehradun, Uttarakhand",
+  "61, Ballupur Chowk, Dehradun, Uttarakhand",
+  "19, Race Course, Dehradun, Uttarakhand",
+  "77, Dalanwala, Dehradun, Uttarakhand",
+  "34, Vasant Vihar, Dehradun, Uttarakhand",
+  "52, EC Road, Dehradun, Uttarakhand",
+  "14, Nehru Colony, Dehradun, Uttarakhand",
+  "29, ISBT Dehradun, Uttarakhand",
+  "41, GMS Road, Dehradun, Uttarakhand",
 ];
 
 // Age-appropriate approximate birth year for AY 2026-27
@@ -33,8 +35,8 @@ const BIRTH_YEAR = {
 
 const WING_SUBJECTS = {
   "Pre-Primary": ["Phonics", "Number Fun", "Story Time", "Art & Craft", "Music & Play"],
-  Primary: ["English", "Mathematics", "EVS", "Hindi", "Gujarati", "Art & Craft"],
-  "Middle School": ["Mathematics", "Science", "English", "Social Studies", "Computer Science", "Gujarati"],
+  Primary: ["English", "Mathematics", "EVS", "Hindi", "Sanskrit", "Art & Craft"],
+  "Middle School": ["Mathematics", "Science", "English", "Social Studies", "Computer Science", "Sanskrit"],
   Secondary: ["Mathematics", "Science", "English", "Social Studies", "Computer Science"],
   "Senior Secondary": ["Physics", "Chemistry", "Mathematics", "Biology", "Accountancy", "Economics", "Computer Science", "English"],
 };
@@ -49,7 +51,7 @@ const TEACHER_SPECS = [
   { name: "Anjali Bhat", wing: "Primary", classes: ["1", "2", "3", "4", "5"], subjects: ["English", "Hindi"], designation: "HOD - Primary", qual: "M.A. English, B.Ed", exp: 14, gender: "Female" },
   { name: "Ramesh Parmar", wing: "Primary", classes: ["1", "2", "3"], subjects: ["Mathematics", "EVS"], designation: "Senior Teacher", qual: "B.Sc., B.Ed", exp: 9, gender: "Male" },
   { name: "Sunita Chauhan", wing: "Primary", classes: ["3", "4", "5"], subjects: ["Mathematics", "EVS"], designation: "Teacher", qual: "M.Sc., B.Ed", exp: 7, gender: "Female" },
-  { name: "Dipak Trivedi", wing: "Primary", classes: ["1", "2", "3", "4", "5"], subjects: ["Gujarati", "Hindi"], designation: "Teacher", qual: "M.A. Gujarati, B.Ed", exp: 8, gender: "Male" },
+  { name: "Dipak Trivedi", wing: "Primary", classes: ["1", "2", "3", "4", "5"], subjects: ["Sanskrit", "Hindi"], designation: "Teacher", qual: "M.A. Sanskrit, B.Ed", exp: 8, gender: "Male" },
   { name: "Bhavna Solanki", wing: "Primary", classes: ["1", "2", "3", "4", "5"], subjects: ["Art & Craft", "English"], designation: "Teacher", qual: "BFA, B.Ed", exp: 6, gender: "Female" },
   { name: "Kiran Malhotra", wing: "Primary", classes: ["4", "5"], subjects: ["English", "EVS"], designation: "Teacher", qual: "B.A., B.Ed", exp: 5, gender: "Female" },
   // Middle School (6–8) — 6 teachers
@@ -58,7 +60,7 @@ const TEACHER_SPECS = [
   { name: "Sneha Joshi", wing: "Middle School", classes: ["6", "7", "8"], subjects: ["English"], designation: "Teacher", qual: "M.A. English, B.Ed", exp: 8, gender: "Female" },
   { name: "Vikramaditya Rao", wing: "Middle School", classes: ["6", "7", "8"], subjects: ["Social Studies"], designation: "Teacher", qual: "M.A. History, B.Ed", exp: 9, gender: "Male" },
   { name: "Neha Deshmukh", wing: "Middle School", classes: ["6", "7", "8"], subjects: ["Computer Science"], designation: "Teacher", qual: "MCA, B.Ed", exp: 7, gender: "Female" },
-  { name: "Amitabh Trivedi", wing: "Middle School", classes: ["6", "7", "8"], subjects: ["Gujarati"], designation: "Teacher", qual: "M.A. Gujarati, B.Ed", exp: 12, gender: "Male" },
+  { name: "Amitabh Trivedi", wing: "Middle School", classes: ["6", "7", "8"], subjects: ["Sanskrit"], designation: "Teacher", qual: "M.A. Sanskrit, B.Ed", exp: 12, gender: "Male" },
   // Secondary (9–10) — 5 teachers
   { name: "Kavita Iyer", wing: "Secondary", classes: ["9", "10"], subjects: ["Mathematics"], designation: "HOD - Secondary", qual: "M.Sc. Maths, B.Ed", exp: 15, gender: "Female" },
   { name: "Suresh Menon", wing: "Secondary", classes: ["9", "10"], subjects: ["Science"], designation: "Senior Teacher", qual: "M.Sc. Chemistry, B.Ed", exp: 11, gender: "Male" },
@@ -112,6 +114,7 @@ async function seed() {
     "admissions", "fees", "announcements", "letterrecords", "busroutes", "librarybooks",
     "bookissues", "ptms", "grievances", "chatmessages", "activities", "notifications",
     "notificationlogs", "promotionhistories", "achievements", "schoolinfos", "quizzes", "quizattempts", "financeentries", "salaryrecords",
+    "academicevents", "tcrequests", "scholarshiprules", "topperentries", "syllabusresources", "virtualclasses",
   ];
 
   if (isFresh) {
@@ -179,60 +182,64 @@ async function seed() {
   const busroutes = [
     {
       _id: new ObjectId(),
-      routeNumber: "Route 1 - City Center",
-      busNumber: "GJ-01-S-1042",
-      driverName: "Maheshbhai Solanki",
-      driverPhone: "+91 98251 44001",
-      attendantName: "Geetaben Parmar",
+      routeNumber: "Route 1 - Prem Nagar / IMA Corridor",
+      busNumber: "UK-07-PA-1042",
+      driverName: "Harish Rawat",
+      driverPhone: "+91 94120 44001",
+      attendantName: "Sunita Bisht",
       stops: [
-        { stopName: "Income Tax Circle", pickupTime: "07:20 AM", dropTime: "02:35 PM" },
-        { stopName: "Navrangpura Bus Stop", pickupTime: "07:32 AM", dropTime: "02:25 PM" },
-        { stopName: "Law Garden Gate", pickupTime: "07:45 AM", dropTime: "02:12 PM" },
+        { stopName: "Prem Nagar (IMA Gate)", pickupTime: "07:10 AM", dropTime: "02:45 PM" },
+        { stopName: "Panditwari", pickupTime: "07:22 AM", dropTime: "02:32 PM" },
+        { stopName: "Ballupur Chowk", pickupTime: "07:34 AM", dropTime: "02:20 PM" },
+        { stopName: "Clock Tower", pickupTime: "07:46 AM", dropTime: "02:08 PM" },
         { stopName: "Sunrise Academy Campus", pickupTime: "08:00 AM", dropTime: "01:55 PM" },
       ],
       monthlyFee: 1200, status: "active", isDeleted: false,
     },
     {
       _id: new ObjectId(),
-      routeNumber: "Route 2 - Station Road",
-      busNumber: "GJ-01-S-2088",
-      driverName: "Kishorbhai Gohil",
-      driverPhone: "+91 98251 44002",
-      attendantName: "Rameshbhai Chauhan",
+      routeNumber: "Route 2 - Rajpur / Mussoorie Diversion",
+      busNumber: "UK-07-PA-2088",
+      driverName: "Devendra Negi",
+      driverPhone: "+91 94120 44002",
+      attendantName: "Ramesh Joshi",
       stops: [
-        { stopName: "Railway Station East", pickupTime: "07:15 AM", dropTime: "02:40 PM" },
-        { stopName: "Kalupur Circle", pickupTime: "07:28 AM", dropTime: "02:28 PM" },
-        { stopName: "Maninagar Cross Road", pickupTime: "07:42 AM", dropTime: "02:14 PM" },
+        { stopName: "Rajpur Road", pickupTime: "07:15 AM", dropTime: "02:40 PM" },
+        { stopName: "Jakhan", pickupTime: "07:28 AM", dropTime: "02:28 PM" },
+        { stopName: "Kishanpur", pickupTime: "07:40 AM", dropTime: "02:16 PM" },
+        { stopName: "IT Park", pickupTime: "07:50 AM", dropTime: "02:05 PM" },
         { stopName: "Sunrise Academy Campus", pickupTime: "08:00 AM", dropTime: "01:55 PM" },
       ],
       monthlyFee: 1350, status: "active", isDeleted: false,
     },
     {
       _id: new ObjectId(),
-      routeNumber: "Route 3 - University Area",
-      busNumber: "GJ-01-S-3156",
-      driverName: "Bharatsinh Jadeja",
-      driverPhone: "+91 98251 44003",
-      attendantName: "Kavitaben Patel",
+      routeNumber: "Route 3 - Clement Town / ISBT",
+      busNumber: "UK-07-PA-3156",
+      driverName: "Mahesh Chauhan",
+      driverPhone: "+91 94120 44003",
+      attendantName: "Kavita Gusain",
       stops: [
-        { stopName: "University Gate 1", pickupTime: "07:25 AM", dropTime: "02:30 PM" },
-        { stopName: "Vastrapur Lake", pickupTime: "07:38 AM", dropTime: "02:18 PM" },
-        { stopName: "Drive-In Cinema", pickupTime: "07:48 AM", dropTime: "02:08 PM" },
+        { stopName: "Clement Town", pickupTime: "07:12 AM", dropTime: "02:42 PM" },
+        { stopName: "ISBT Dehradun", pickupTime: "07:26 AM", dropTime: "02:28 PM" },
+        { stopName: "GMS Road", pickupTime: "07:38 AM", dropTime: "02:16 PM" },
+        { stopName: "Race Course", pickupTime: "07:49 AM", dropTime: "02:06 PM" },
         { stopName: "Sunrise Academy Campus", pickupTime: "08:00 AM", dropTime: "01:55 PM" },
       ],
       monthlyFee: 1150, status: "active", isDeleted: false,
     },
     {
       _id: new ObjectId(),
-      routeNumber: "Route 4 - Highway Enclave",
-      busNumber: "GJ-01-S-4210",
-      driverName: "Nareshbhai Rathod",
-      driverPhone: "+91 98251 44004",
-      attendantName: "Sunilbhai Makwana",
+      routeNumber: "Route 4 - Dalanwala / Nehru Colony",
+      busNumber: "UK-07-PA-4210",
+      driverName: "Rajendra Nautiyal",
+      driverPhone: "+91 94120 44004",
+      attendantName: "Deepak Bhandari",
       stops: [
-        { stopName: "Bopal Circle", pickupTime: "07:10 AM", dropTime: "02:45 PM" },
-        { stopName: "Prahlad Nagar Garden", pickupTime: "07:26 AM", dropTime: "02:30 PM" },
-        { stopName: "SG Highway Junction", pickupTime: "07:40 AM", dropTime: "02:15 PM" },
+        { stopName: "Nehru Colony", pickupTime: "07:18 AM", dropTime: "02:38 PM" },
+        { stopName: "EC Road", pickupTime: "07:30 AM", dropTime: "02:26 PM" },
+        { stopName: "Dalanwala", pickupTime: "07:42 AM", dropTime: "02:14 PM" },
+        { stopName: "Survey Chowk", pickupTime: "07:50 AM", dropTime: "02:05 PM" },
         { stopName: "Sunrise Academy Campus", pickupTime: "08:00 AM", dropTime: "01:55 PM" },
       ],
       monthlyFee: 1500, status: "active", isDeleted: false,
@@ -324,7 +331,7 @@ async function seed() {
     dob: "1986-04-18",
     gender: "Female",
     bloodGroup: "O+",
-    address: "19, Vastrapur Circle, Ahmedabad",
+    address: "19, Rajpur Road, Dehradun, Uttarakhand",
     employeeId: "EMP-SA-LIB1",
     cardCode: "SA-26-LIB-001",
     designation: "Chief Librarian",
@@ -350,7 +357,7 @@ async function seed() {
     dob: "1984-09-11",
     gender: "Female",
     bloodGroup: "B+",
-    address: "45, Navrangpura, Ahmedabad",
+    address: "45, Jakhan, Dehradun, Uttarakhand",
     employeeId: "EMP-SA-ACC1",
     cardCode: "SA-26-ACC-001",
     designation: "Senior Accountant",
@@ -629,7 +636,7 @@ async function seed() {
     ["Brief History of Time", "Stephen Hawking", "978-0553380163", "Science", 4],
     ["Panchatantra Stories", "Vishnu Sharma", "978-8172345174", "Storybook", 12],
     ["Harry Potter and the Philosopher's Stone", "J.K. Rowling", "978-1408855652", "Fiction", 6],
-    ["Elementary Gujarati Grammar", "G.J. Patel", "978-9380001122", "Language", 8],
+    ["Elementary Sanskrit Grammar", "Dr. V.K. Sharma", "978-9380001122", "Language", 8],
   ].map(([title, author, isbn, category, totalCopies]) => ({
     _id: new ObjectId(), title, author, isbn, category, totalCopies, availableCopies: Math.max(1, totalCopies - 1), isDeleted: false,
   }));
@@ -753,7 +760,7 @@ async function seed() {
       board: "CBSE (Central Board of Secondary Education)",
       affiliationNo: "430412 (Sample)",
       schoolCode: "10842 (Sample)",
-      udiseCode: "24070108412",
+      udiseCode: "05050108412",
       affiliationStatus: "Senior Secondary · Affiliated",
       validity: "01 Apr 2024 – 31 Mar 2029",
       trustName: "Sunrise Education & Welfare Trust",
@@ -766,15 +773,16 @@ async function seed() {
       smartClasses: 28,
       sportsGround: "2.2 Acres Multi-Sport Complex",
       admissionsOpen: true,
+      annualFeeHikePercent: 5,
       principalName: "Dr. Meera Patel",
-      principalMessage: "At Sunrise Academy, every child is known, encouraged, and guided to grow with confidence. Together with our dedicated faculty and connected parents through SchoolSphere ERP, we shape compassionate learners ready for tomorrow.",
+      principalMessage: "Nestled along the peaceful foothills of Sahastradhara Road, Dehradun, Sunrise Academy nurtures every child with academic rigor, discipline, and compassion. Together with our dedicated faculty and connected parents through SchoolSphere ERP, we shape learners ready for tomorrow.",
       contactEmail: "school@amardip.me",
-      contactPhone: "+91 98765 43210",
-      address: "Sunrise Academy Campus, Main Road, Education Enclave, Ahmedabad",
+      contactPhone: "+91 135 278 4500",
+      address: "Sunrise Academy, Sahastradhara Road, Near Kulhan, Dehradun, Uttarakhand – 248001, India",
       documents: [
         { title: "CBSE Affiliation Letter", category: "Affiliation", refNo: "CBSE/AFF/430412", validTill: "31 Mar 2029", fileUrl: "/notices" },
-        { title: "Trust / Society Registration Certificate", category: "Legal", refNo: "TRUST/GJ/2001/114", validTill: "Permanent", fileUrl: "/notices" },
-        { title: "Fire Safety Compliance Certificate", category: "Safety", refNo: "FS/AMD/2026/089", validTill: "31 Mar 2027", fileUrl: "/notices" },
+        { title: "Trust / Society Registration Certificate", category: "Legal", refNo: "TRUST/UK/2001/114", validTill: "Permanent", fileUrl: "/notices" },
+        { title: "Fire Safety Compliance Certificate", category: "Safety", refNo: "FS/DDN/2026/089", validTill: "31 Mar 2027", fileUrl: "/notices" },
         { title: "Building Safety Certificate", category: "Safety", refNo: "PWD/BLD/2026/210", validTill: "31 Mar 2028", fileUrl: "/notices" },
         { title: "Safe Drinking Water & Sanitation Certificate", category: "Health", refNo: "PHED/2026/441", validTill: "31 Mar 2027", fileUrl: "/notices" },
         { title: "Fee Structure (AY 2026–27)", category: "Finance", refNo: "SA/FEE/2026-27", validTill: "31 Mar 2027", fileUrl: "/notices" },
@@ -784,10 +792,10 @@ async function seed() {
       bankDetails: {
         accountHolderName: "Sunrise Academy Education Trust",
         bankName: "State Bank of India (Sample)",
-        branchName: "Main Road Branch, Ahmedabad",
+        branchName: "Sahastradhara Road Branch, Dehradun",
         accountNumber: "00001234567890",
-        ifscCode: "SBIN0001234",
-        upiId: "sunriseacademy@sbi",
+        ifscCode: "SBIN0004500",
+        upiId: "sunriseacademy.ddn@sbi",
         accountType: "Current Account",
       },
       officialBranding: {
@@ -862,11 +870,61 @@ async function seed() {
     { _id: new ObjectId(), title: "Final Result Declaration & Promotion Day", type: "PTM", startDate: "2027-03-28", endDate: "2027-03-28", academicYear: "2026-27", classes: "All Classes", description: "Annual report cards and automatic Pass-based promotion." },
   ];
 
+  const scholarshiprules = [
+    { _id: new ObjectId(), title: "Sunrise Gold Scholar", minPct: 95, maxPct: 100, waiverPercent: 50, description: "Awarded to exceptional scholars scoring 95% – 100% in Final/Annual exams.", isActive: true },
+    { _id: new ObjectId(), title: "Academic Excellence", minPct: 90, maxPct: 94.99, waiverPercent: 25, description: "Merit tuition waiver for students scoring 90% – 94.99%.", isActive: true },
+    { _id: new ObjectId(), title: "Merit Scholar", minPct: 85, maxPct: 89.99, waiverPercent: 15, description: "Merit recognition for students scoring 85% – 89.99%.", isActive: true },
+    { _id: new ObjectId(), title: "Appreciation Grant", minPct: 75, maxPct: 84.99, waiverPercent: 5, description: "Encouragement grant for consistent achievers scoring 75% – 84.99%.", isActive: true },
+  ];
+
+  const topperentries = [
+    { _id: new ObjectId(), name: "Aanya Rawat", photoUrl: "", year: "2025-26", category: "Board Topper Class 12", className: "12", percentage: 98.6, rank: "School Rank 1", achievementNote: "99 in Physics, 99 in Mathematics, 98 in Chemistry — Science Stream.", isFeatured: true },
+    { _id: new ObjectId(), name: "Rohan Bisht", photoUrl: "", year: "2025-26", category: "Board Topper Class 10", className: "10", percentage: 98.4, rank: "School Rank 1", achievementNote: "Centum (100/100) in Mathematics & Science.", isFeatured: true },
+    { _id: new ObjectId(), name: "Siddharth Negi", photoUrl: "", year: "2025-26", category: "IIT-JEE", className: "12", percentage: 99.72, rank: "AIR 1,482", achievementNote: "Cleared JEE Advanced 2026 — admitted to IIT Roorkee.", isFeatured: true },
+    { _id: new ObjectId(), name: "Ishita Joshi", photoUrl: "", year: "2025-26", category: "Board Topper Class 12", className: "12", percentage: 97.8, rank: "Commerce Topper", achievementNote: "99 in Accountancy & 98 in Economics.", isFeatured: false },
+    { _id: new ObjectId(), name: "Kabir Malhotra", photoUrl: "", year: "2025-26", category: "Board Topper Class 10", className: "10", percentage: 97.2, rank: "School Rank 2", achievementNote: "Distinction in all 6 subjects with 99 in Computer Science.", isFeatured: false },
+    { _id: new ObjectId(), name: "Meera Nautiyal", photoUrl: "", year: "2025-26", category: "NEET", className: "12", percentage: 99.1, rank: "690 / 720", achievementNote: "Secured MBBS seat in Government Medical College, Dehradun.", isFeatured: false },
+    { _id: new ObjectId(), name: "Pranav Chauhan", photoUrl: "", year: "2025-26", category: "IIT-JEE", className: "12", percentage: 99.15, rank: "AIR 3,210", achievementNote: "99.15 percentile in JEE Main Session 2.", isFeatured: false },
+    { _id: new ObjectId(), name: "Anvi Kulkarni", photoUrl: "", year: "2025-26", category: "NEET", className: "12", percentage: 98.5, rank: "672 / 720", achievementNote: "355/360 in Biology — State Merit List.", isFeatured: false },
+    { _id: new ObjectId(), name: "Aarav Gusain", photoUrl: "", year: "2025-26", category: "School Academic Topper", className: "9", percentage: 96.4, rank: "Class 9 Topper", achievementNote: "Sunrise Gold Scholar recipient (50% tuition waiver).", isFeatured: false },
+    { _id: new ObjectId(), name: "Diya Bhandari", photoUrl: "", year: "2025-26", category: "School Academic Topper", className: "8", percentage: 95.8, rank: "Class 8 Topper", achievementNote: "Consistent Rank 1 across Term 1 & Term 2.", isFeatured: false },
+    { _id: new ObjectId(), name: "Reyansh Verma", photoUrl: "", year: "2025-26", category: "Olympiad", className: "10", percentage: 98.0, rank: "IMO Gold Medalist", achievementNote: "Zonal Rank 1 in SOF International Mathematics Olympiad.", isFeatured: false },
+    { _id: new ObjectId(), name: "Kavya Pant", photoUrl: "", year: "2024-25", category: "Board Topper Class 12", className: "12", percentage: 97.4, rank: "Batch 2024-25 Topper", achievementNote: "Honored by District Education Officer, Dehradun.", isFeatured: false },
+    { _id: new ObjectId(), name: "Arjun Semwal", photoUrl: "", year: "2024-25", category: "Board Topper Class 10", className: "10", percentage: 96.9, rank: "Batch 2024-25 Topper", achievementNote: "Top scorer in Mathematics & English Literature.", isFeatured: false },
+    { _id: new ObjectId(), name: "Saanvi Dobhal", photoUrl: "", year: "2025-26", category: "Scholarship Achiever", className: "11", percentage: 95.2, rank: "Gold Scholar", achievementNote: "Awarded 50% Merit Tuition Fee Waiver for AY 2026-27.", isFeatured: false },
+  ];
+
+  const syllabusresources = [
+    { _id: new ObjectId(), title: "Class 12 Physics — Combined Mastery Syllabus", className: "12", subject: "Physics", boardReference: "Combined Best Topics", type: "Full Syllabus", description: "Synthesizes CBSE NCERT depth, ICSE problem solving, and Cambridge IGCSE experimental design.", topicsCovered: ["Electrostatics & Gauss Law", "Current Electricity & Kirchhoff", "Magnetism & EMI", "Optics (Ray & Wave)", "Dual Nature & Semiconductors"], fileUrl: "", uploadedByName: "Dr. Arvind Kulkarni" },
+    { _id: new ObjectId(), title: "Class 12 Mathematics — Board & JEE Formula Sheet", className: "12", subject: "Mathematics", boardReference: "CBSE", type: "Formula Sheet", description: "Complete calculus, vectors, 3D geometry, and probability rapid-revision sheet.", topicsCovered: ["Relations & Matrices", "Differentiation & Applications", "Integration & Differential Eq.", "Vectors & 3D Geometry", "Bayes Theorem & Probability"], fileUrl: "", uploadedByName: "Divya Krishnan" },
+    { _id: new ObjectId(), title: "Class 12 Chemistry — Organic Reactions Revision PDF", className: "12", subject: "Chemistry", boardReference: "Combined Best Topics", type: "Top Revision PDF", description: "Named reactions, conversions, and distinguishing tests compiled from CBSE & ISC benchmarks.", topicsCovered: ["Electrochemistry & Kinetics", "Coordination Compounds", "Aldehydes, Ketones & Acids", "Amines & Biomolecules"], fileUrl: "", uploadedByName: "Dr. Seema Reddy" },
+    { _id: new ObjectId(), title: "Class 11 Accountancy — Core Fundamentals Guide", className: "11", subject: "Accountancy", boardReference: "ICSE", type: "Full Syllabus", description: "Double-entry principles, BRS, depreciation, and financial statements aligned to national commerce standards.", topicsCovered: ["Accounting Equation & Journal", "Ledger & Trial Balance", "Bank Reconciliation Statement", "Depreciation Methods", "Final Accounts with Adjustments"], fileUrl: "", uploadedByName: "Harish Bansal" },
+    { _id: new ObjectId(), title: "Class 10 Mathematics — High-Yield Sample Paper", className: "10", subject: "Mathematics", boardReference: "CBSE", type: "Sample Paper", description: "Full 80-mark board-pattern paper with case-study and assertion-reasoning questions.", topicsCovered: ["Real Numbers & Polynomials", "Quadratic Equations & AP", "Trigonometry & Heights", "Triangles & Circles", "Surface Areas & Statistics"], fileUrl: "", uploadedByName: "Kavita Iyer" },
+    { _id: new ObjectId(), title: "Class 10 Science — Top Revision Mind-Maps", className: "10", subject: "Science", boardReference: "Combined Best Topics", type: "Top Revision PDF", description: "Visual diagrams and quick laws blending CBSE, ICSE, and Cambridge concept clarity.", topicsCovered: ["Chemical Reactions & Acids", "Carbon Compounds", "Life Processes & Heredity", "Light Reflection & Refraction", "Electricity & Magnetic Effects"], fileUrl: "", uploadedByName: "Suresh Menon" },
+    { _id: new ObjectId(), title: "Class 9 English — Grammar & Literature Pack", className: "9", subject: "English", boardReference: "Cambridge / IGCSE", type: "Top Revision PDF", description: "Analytical writing rubrics, comprehension strategies, and poetic device checklists.", topicsCovered: ["Formal Letters & Analytical Para", "Tenses, Modals & Reported Speech", "Prose & Poetry Critical Analysis", "Listening & Speaking Skills"], fileUrl: "", uploadedByName: "Shruti Parekh" },
+    { _id: new ObjectId(), title: "Class 8 Mathematics — Olympiad Bridge Syllabus", className: "8", subject: "Mathematics", boardReference: "Combined Best Topics", type: "Full Syllabus", description: "Builds strong foundations in algebra, mensuration, and logical reasoning for Middle School.", topicsCovered: ["Rational Numbers & Exponents", "Linear Equations", "Quadrilaterals & Mensuration", "Factorisation & Algebraic Identities"], fileUrl: "", uploadedByName: "Priya Nair" },
+    { _id: new ObjectId(), title: "Class 7 Science — Lab & Theory Workbook", className: "7", subject: "Science", boardReference: "ICSE", type: "Full Syllabus", description: "Hands-on inquiry concepts spanning heat, nutrition, electricity, and ecosystems.", topicsCovered: ["Nutrition in Plants & Animals", "Heat & Temperature", "Acids, Bases & Salts", "Respiration & Transportation", "Electric Current & Light"], fileUrl: "", uploadedByName: "Rajesh Kulkarni" },
+    { _id: new ObjectId(), title: "Class 6 Computer Science — Coding Foundations", className: "6", subject: "Computer Science", boardReference: "Cambridge / IGCSE", type: "Full Syllabus", description: "Flowcharts, Scratch logic, Python basics, and digital citizenship for beginners.", topicsCovered: ["Algorithms & Flowcharts", "HTML Basics", "Scratch Animation Logic", "Intro to Python Variables", "Cyber Safety"], fileUrl: "", uploadedByName: "Neha Deshmukh" },
+    { _id: new ObjectId(), title: "Class 5 Mathematics — Core Concept Booklet", className: "5", subject: "Mathematics", boardReference: "CBSE", type: "Formula Sheet", description: "Fractions, decimals, perimeter/area, and word-problem shortcuts for Primary exit.", topicsCovered: ["Large Numbers & Operations", "Factors, Multiples & HCF/LCM", "Fractions & Decimals", "Perimeter, Area & Volume"], fileUrl: "", uploadedByName: "Sunita Chauhan" },
+    { _id: new ObjectId(), title: "Class 3 EVS — Nature & Neighbourhood Explorer", className: "3", subject: "EVS", boardReference: "Combined Best Topics", type: "Full Syllabus", description: "Joyful discovery topics connecting Dehradun's Himalayan ecology with everyday science.", topicsCovered: ["Plants & Local Trees", "Water Cycle & Conservation", "Food, Shelter & Community", "Weather & Seasons"], fileUrl: "", uploadedByName: "Ramesh Parmar" },
+    { _id: new ObjectId(), title: "Class 1 English — Phonics & Early Reading", className: "1", subject: "English", boardReference: "Cambridge / IGCSE", type: "Top Revision PDF", description: "Sight words, vowel blends, and guided picture storytelling.", topicsCovered: ["CVC Words & Blends", "Sight Word Lists", "Simple Sentences", "Story Sequencing"], fileUrl: "", uploadedByName: "Anjali Bhat" },
+  ];
+
+  const virtualclasses = [
+    { _id: new ObjectId(), title: "Linear Equations Doubt Clearing", className: "7", section: "A", subject: "Mathematics", teacherId: teachers[10]._id, teacherName: teachers[10].name, date: new Date(Date.now() + 86400000).toISOString().slice(0, 10), startTime: "16:00", endTime: "16:45", platform: "Google Meet", meetingUrl: "https://meet.google.com/sa-math-7a", status: "Scheduled" },
+    { _id: new ObjectId(), title: "Board Revision: Trigonometry & Heights", className: "10", section: "A", subject: "Mathematics", teacherId: teachers[16]._id, teacherName: teachers[16].name, date: today, startTime: "17:00", endTime: "18:00", platform: "Zoom", meetingUrl: "https://zoom.us/j/10002000300", status: "Live Now" },
+    { _id: new ObjectId(), title: "Electrostatics Numericals Workshop", className: "12", section: "A", subject: "Physics", teacherId: teachers[21]._id, teacherName: teachers[21].name, date: new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10), startTime: "15:30", endTime: "16:30", platform: "Google Meet", meetingUrl: "https://meet.google.com/sa-phy-12a", status: "Scheduled" },
+    { _id: new ObjectId(), title: "Light, Shadows & Reflections Lab Demo", className: "6", section: "A", subject: "Science", teacherId: teachers[11]._id, teacherName: teachers[11].name, date: new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10), startTime: "16:00", endTime: "16:45", platform: "Jitsi Meet", meetingUrl: "https://meet.jit.si/SunriseAcademy-6A-Science", status: "Scheduled" },
+    { _id: new ObjectId(), title: "Python Functions & Lists Practice", className: "10", section: "B", subject: "Computer Science", teacherId: teachers[20]._id, teacherName: teachers[20].name, date: new Date(Date.now() + 4 * 86400000).toISOString().slice(0, 10), startTime: "14:30", endTime: "15:15", platform: "Google Meet", meetingUrl: "https://meet.google.com/sa-cs-10b", status: "Scheduled" },
+    { _id: new ObjectId(), title: "Organic Chemistry Mechanisms Recap", className: "12", section: "B", subject: "Chemistry", teacherId: teachers[22]._id, teacherName: teachers[22].name, date: new Date(Date.now() - 86400000).toISOString().slice(0, 10), startTime: "17:00", endTime: "18:00", platform: "Zoom", meetingUrl: "https://zoom.us/j/10002000399", status: "Completed" },
+  ];
+
   const collections = {
     admins, users, busroutes, attendances, marks, notes, timetables, examschedules,
     admissions, fees, announcements, letterrecords, librarybooks, bookissues, ptms,
     grievances, chatmessages, activities, notifications, achievements, schoolinfos, quizzes, quizattempts,
     salaryrecords, financeentries, academicevents,
+    scholarshiprules, topperentries, syllabusresources, virtualclasses,
   };
 
   for (const [name, records] of Object.entries(collections)) {

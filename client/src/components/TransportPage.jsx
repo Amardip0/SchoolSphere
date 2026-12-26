@@ -128,7 +128,7 @@ export default function TransportPage({ user }) {
           <div className="panel-heading"><h3>Add Bus Route</h3></div>
           <div className="form-grid">
             <div className="field"><label>Route Number</label><input value={form.routeNumber} onChange={e => setForm(p => ({ ...p, routeNumber: e.target.value }))} placeholder="Route 1" required /></div>
-            <div className="field"><label>Bus Number</label><input value={form.busNumber} onChange={e => setForm(p => ({ ...p, busNumber: e.target.value }))} placeholder="GJ-01-AB-1234" required /></div>
+            <div className="field"><label>Bus Number</label><input value={form.busNumber} onChange={e => setForm(p => ({ ...p, busNumber: e.target.value }))} placeholder="UK-07-PA-1234" required /></div>
             <div className="field"><label>Driver Name</label><input value={form.driverName} onChange={e => setForm(p => ({ ...p, driverName: e.target.value }))} required /></div>
             <div className="field"><label>Driver Phone</label><input value={form.driverPhone} onChange={e => setForm(p => ({ ...p, driverPhone: e.target.value }))} required /></div>
             <div className="field"><label>Attendant Name</label><input value={form.attendantName} onChange={e => setForm(p => ({ ...p, attendantName: e.target.value }))} /></div>

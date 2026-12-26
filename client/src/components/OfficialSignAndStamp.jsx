@@ -23,7 +23,7 @@ export default function OfficialSignAndStamp({
             <line x1="28" y1="54" x2="92" y2="54" stroke="#312e81" strokeWidth="1" opacity="0.6" />
             <text x="60" y="65" textAnchor="middle" fill="#312e81" fontSize="7.2" fontWeight="700" letterSpacing="0.8">OFFICIAL SEAL</text>
             <line x1="28" y1="72" x2="92" y2="72" stroke="#312e81" strokeWidth="1" opacity="0.6" />
-            <text x="60" y="85" textAnchor="middle" fill="#312e81" fontSize="6.8" fontWeight="700">EST. 2001 · AMD</text>
+            <text x="60" y="85" textAnchor="middle" fill="#312e81" fontSize="6.8" fontWeight="700">EST. 2001 · DDN</text>
           </svg>
         )}
       </div>

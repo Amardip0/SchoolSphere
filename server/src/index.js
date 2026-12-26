@@ -44,6 +44,7 @@ import {
 import { makeOtp, otpHash, sendOtp, sendMail, sendWelcomeEmail } from "./mailer.js";
 import phase2Routes from "./phase2Routes.js";
 import financeRoutes from "./financeRoutes.js";
+import academicEnhancementsRoutes from "./academicEnhancementsRoutes.js";
 import { triggerAlert } from "./services/alertService.js";
 
 const app = express();
@@ -116,6 +117,7 @@ app.use("/api/auth", authLimiter);
 app.get("/api/health", (_, res) => res.json({ ok: true, status: "up", service: "SchoolSphere API" }));
 app.use("/api", phase2Routes);
 app.use("/api", financeRoutes);
+app.use("/api", academicEnhancementsRoutes);
 
 const safeUser = u => ({
   id: u._id,

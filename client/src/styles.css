@@ -582,3 +582,60 @@ button.top-profile:hover{background:#f6f7fb}
 }
 
 
+
+/* ---- Toppers / Hall of Fame, Multi-Board Syllabus & Virtual Classes ---- */
+.public-header{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);border-bottom:1px solid #e2e8f0}
+.public-header-inner{max-width:1160px;margin:0 auto;padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.toppers-hero,.syllabus-hero{padding:28px 24px;border-radius:18px;background:linear-gradient(135deg,#eef2ff 0%,#ffffff 55%,#fef3c7 100%);border:1px solid #e0e7ff}
+.toppers-hero h1,.syllabus-hero h1{margin:10px 0 8px;font-size:clamp(24px,3.6vw,34px);color:#0f172a}
+.toppers-hero p,.syllabus-hero p{margin:0 0 18px;color:#475569;max-width:700px}
+.toppers-hero-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:#312e81;color:#fff;font-size:12px;font-weight:700}
+.toppers-filters{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.toppers-tabs{display:flex;gap:8px;flex-wrap:wrap}
+.toppers-year-select{padding:7px 12px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;font-weight:600}
+.toppers-podium{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin-top:22px}
+.podium-card{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:22px 18px;text-align:center;box-shadow:0 8px 24px rgba(15,23,42,.05);position:relative}
+.podium-rank-1{border:2px solid #f59e0b;background:linear-gradient(180deg,#fffbeb 0%,#fff 45%)}
+.podium-rank-2{border:2px solid #94a3b8}
+.podium-rank-3{border:2px solid #d97706}
+.podium-medal{display:inline-flex;align-items:center;gap:5px;font-weight:800;font-size:13px;padding:4px 10px;border-radius:999px;background:#f1f5f9;color:#0f172a;margin-bottom:12px}
+.podium-rank-1 .podium-medal{background:#fef3c7;color:#92400e}
+.podium-avatar{width:68px;height:68px;border-radius:50%;margin:0 auto 10px;background:linear-gradient(135deg,#312e81,#4f46e5);color:#fff;display:grid;place-items:center;font-size:26px;font-weight:800;overflow:hidden}
+.podium-avatar img{width:100%;height:100%;object-fit:cover}
+.podium-card h3{margin:4px 0 8px;font-size:19px}
+.podium-meta{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.podium-score{font-size:32px;font-weight:800;color:#312e81;line-height:1.1}
+.podium-rank-label{font-size:13px;font-weight:700;color:#b45309;margin-top:4px}
+.podium-note{font-size:13px;color:#475569;margin:10px 0 0}
+
+.syllabus-filters{display:grid;grid-template-columns:minmax(200px,1.5fr) repeat(4,minmax(120px,1fr)) auto;gap:10px;align-items:center}
+.search-box{display:flex;align-items:center;gap:8px;padding:0 10px;border:1px solid #cbd5e1;border-radius:10px;background:#fff}
+.search-box input{border:none!important;outline:none;width:100%;padding:8px 2px;background:transparent}
+.syllabus-filters select{padding:8px 10px;border-radius:10px;border:1px solid #cbd5e1;background:#fff}
+.syllabus-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin-top:20px}
+.syllabus-card{padding:18px;display:flex;flex-direction:column;gap:8px}
+.syllabus-card-top{display:flex;gap:6px;flex-wrap:wrap}
+.syllabus-card h3{margin:4px 0 0;font-size:16px;color:#0f172a}
+.syllabus-desc{font-size:13px;color:#475569;margin:0;flex:1}
+.syllabus-meta{display:flex;justify-content:space-between;font-size:12px;color:#334155;padding-top:6px;border-top:1px dashed #e2e8f0}
+.syllabus-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.syllabus-preview-modal{max-width:860px;width:96%;max-height:90vh;overflow:auto;padding:20px}
+.pill-accent{background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe}
+
+.vc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.vc-card{padding:16px;border:1px solid #e2e8f0}
+.vc-live{border:2px solid #10b981;background:linear-gradient(180deg,#ecfdf5 0%,#fff 45%)}
+.vc-card-head{display:flex;justify-content:space-between;gap:8px;margin-bottom:8px}
+.vc-card h3{margin:0 0 4px;font-size:16px}
+.vc-meta{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:#334155;margin-bottom:12px}
+.vc-meta span{display:inline-flex;align-items:center;gap:5px}
+.vc-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.vc-status-select{padding:6px 8px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px}
+.pill-live{background:#dcfce7;color:#166534;font-weight:700}
+
+@media(max-width:960px){
+  .syllabus-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:560px){
+  .syllabus-filters{grid-template-columns:1fr}
+}

@@ -41,6 +41,9 @@ export default function AccountantPage({ user, initialTab = "overview" }) {
     paymentMode: "Bank Transfer",
   });
   const [genMonth, setGenMonth] = useState("December 2026");
+  const [projection, setProjection] = useState(null);
+  const [hikePct, setHikePct] = useState(5);
+  const [targetYear, setTargetYear] = useState("2027-28");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -48,6 +51,36 @@ export default function AccountantPage({ user, initialTab = "overview" }) {
   useEffect(() => {
     setTab(initialTab);
   }, [initialTab]);
+
+  const loadProjection = useCallback(async pctOverride => {
+    try {
+      const pct = pctOverride ?? hikePct;
+      const { data } = await api.get("/finance/fee-projection", { params: { hikePercent: pct } });
+      setProjection(data);
+      if (data?.hikePercent !== undefined && pctOverride === undefined) setHikePct(data.hikePercent);
+    } catch (err) {
+      setError(err.response?.data?.message || "Could not load fee projection.");
+    }
+  }, [hikePct]);
+
+  useEffect(() => {
+    if (tab === "projection") loadProjection();
+  }, [tab]);
+
+  const generateNextYearFees = async () => {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const { data } = await api.post("/finance/generate-next-year-fees", { targetYear, hikePercent: Number(hikePct) });
+      setNotice(data.message || `Generated ${targetYear} fees.`);
+      await loadAll();
+    } catch (err) {
+      setError(err.response?.data?.message || "Could not generate next-year fees.");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const loadAll = useCallback(async () => {
     setError("");
@@ -215,6 +248,7 @@ export default function AccountantPage({ user, initialTab = "overview" }) {
           ["dues", "Pending Dues"],
           ["ledger", "Finance & Ledger"],
           ["payroll", "Staff Payroll"],
+          ["projection", "Scholarship & +5% Hike"],
           ["tc", "TC Fee Clearance"],
           ["bank", "Bank Details"],
         ].map(([key, label]) => (
@@ -457,6 +491,104 @@ export default function AccountantPage({ user, initialTab = "overview" }) {
         </div>
       )}
 
+      {tab === "projection" && (
+        <div className="panel" style={{ padding: 20 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginBottom: 16 }}>
+            <div>
+              <h3 style={{ margin: 0 }}>Fee Structure &amp; Next-Year Projection (+{hikePct}% Annual Hike)</h3>
+              <p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>
+                Applies +{hikePct}% escalation to Base Tuition, Transport, and Exam fees first, then deducts eligible Merit Scholarship % waivers.
+              </p>
+            </div>
+            <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+              <label style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 6 }}>
+                Hike %
+                <input
+                  type="number"
+                  min="0"
+                  max="50"
+                  step="0.5"
+                  value={hikePct}
+                  onChange={e => setHikePct(e.target.value)}
+                  style={{ width: 70 }}
+                />
+              </label>
+              <button type="button" className="outline-btn" onClick={() => loadProjection(hikePct)}>Recalculate</button>
+              <input value={targetYear} onChange={e => setTargetYear(e.target.value)} style={{ width: 92 }} aria-label="Target academic year" />
+              <button type="button" className="primary-btn" onClick={generateNextYearFees} disabled={busy}>
+                {busy ? "Generating…" : `Generate ${targetYear} Fees`}
+              </button>
+            </div>
+          </div>
+
+          {!projection ? (
+            <div className="empty-state"><p>Loading fee projection…</p></div>
+          ) : (
+            <>
+              <h4 style={{ margin: "8px 0" }}>Class-Wise Fee Projection (AY {targetYear})</h4>
+              <div className="table-wrap" style={{ marginBottom: 20 }}>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Class</th>
+                      <th>Current Tuition</th>
+                      <th>+{projection.hikePercent}% Tuition</th>
+                      <th>Projected Transport</th>
+                      <th>Projected Exam</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(projection.classSummary || []).map(row => (
+                      <tr key={row.className}>
+                        <td><strong>Class {row.className}</strong></td>
+                        <td>₹{Number(row.currentTuition || 0).toLocaleString("en-IN")}</td>
+                        <td><b>₹{Number(row.nextBaseTuition || 0).toLocaleString("en-IN")}</b></td>
+                        <td>₹{Number(row.nextTransport || 0).toLocaleString("en-IN")}</td>
+                        <td>₹{Number(row.nextExam || 0).toLocaleString("en-IN")}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <h4 style={{ margin: "12px 0 8px" }}>Eligible Merit Scholarship Waivers ({(projection.eligibleScholars || []).length})</h4>
+              {(projection.eligibleScholars || []).length === 0 ? (
+                <div className="empty-state"><p>No published final exam scholars matched active tiers yet.</p></div>
+              ) : (
+                <div className="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Student</th>
+                        <th>Class</th>
+                        <th>Final %</th>
+                        <th>Scholarship Tier</th>
+                        <th>Hiked Tuition</th>
+                        <th>Waiver</th>
+                        <th>Net Payable</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {projection.eligibleScholars.map(sc => (
+                        <tr key={sc._id}>
+                          <td><strong>{sc.name}</strong></td>
+                          <td>{sc.className}-{sc.section || "A"}</td>
+                          <td>{sc.finalPct}%</td>
+                          <td><span className="pill">{sc.scholarshipTitle} ({sc.scholarshipPercent}%)</span></td>
+                          <td>₹{Number(sc.hikedBaseFee || 0).toLocaleString("en-IN")}</td>
+                          <td style={{ color: "#059669" }}>-₹{Number(sc.scholarshipDiscount || 0).toLocaleString("en-IN")}</td>
+                          <td><b>₹{Number(sc.netPayable || 0).toLocaleString("en-IN")}</b></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
+
       {tab === "bank" && (
         <div className="panel" style={{ padding: 20 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
@@ -529,10 +661,18 @@ export default function AccountantPage({ user, initialTab = "overview" }) {
                 <tbody>
                   <tr>
                     <td>{receiptDoc.title}</td>
-                    <td>₹{Number(receiptDoc.amount || 0).toLocaleString("en-IN")}</td>
+                    <td>₹{Number(receiptDoc.baseAmount || receiptDoc.amount || 0).toLocaleString("en-IN")}</td>
                     <td><b>₹{Number(receiptDoc.paidAmount || receiptDoc.amount || 0).toLocaleString("en-IN")}</b></td>
                     <td>{String(receiptDoc.status || "").toUpperCase()}</td>
                   </tr>
+                  {Number(receiptDoc.scholarshipDiscount || 0) > 0 && (
+                    <tr>
+                      <td>Merit Scholarship Waiver {receiptDoc.scholarshipTitle ? `(${receiptDoc.scholarshipTitle} · ${receiptDoc.scholarshipPercent}%)` : ""}</td>
+                      <td style={{ color: "#059669" }}>-₹{Number(receiptDoc.scholarshipDiscount).toLocaleString("en-IN")}</td>
+                      <td>—</td>
+                      <td>APPLIED</td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </LetterheadTemplate>

@@ -186,6 +186,12 @@ export const Fee = model(
     student: { type: Schema.Types.ObjectId, ref: "User", required: true },
     title: { type: String, required: true },
     amount: { type: Number, required: true, min: 0 },
+    baseAmount: { type: Number, default: 0, min: 0 },
+    scholarshipTitle: { type: String, default: "" },
+    scholarshipPercent: { type: Number, default: 0, min: 0, max: 100 },
+    scholarshipDiscount: { type: Number, default: 0, min: 0 },
+    waiverOverrideReason: { type: String, default: "" },
+    academicYear: { type: String, default: "2026-27" },
     dueDate: String,
     status: {
       type: String,
@@ -504,7 +510,7 @@ export const SchoolInfo = model(
       board: { type: String, default: "CBSE (Central Board of Secondary Education)" },
       affiliationNo: { type: String, default: "430412 (Sample)" },
       schoolCode: { type: String, default: "10842 (Sample)" },
-      udiseCode: { type: String, default: "24070108412" },
+      udiseCode: { type: String, default: "05050108412" },
       affiliationStatus: { type: String, default: "Senior Secondary · Provisional" },
       validity: { type: String, default: "01 Apr 2024 – 31 Mar 2029" },
       trustName: { type: String, default: "Sunrise Education & Welfare Trust" },
@@ -517,14 +523,15 @@ export const SchoolInfo = model(
       smartClasses: { type: Number, default: 28 },
       sportsGround: { type: String, default: "2.2 Acres Multi-Sport Complex" },
       admissionsOpen: { type: Boolean, default: true },
+      annualFeeHikePercent: { type: Number, default: 5, min: 0, max: 50 },
       principalName: { type: String, default: "Dr. Meera Patel" },
       principalMessage: {
         type: String,
-        default: "At Sunrise Academy, we believe every child carries unique potential. Our mission is to blend academic rigor with empathy, creativity, and real-world readiness — supported seamlessly by teachers, parents, and our connected SchoolSphere ERP.",
+        default: "At Sunrise Academy, Dehradun, we believe every child carries unique potential. Our mission is to blend academic rigor with empathy, creativity, and real-world readiness — supported seamlessly by teachers, parents, and our connected SchoolSphere ERP.",
       },
       contactEmail: { type: String, default: "school@amardip.me" },
-      contactPhone: { type: String, default: "+91 98765 43210" },
-      address: { type: String, default: "Sunrise Academy Campus, Main Road, Education Enclave" },
+      contactPhone: { type: String, default: "+91 135 278 4500" },
+      address: { type: String, default: "Sunrise Academy, Sahastradhara Road, Near Kulhan, Dehradun, Uttarakhand – 248001, India" },
       documents: [
         {
           title: String,
@@ -537,10 +544,10 @@ export const SchoolInfo = model(
       bankDetails: {
         accountHolderName: { type: String, default: "Sunrise Academy Education Trust" },
         bankName: { type: String, default: "State Bank of India (Sample)" },
-        branchName: { type: String, default: "Main Road Branch, Ahmedabad" },
+        branchName: { type: String, default: "Sahastradhara Road Branch, Dehradun" },
         accountNumber: { type: String, default: "00001234567890" },
-        ifscCode: { type: String, default: "SBIN0001234" },
-        upiId: { type: String, default: "sunriseacademy@sbi" },
+        ifscCode: { type: String, default: "SBIN0004500" },
+        upiId: { type: String, default: "sunriseacademy.ddn@sbi" },
         accountType: { type: String, default: "Current Account" },
       },
       officialBranding: {
@@ -729,6 +736,107 @@ export const AcademicEvent = model(
   ),
 );
 
+export const ScholarshipRule = model(
+  "ScholarshipRule",
+  new Schema(
+    {
+      title: { type: String, required: true, trim: true },
+      minPct: { type: Number, required: true, min: 0, max: 100 },
+      maxPct: { type: Number, required: true, min: 0, max: 100 },
+      waiverPercent: { type: Number, required: true, min: 0, max: 100 },
+      description: { type: String, default: "" },
+      isActive: { type: Boolean, default: true },
+    },
+    { timestamps: true, collection: "scholarshiprules" },
+  ),
+);
+
+export const TopperEntry = model(
+  "TopperEntry",
+  new Schema(
+    {
+      name: { type: String, required: true, trim: true },
+      photoUrl: { type: String, default: "" },
+      year: { type: String, default: "2025-26" },
+      category: {
+        type: String,
+        enum: [
+          "Board Topper Class 10",
+          "Board Topper Class 12",
+          "School Academic Topper",
+          "IIT-JEE",
+          "NEET",
+          "Olympiad",
+          "Scholarship Achiever",
+        ],
+        default: "School Academic Topper",
+      },
+      className: { type: String, default: "10" },
+      percentage: { type: Number, default: 0 },
+      rank: { type: String, default: "" },
+      achievementNote: { type: String, default: "" },
+      isFeatured: { type: Boolean, default: false },
+    },
+    { timestamps: true, collection: "topperentries" },
+  ),
+);
+
+export const SyllabusResource = model(
+  "SyllabusResource",
+  new Schema(
+    {
+      title: { type: String, required: true, trim: true },
+      className: { type: String, required: true, trim: true },
+      subject: { type: String, required: true, trim: true },
+      boardReference: {
+        type: String,
+        enum: ["CBSE", "ICSE", "Cambridge / IGCSE", "Combined Best Topics"],
+        default: "Combined Best Topics",
+      },
+      type: {
+        type: String,
+        enum: ["Full Syllabus", "Top Revision PDF", "Formula Sheet", "Sample Paper"],
+        default: "Full Syllabus",
+      },
+      description: { type: String, default: "" },
+      topicsCovered: [{ type: String, trim: true }],
+      fileUrl: { type: String, default: "" },
+      uploadedBy: { type: Schema.Types.ObjectId, default: null },
+      uploadedByName: { type: String, default: "Academic Council" },
+    },
+    { timestamps: true, collection: "syllabusresources" },
+  ),
+);
+
+export const VirtualClass = model(
+  "VirtualClass",
+  new Schema(
+    {
+      title: { type: String, required: true, trim: true },
+      className: { type: String, required: true, trim: true },
+      section: { type: String, default: "" },
+      subject: { type: String, required: true, trim: true },
+      teacherId: { type: Schema.Types.ObjectId, ref: "User", required: true },
+      teacherName: { type: String, default: "" },
+      date: { type: String, required: true },
+      startTime: { type: String, required: true },
+      endTime: { type: String, required: true },
+      platform: {
+        type: String,
+        enum: ["Google Meet", "Zoom", "Jitsi Meet", "Other"],
+        default: "Google Meet",
+      },
+      meetingUrl: { type: String, required: true, trim: true },
+      status: {
+        type: String,
+        enum: ["Scheduled", "Live Now", "Completed", "Cancelled"],
+        default: "Scheduled",
+      },
+    },
+    { timestamps: true, collection: "virtualclasses" },
+  ),
+);
+
 BookIssue.schema.index({ studentId: 1, status: 1 });
 LibraryBook.schema.index({ isDeleted: 1, title: 1 });
 BusRoute.schema.index({ isDeleted: 1, routeNumber: 1 });
@@ -741,3 +849,6 @@ PaymentTransaction.schema.index({ feeId: 1, createdAt: -1 });
 PaymentTransaction.schema.index({ student: 1, createdAt: -1 });
 TcRequest.schema.index({ student: 1, status: 1 });
 AcademicEvent.schema.index({ academicYear: 1, startDate: 1 });
+TopperEntry.schema.index({ year: -1, category: 1 });
+SyllabusResource.schema.index({ className: 1, subject: 1, boardReference: 1 });
+VirtualClass.schema.index({ className: 1, date: 1 });

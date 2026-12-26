@@ -14,10 +14,10 @@ export function BankDetailsCard({ compact = false }) {
   const bank = info?.bankDetails || {
     accountHolderName: "Sunrise Academy Education Trust",
     bankName: "State Bank of India (Sample)",
-    branchName: "Main Road Branch, Ahmedabad",
+    branchName: "Sahastradhara Road Branch, Dehradun",
     accountNumber: "00001234567890",
-    ifscCode: "SBIN0001234",
-    upiId: "sunriseacademy@sbi",
+    ifscCode: "SBIN0004500",
+    upiId: "sunriseacademy.ddn@sbi",
     accountType: "Current Account",
   };
 
